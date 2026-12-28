@@ -154,6 +154,7 @@ function handleMessage(ws, rawText) {
         colorHex: payload.colorHex || '#ff2a5f',
         live: true
       }],
+      standings: [],
       sockets: new Map([[pid, ws]])
     };
     rooms.set(code, room);
@@ -227,7 +228,33 @@ function handleMessage(ws, rawText) {
       if (payload.raceTargetLaps != null) room.raceTargetLaps = payload.raceTargetLaps;
       if (payload.raceDurationSec != null) room.raceDurationSec = payload.raceDurationSec;
     }
+    room.standings = [];
     broadcastRoom(room, 'START_MATCH', roomSnapshot(room));
+  } else if (type === 'BOT_STATES' && room.hostId === ws.peerId && payload) {
+    broadcastRoom(room, 'BOT_STATES', payload, ws.peerId);
+  } else if (type === 'RACER_FINISHED' && payload && payload.id) {
+    if (!room.standings) room.standings = [];
+    const existing = room.standings.find((r) => r.id === payload.id);
+    if (!existing) {
+      room.standings.push({
+        id: String(payload.id),
+        name: String(payload.name || 'RACER').slice(0, 24),
+        timeSec: Number(payload.timeSec) || 0.1,
+        prog: Number(payload.prog) || 0,
+        finished: true,
+        isBot: !!payload.isBot
+      });
+    } else if (payload.timeSec && (!existing.finished || payload.timeSec < existing.timeSec)) {
+      existing.timeSec = Number(payload.timeSec);
+      existing.finished = true;
+    }
+    room.standings.sort((a, b) => {
+      if (a.finished && b.finished) return a.timeSec - b.timeSec;
+      if (a.finished) return -1;
+      if (b.finished) return 1;
+      return b.prog - a.prog;
+    });
+    broadcastRoom(room, 'RACE_STANDINGS', { code: room.code, standings: room.standings });
   } else if (type === 'PLAYER_STATE' && payload) {
     payload.id = ws.peerId;
     broadcastRoom(room, 'PLAYER_STATE', payload, ws.peerId);
@@ -317,6 +344,7 @@ function attachWebSocket(req, socket, head) {
     clients.delete(ws);
     removeFromRoom(ws);
   };
+  socket.on('end', () => { onEnd(); try { socket.end(); } catch (e) {} });
   socket.on('close', onEnd);
   socket.on('error', onEnd);
 }

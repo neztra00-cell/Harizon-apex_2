@@ -1466,7 +1466,7 @@
     let p1TrackU = 0.0518, p1PrevU = 0.0518, p1MaxSector = 0;
     let raceMode = 'laps', raceTargetLaps = 3, raceDurationSec = 0, raceTimeRemaining = 0;
     let raceTotalStartTime = 0, raceFinished = false, raceWinnerInfo = null;
-    let spectateTarget = null, wrongWayTimer = 0;
+    let spectateTarget = null, wrongWayTimer = 0, p1FinishTimeSec = null, serverStandings = [], lastBotSend = 0;
     let headlightL, tailLightMat;
     let roadCurve, roadSamples = [], aiCars = [], ramps = [], speedTraps = [], bonusBoards = [];
     let checkpoints = [], activeCheckpointMesh = null;
@@ -2453,13 +2453,25 @@
 
       // Shortcut removed for clean continuous guardrails
 
-      // Hot air balloons
-      const prof2 = []; for (let i = 0; i <= 14; i++) { const t = i / 14; prof2.push(new THREE.Vector2(Math.max(0.01, 14 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.72) * 0.985 + 0.02), 0.85)), -17 + t * 34)); }
-      const bGeo = new THREE.LatheGeometry(prof2, 20), cols = [['#c2263f', '#f2e9d8'], ['#e07b1e', '#27407a'], ['#1b8f86', '#f0d27a'], ['#e2b33a', '#a02c2c'], ['#2d58a8', '#ececec']];
+      // Hot air balloons (true teardrop envelope: narrow bottom throat, wide upper bulb, smooth dome crown)
+      const prof2 = [];
+      for (let i = 0; i <= 24; i++) {
+        const t = i / 24;
+        let r;
+        if (t < 0.62) {
+          const u = t / 0.62;
+          r = 2.4 + 11.2 * Math.pow(Math.sin(u * Math.PI * 0.5), 1.35);
+        } else {
+          const u = (t - 0.62) / 0.38;
+          r = Math.max(0.01, 13.6 * Math.cos(u * Math.PI * 0.5));
+        }
+        prof2.push(new THREE.Vector2(r, -17 + t * 34));
+      }
+      const bGeo = new THREE.LatheGeometry(prof2, 24), cols = [['#c2263f', '#f2e9d8'], ['#e07b1e', '#27407a'], ['#1b8f86', '#f0d27a'], ['#e2b33a', '#a02c2c'], ['#2d58a8', '#ececec']];
       for (let b = 0; b < 5; b++) {
         const cv = newCanvas(256, 64), x = cv.getContext('2d'); for (let k = 0; k < 16; k++) { x.fillStyle = cols[b][k % 2]; x.fillRect(k * 16, 0, 16, 64); } x.fillStyle = cols[(b + 1) % 5][0]; x.fillRect(0, 26, 256, 7);
         const grp = new THREE.Group(); grp.add(new THREE.Mesh(bGeo, new THREE.MeshLambertMaterial({ map: finishTex(new THREE.CanvasTexture(cv), true), side: THREE.DoubleSide })));
-        grp.add(new THREE.Mesh(mergeGeos([boxPart(2.4, 1.8, 2.4, 0, -23, 0, '#6b4a2e'), cylPart(0.05, 0.05, 6.4, 4, 1, -19.4, 1, '#333'), cylPart(0.05, 0.05, 6.4, 4, -1, -19.4, -1, '#333'), cylPart(0.05, 0.05, 6.4, 4, 1, -19.4, -1, '#333'), cylPart(0.05, 0.05, 6.4, 4, -1, -19.4, 1, '#333')]), new THREE.MeshLambertMaterial({ vertexColors: true })));
+        grp.add(new THREE.Mesh(mergeGeos([boxPart(2.6, 1.9, 2.6, 0, -23.2, 0, '#6b4a2e'), cylPart(2.5, 2.3, 0.8, 12, 0, -17.2, 0, '#2a2a2e'), cylPart(0.06, 0.06, 5.8, 4, 1.1, -19.9, 1.1, '#333'), cylPart(0.06, 0.06, 5.8, 4, -1.1, -19.9, -1.1, '#333'), cylPart(0.06, 0.06, 5.8, 4, 1.1, -19.9, -1.1, '#333'), cylPart(0.06, 0.06, 5.8, 4, -1.1, -19.9, 1.1, '#333')]), new THREE.MeshLambertMaterial({ vertexColors: true })));
         const an2 = (b / 5) * 6.283 + 0.5, by = 88 + (b % 3) * 26; grp.position.set(Math.cos(an2) * 285, by, Math.sin(an2) * 285); worldGroup.add(grp);
         balloons.push({ grp, baseY: by, phase: b * 1.4 });
       }
@@ -3519,7 +3531,10 @@
             const lapMs = performance.now() - raceStartTime, lapSec = lapMs / 1000;
             const p1ProgNow = player1Laps + curU;
             let finishRank = 1;
-            aiCars.forEach((ai) => { if (ai.laps + ai.u > p1ProgNow) finishRank++; });
+            aiCars.forEach((ai) => { if (ai.finishTimeSec != null || (ai.laps + ai.u) > p1ProgNow) finishRank++; });
+            if (typeof remotePlayers !== 'undefined') {
+              Object.values(remotePlayers).forEach((rp) => { if (rp.finishTimeSec != null || (rp.prog || 0) > p1ProgNow) finishRank++; });
+            }
             if (splitScreen && (phys2.laps + nearestRoad(phys2.x, phys2.z).u) > p1ProgNow) finishRank++;
             const rankReward = finishRank === 1 ? 45 : finishRank === 2 ? 25 : finishRank === 3 ? 12 : 5;
             const timeBonus = finishRank === 1 ? (lapSec < 38 ? 15 : lapSec < 48 ? 8 : 0) : 0;
@@ -3531,7 +3546,7 @@
             addSkill(2500, 'FESTIVAL LAP FINISH');
             raceStartTime = performance.now();
             if (raceMode === 'laps' && player1Laps >= raceTargetLaps) {
-              finishRace(finishRank, totalLapCoins);
+              finishRace(null, totalLapCoins);
             }
           }
         }
@@ -3539,28 +3554,17 @@
         p1TrackU = curU;
       }
 
-      // Ground / Ramp collision
+      // Ground collision (keep car planted on road/shoulder — never launch into sky on sharp gyro turns!)
       const groundH = getTerrainHeight(phys.x, phys.z);
-      if (phys.grounded && phys.y > groundH && phys.y - groundH < 0.55) phys.y = groundH; // hug the road downhill
+      if (phys.grounded && phys.y > groundH && phys.y - groundH < 1.2) phys.y = groundH;
       if (phys.y <= groundH) {
-        if (!phys.grounded && phys.airtime > 0.45) {
-          const pts = Math.round(phys.airtime * 550);
-          addSkill(pts, 'ULTIMATE AIRTIME');
-          addCoins(12);
-          showToast('DANGER SIGN JUMP', `+12 COINS • ${(phys.airtime * Math.hypot(phys.vx, phys.vz) * 0.7).toFixed(0)} M!`);
-        }
-        const prevGround = getTerrainHeight(phys.x - phys.vx * 0.05, phys.z - phys.vz * 0.05);
-        const slopeVy = (groundH - prevGround) / 0.05;
         phys.y = groundH;
-        if (slopeVy > 6.5 && Math.hypot(phys.vx, phys.vz) > 22) {
-          phys.vy = Math.min(22, slopeVy * 0.95);
-          phys.grounded = false;
-          phys.airtime = 0;
-        } else {
-          phys.vy = 0; phys.grounded = true; phys.airtime = 0;
-        }
-      } else if (phys.y > groundH + 0.55) {
-        phys.grounded = false;
+        phys.vy = 0;
+        phys.grounded = true;
+        phys.airtime = 0;
+      } else {
+        phys.vy = Math.max(-35, Math.min(4, phys.vy - 32 * dt));
+        if (phys.y > groundH + 1.2) phys.grounded = false;
       }
 
       phys.speed = Math.hypot(phys.vx, phys.vz);
@@ -3800,29 +3804,49 @@
 
     function updateAICars(dt) {
       const isStr = MAPS[currentMapIdx].id === 'straight';
+      const isNetClient = !!(activeRoom && mpConnected && activeRoom.hostId !== myPeerId);
+      const nowMs = performance.now();
       for (let i = 0; i < aiCars.length; i++) {
         const ai = aiCars[i];
         if (ai.hitCooldown > 0) ai.hitCooldown -= dt;
         if (ai.wrecked) {
-          ai.respawnTimer -= dt;
-          if (ai.respawnTimer <= 0) {
-            ai.wrecked = false; ai.hp = 100; ai.speed = 0; ai.knockbackLane = 0; ai.spinAngle = 0;
-            ai.mesh.visible = true;
-            if (ai.tag && ai.tag.userData.updateHP) ai.tag.userData.updateHP(100);
+          if (!isNetClient) {
+            ai.respawnTimer -= dt;
+            if (ai.respawnTimer <= 0) {
+              ai.wrecked = false; ai.hp = 100; ai.speed = 0; ai.knockbackLane = 0; ai.spinAngle = 0;
+              ai.mesh.visible = true;
+              if (ai.tag && ai.tag.userData.updateHP) ai.tag.userData.updateHP(100);
+            }
           }
           continue;
         }
-        const tgt = ai.targetSpeed || 0.021;
-        ai.speed += (tgt - ai.speed) * Math.min(1, dt * 0.55);
-        ai.knockbackLane = (ai.knockbackLane || 0) * Math.exp(-2.4 * dt);
-        ai.spinAngle = (ai.spinAngle || 0) * Math.exp(-3.8 * dt);
-        const prevU = ai.u, stepU = ai.speed * dt;
-        ai.distTraveled = (ai.distTraveled || 0) + stepU;
-        if (isStr) {
-          ai.u = Math.min(0.97, ai.u + stepU);
+        const shouldStop = raceFinished || ai.finishTimeSec != null;
+        if (isNetClient && ai.netSyncAt && (nowMs - ai.netSyncAt) < 900) {
+          // Smoothly track Host's authoritative bot state
+          let du = ai.netU - ai.u;
+          if (!isStr) { if (du < -0.5) du += 1; if (du > 0.5) du -= 1; }
+          ai.u = isStr ? clamp(ai.u + du * Math.min(1, dt * 12), 0, 0.99) : ((ai.u + du * Math.min(1, dt * 12)) % 1 + 1) % 1;
+          ai.laps = ai.netLaps != null ? ai.netLaps : ai.laps;
+          ai.speed = shouldStop ? Math.max(0, ai.speed - dt * 0.06) : (ai.netSpd != null ? ai.netSpd : ai.speed);
+          ai.baseLaneOffset = ai.netLane != null ? ai.netLane : ai.baseLaneOffset;
+          if (ai.netFin && !ai.finishTimeSec) ai.finishTimeSec = ai.netFin;
         } else {
-          ai.u = (ai.u + stepU) % 1;
-          if (ai.u < prevU && ai.distTraveled > 0.5) ai.laps++;
+          if (shouldStop) {
+            ai.speed = Math.max(0, ai.speed - dt * 0.06);
+          } else {
+            const tgt = ai.targetSpeed || 0.021;
+            ai.speed += (tgt - ai.speed) * Math.min(1, dt * 0.55);
+          }
+          ai.knockbackLane = (ai.knockbackLane || 0) * Math.exp(-2.4 * dt);
+          ai.spinAngle = (ai.spinAngle || 0) * Math.exp(-3.8 * dt);
+          const prevU = ai.u, stepU = ai.speed * dt;
+          ai.distTraveled = (ai.distTraveled || 0) + stepU;
+          if (isStr) {
+            ai.u = Math.min(0.97, ai.u + stepU);
+          } else {
+            ai.u = (ai.u + stepU) % 1;
+            if (ai.u < prevU && ai.distTraveled > 0.72) ai.laps++;
+          }
         }
         const p = roadAt(ai.u, ai.pt || (ai.pt = {})), rx = -p.tz, rz = p.tx;
         const effLane = clamp((ai.baseLaneOffset ?? ai.laneOffset) + (ai.knockbackLane || 0), -7.6, 7.6);
@@ -3842,6 +3866,12 @@
           const aiWon = isStr ? (az <= -840) : (raceMode === 'laps' && ai.laps >= raceTargetLaps);
           if (aiWon) {
             ai.finishTimeSec = Math.max(0.1, (performance.now() - raceTotalStartTime) / 1000);
+            if (activeRoom && activeRoom.hostId === myPeerId) {
+              sendNetPacket('RACER_FINISHED', {
+                id: 'ai_' + i, name: ai.name, timeSec: ai.finishTimeSec,
+                prog: isStr ? 1.0 : (ai.laps + ai.u), isBot: true
+              });
+            }
             if (!raceWinnerInfo) {
               raceWinnerInfo = { ai, name: ai.name, timeSec: ai.finishTimeSec };
               showToast(`${ai.name} FINISHED 1ST!`, `TIME: ${ai.finishTimeSec.toFixed(1)}s`);
@@ -4033,29 +4063,79 @@
       return player1Laps + effU;
     }
 
-    function finishRace(rankOverride, bonusCoinsOverride) {
-      if (raceFinished) return;
-      raceFinished = true;
-      phys.vx = 0; phys.vz = 0; phys.speed = 0; phys.nitroActive = false;
-      const totalSec = Math.max(0.1, (performance.now() - raceTotalStartTime) / 1000);
+    function buildUnifiedFinishList(totalSec) {
       const isStr = MAPS[currentMapIdx].id === 'straight';
       const p1P = getValidatedP1Prog();
-      const racers = [{ id: 'p1', name: playerName, prog: p1P, isMe: true, timeSec: totalSec, ai: null }];
-      if (splitScreen) racers.push({ id: 'p2', name: 'PLAYER 2', prog: phys2.laps + nearestRoad(phys2.x, phys2.z).u, isMe: false, timeSec: totalSec, ai: null });
+      const mapById = new Map();
+      const upsert = (r) => {
+        const prev = mapById.get(r.id);
+        if (!prev || (r.finished && !prev.finished) || (r.finished && prev.finished && r.timeSec < prev.timeSec)) {
+          mapById.set(r.id, r);
+        }
+      };
+      upsert({ id: myPeerId, name: playerName, prog: p1P, isMe: true, timeSec: p1FinishTimeSec || totalSec, finished: p1FinishTimeSec != null });
+      if (splitScreen) upsert({ id: 'p2', name: 'PLAYER 2', prog: phys2.laps + nearestRoad(phys2.x, phys2.z).u, isMe: false, timeSec: totalSec, finished: false });
       aiCars.forEach((ai, i) => {
         const aiProg = isStr ? clamp((850 - ai.mesh.position.z) / 1690, 0, 1.05) : (ai.laps + ai.u);
         const estSec = ai.finishTimeSec || Math.max(0.5, totalSec * (Math.max(0.2, p1P) / Math.max(0.2, aiProg)));
-        racers.push({ id: 'ai' + i, name: ai.name, prog: aiProg, isMe: false, timeSec: estSec, ai });
+        upsert({ id: 'ai_' + i, name: ai.name, prog: aiProg, isMe: false, timeSec: estSec, finished: ai.finishTimeSec != null });
       });
       if (typeof remotePlayers !== 'undefined') {
         Object.values(remotePlayers).forEach((rp) => {
           const rpProg = isStr ? clamp((850 - rp.z) / 1690, 0, 1.05) : (rp.prog || 0);
           const estSec = rp.finishTimeSec || Math.max(0.5, totalSec * (Math.max(0.2, p1P) / Math.max(0.2, rpProg)));
-          racers.push({ id: 'net_' + rp.id, name: rp.name + ' [ONLINE]', prog: rpProg, isMe: false, timeSec: estSec, ai: null });
+          upsert({ id: rp.id, name: rp.name + ' [ONLINE]', prog: rpProg, isMe: false, timeSec: estSec, finished: rp.finishTimeSec != null });
         });
       }
-      racers.sort((a, b) => b.prog - a.prog);
-      const finalRank = rankOverride || (racers.findIndex((r) => r.id === 'p1') + 1);
+      if (serverStandings && serverStandings.length) {
+        serverStandings.forEach((sr) => {
+          upsert({
+            id: sr.id,
+            name: sr.id === myPeerId ? playerName : (sr.isBot ? sr.name : sr.name + ' [ONLINE]'),
+            prog: sr.prog || 0,
+            isMe: sr.id === myPeerId,
+            timeSec: sr.timeSec,
+            finished: !!sr.finished
+          });
+        });
+      }
+      const list = Array.from(mapById.values());
+      list.sort((a, b) => {
+        if (a.finished && b.finished) return a.timeSec - b.timeSec;
+        if (a.finished) return -1;
+        if (b.finished) return 1;
+        return b.prog - a.prog;
+      });
+      return list;
+    }
+
+    function refreshFinishModalStandings() {
+      if (!raceFinished) return;
+      const totalSec = p1FinishTimeSec || Math.max(0.1, (performance.now() - raceTotalStartTime) / 1000);
+      const racers = buildUnifiedFinishList(totalSec);
+      const finalRank = racers.findIndex((r) => r.isMe) + 1;
+      setText('finish-rank-title', `${getOrdinal(finalRank)} PLACE!`);
+      const listEl = $('finish-times-list');
+      if (listEl) {
+        listEl.innerHTML = racers.slice(0, 6).map((r, idx) =>
+          `<div class="ft-row${r.isMe ? ' me' : ''}"><span>#${idx + 1} ${escName(r.name)}</span><span>${r.finished ? r.timeSec.toFixed(2) + 's' : 'RACING'}</span></div>`
+        ).join('');
+      }
+    }
+
+    function finishRace(rankOverride, bonusCoinsOverride) {
+      if (raceFinished) return;
+      raceFinished = true;
+      phys.vx = 0; phys.vz = 0; phys.speed = 0; phys.nitroActive = false;
+      const totalSec = Math.max(0.1, (performance.now() - raceTotalStartTime) / 1000);
+      p1FinishTimeSec = totalSec;
+      const isStr = MAPS[currentMapIdx].id === 'straight';
+      const p1P = getValidatedP1Prog();
+      if (activeRoom) {
+        sendNetPacket('RACER_FINISHED', { id: myPeerId, name: playerName, timeSec: totalSec, prog: p1P, isBot: false });
+      }
+      const racers = buildUnifiedFinishList(totalSec);
+      const finalRank = rankOverride || (racers.findIndex((r) => r.isMe) + 1);
       const payout = bonusCoinsOverride || (finalRank === 1 ? 75 : finalRank === 2 ? 40 : finalRank === 3 ? 20 : 8);
       if (!bonusCoinsOverride) addCoins(payout);
       const winner = racers[0];
@@ -4093,20 +4173,25 @@
 
       const isStr = MAPS[currentMapIdx].id === 'straight';
       const p1Prog = getValidatedP1Prog();
-      const racers = [{ id: 'p1', name: playerName, prog: p1Prog, isMe: true }];
-      if (splitScreen) racers.push({ id: 'p2', name: 'PLAYER 2', prog: phys2.laps + nearestRoad(phys2.x, phys2.z).u, isMe: false });
+      const racers = [{ id: myPeerId, name: playerName, prog: p1Prog, fin: p1FinishTimeSec, isMe: true }];
+      if (splitScreen) racers.push({ id: 'p2', name: 'PLAYER 2', prog: phys2.laps + nearestRoad(phys2.x, phys2.z).u, fin: null, isMe: false });
       aiCars.forEach((ai, i) => {
         const aiProg = isStr ? clamp((850 - ai.mesh.position.z) / 1690, 0, 1.05) : (ai.laps + ai.u);
-        racers.push({ id: 'ai' + i, name: ai.name || ('RIVAL_' + (i + 1)), prog: aiProg, isMe: false });
+        racers.push({ id: 'ai_' + i, name: ai.name || ('RIVAL_' + (i + 1)), prog: aiProg, fin: ai.finishTimeSec, isMe: false });
       });
       if (typeof remotePlayers !== 'undefined') {
         Object.values(remotePlayers).forEach((rp) => {
           const rpProg = isStr ? clamp((850 - rp.z) / 1690, 0, 1.05) : (rp.prog || 0);
-          racers.push({ id: 'net_' + rp.id, name: rp.name + ' [ONLINE]', prog: rpProg, isMe: false });
+          racers.push({ id: rp.id, name: rp.name + ' [ONLINE]', prog: rpProg, fin: rp.finishTimeSec, isMe: false });
         });
       }
-      racers.sort((a, b) => b.prog - a.prog);
-      const p1Rank = racers.findIndex((r) => r.id === 'p1') + 1, p2Rank = splitScreen ? racers.findIndex((r) => r.id === 'p2') + 1 : 2;
+      racers.sort((a, b) => {
+        if (a.fin != null && b.fin != null) return a.fin - b.fin;
+        if (a.fin != null) return -1;
+        if (b.fin != null) return 1;
+        return b.prog - a.prog;
+      });
+      const p1Rank = racers.findIndex((r) => r.isMe) + 1, p2Rank = splitScreen ? racers.findIndex((r) => r.id === 'p2') + 1 : 2;
       const loopMeters = isStr ? 1690 : Math.round(roadLen);
       const row = (it, k) => {
         const diffM = Math.round((it.prog - p1Prog) * loopMeters);
@@ -4163,7 +4248,7 @@
         phys2.cpIdx = 1; phys2.laps = 0;
         resetCarPosition();
         // Clean 2-column straightaway grid: Row 1 ahead, Player 1 at Row 2 Left, others neatly beside & behind!
-        raceFinished = false; spectateTarget = null; raceWinnerInfo = null;
+        raceFinished = false; spectateTarget = null; raceWinnerInfo = null; p1FinishTimeSec = null; serverStandings = [];
         raceTimeRemaining = raceDurationSec; raceTotalStartTime = performance.now() + 2750;
         const finM = $('finish-modal'); if (finM) finM.classList.remove('open');
         const specB = $('spectate-bar'); if (specB) specB.classList.remove('show');
@@ -4198,7 +4283,8 @@
           if (ai.tag && ai.tag.userData.updateHP) ai.tag.userData.updateHP(100);
           ai.laps = 0; ai.distTraveled = 0; ai.finishTimeSec = null;
           ai.speed = 0;
-          const basePace = (0.0155 + (CARS[currentCarIdx].maxSpeed / 111) * 0.0108) * loopScale;
+          const paceCarMax = activeRoom ? 72 : CARS[currentCarIdx].maxSpeed;
+          const basePace = (0.0155 + (paceCarMax / 111) * 0.0108) * loopScale;
           ai.targetSpeed = basePace + (Math.random() - 0.5) * 0.0032 * loopScale;
           const p = roadAt(uPos), ax = p.x - p.tz * ai.laneOffset, az = p.z + p.tx * ai.laneOffset;
           ai.mesh.position.set(ax, getTerrainHeight(ax, az) + 0.045, az);
@@ -4791,6 +4877,23 @@
           rp.nitro = !!payload.nitro; rp.wrecked = !!payload.wrecked;
           if (payload.finishTimeSec) rp.finishTimeSec = payload.finishTimeSec;
         }
+      } else if (type === 'BOT_STATES' && Array.isArray(payload)) {
+        const ts = performance.now();
+        payload.forEach((bs) => {
+          const ai = aiCars[bs.i];
+          if (!ai) return;
+          ai.netU = bs.u; ai.netLaps = bs.l; ai.netLane = bs.ln; ai.netSpd = bs.s;
+          ai.hp = bs.hp; ai.wrecked = !!bs.w; ai.mesh.visible = !ai.wrecked;
+          if (ai.tag && ai.tag.userData.updateHP) ai.tag.userData.updateHP(ai.hp);
+          if (bs.f != null) ai.netFin = bs.f;
+          ai.netSyncAt = ts;
+        });
+      } else if (type === 'RACE_STANDINGS' && payload && Array.isArray(payload.standings)) {
+        serverStandings = payload.standings;
+        serverStandings.forEach((sr) => {
+          if (remotePlayers[sr.id] && sr.finished) remotePlayers[sr.id].finishTimeSec = sr.timeSec;
+        });
+        refreshFinishModalStandings();
       } else if (type === 'HIT_EVENT' && payload) {
         if (payload.targetId === myPeerId && started && !phys.wrecked && phys.damageCooldown <= 0) {
           damageCar(payload.dmg || 16, phys.x, phys.z); if (payload.attackerName) showToast('RAMMED!', payload.attackerName);
@@ -4818,8 +4921,21 @@
           laps: player1Laps,
           nitro: !!phys.nitroActive,
           wrecked: !!phys.wrecked,
-          finishTimeSec: raceFinished ? (performance.now() - raceTotalStartTime) / 1000 : null
+          finishTimeSec: p1FinishTimeSec
         });
+      }
+      if (activeRoom.hostId === myPeerId && aiCars.length && now - lastBotSend > 65) {
+        lastBotSend = now;
+        sendNetPacket('BOT_STATES', aiCars.map((ai, i) => ({
+          i,
+          u: Math.round(ai.u * 10000) / 10000,
+          l: ai.laps || 0,
+          ln: Math.round((ai.laneOffset || 0) * 100) / 100,
+          s: Math.round((ai.speed || 0) * 10000) / 10000,
+          hp: Math.round(ai.hp != null ? ai.hp : 100),
+          w: !!ai.wrecked,
+          f: ai.finishTimeSec != null ? Math.round(ai.finishTimeSec * 100) / 100 : null
+        })));
       }
 
       const k = Math.min(1, dt * 14);
@@ -4991,7 +5107,7 @@
         const row = Math.floor(slot / 2);
         const side = (slot % 2 === 0) ? -1 : 1;
         const uPos = Math.max(0.006, 0.056 - row * 0.0055);
-        ai.u = uPos; ai.laneOffset = side * 3.2; ai.baseLaneOffset = side * 3.2;
+        ai.u = uPos; ai.laps = 0; ai.distTraveled = 0; ai.speed = 0; ai.finishTimeSec = null; ai.netSyncAt = 0; ai.laneOffset = side * 3.2; ai.baseLaneOffset = side * 3.2;
         const p = roadAt(uPos), ax = p.x - p.tz * ai.laneOffset, az = p.z + p.tx * ai.laneOffset;
         ai.mesh.position.set(ax, getTerrainHeight(ax, az) + 0.045, az);
         ai.mesh.rotation.set(0, Math.atan2(p.tx, p.tz), 0);
@@ -5255,7 +5371,7 @@
       const inv = settings.gyroInvert ? -1 : 1;
       const norm = Math.abs(v) < deadzone ? 0 : ((v - Math.sign(v) * deadzone) / 20) * sens;
       const target = clamp(-norm * inv, -1, 1);
-      if (!gyroDragActive) tiltAxis += (target - tiltAxis) * 0.42;
+      if (!gyroDragActive) { const delta = clamp((target - tiltAxis) * 0.36, -0.18, 0.18); tiltAxis = clamp(tiltAxis + delta, -1, 1); }
       const dot = $('gyro-dot');
       if (dot) dot.style.left = (50 - tiltAxis * 44).toFixed(1) + '%';
       setText('gyro-deg', `${Math.round(v)}°`);
