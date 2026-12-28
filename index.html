@@ -4051,7 +4051,7 @@
         Object.values(remotePlayers).forEach((rp) => {
           const rpProg = isStr ? clamp((850 - rp.z) / 1690, 0, 1.05) : (rp.prog || 0);
           const estSec = rp.finishTimeSec || Math.max(0.5, totalSec * (Math.max(0.2, p1P) / Math.max(0.2, rpProg)));
-          racers.push({ id: 'net_' + rp.id, name: rp.name + ' [WI-FI]', prog: rpProg, isMe: false, timeSec: estSec, ai: null });
+          racers.push({ id: 'net_' + rp.id, name: rp.name + ' [ONLINE]', prog: rpProg, isMe: false, timeSec: estSec, ai: null });
         });
       }
       racers.sort((a, b) => b.prog - a.prog);
@@ -4102,7 +4102,7 @@
       if (typeof remotePlayers !== 'undefined') {
         Object.values(remotePlayers).forEach((rp) => {
           const rpProg = isStr ? clamp((850 - rp.z) / 1690, 0, 1.05) : (rp.prog || 0);
-          racers.push({ id: 'net_' + rp.id, name: rp.name + ' [WI-FI]', prog: rpProg, isMe: false });
+          racers.push({ id: 'net_' + rp.id, name: rp.name + ' [ONLINE]', prog: rpProg, isMe: false });
         });
       }
       racers.sort((a, b) => b.prog - a.prog);
@@ -4688,7 +4688,7 @@
       mesh.rotation.order = 'YXZ';
       const row = Math.floor(slotIdx / 2);
       const laneOff = (slotIdx % 2 === 0 ? -1 : 1) * 3.2;
-      const u = Math.max(0.012, 0.056 - row * 0.0042);
+      const u = Math.max(0.012, 0.056 - row * 0.0055);
       const p = roadAt(u);
       const sx = p.x - p.tz * laneOff, sz = p.z + p.tx * laneOff;
       const sy = getTerrainHeight(sx, sz) + 0.045;
@@ -4793,7 +4793,7 @@
         }
       } else if (type === 'HIT_EVENT' && payload) {
         if (payload.targetId === myPeerId && started && !phys.wrecked && phys.damageCooldown <= 0) {
-          applyCarDamage(payload.dmg || 16, payload.attackerName ? `RAMMED BY ${payload.attackerName}` : 'RIVAL COLLISION');
+          damageCar(payload.dmg || 16, phys.x, phys.z); if (payload.attackerName) showToast('RAMMED!', payload.attackerName);
           phys.vx += (payload.kx || 0);
           phys.vz += (payload.kz || 0);
         }
@@ -4802,6 +4802,7 @@
 
     function updateRemotePlayers(dt, now) {
       if (!activeRoom || !started) return;
+      try {
       if (now - lastNetSend > 50) {
         lastNetSend = now;
         const p1Prog = getValidatedP1Prog();
@@ -4843,7 +4844,7 @@
           spawnDarkSmoke(rp.x + Math.sin(rp.h) * 1.4, rp.y + 0.9, rp.z + Math.cos(rp.h) * 1.4, rp.hp < 35);
         }
         if (rp.hitCooldown > 0) rp.hitCooldown -= dt;
-        if (!rp.wrecked && !phys.wrecked && rp.hitCooldown <= 0) {
+        if (!raceCountdownActive && !rp.wrecked && !phys.wrecked && rp.hitCooldown <= 0) {
           const dx = phys.x - rp.x, dz = phys.z - rp.z;
           const dist = Math.hypot(dx, dz);
           if (dist < 2.85 && dist > 0.01) {
@@ -4859,10 +4860,11 @@
               targetId: rp.id, dmg: hitDmg, attackerName: playerName,
               kx: -nx * 14, kz: -nz * 14
             });
-            applyCarDamage(Math.max(4, Math.round(hitDmg * 0.35)), `BUMPED ${rp.name}`);
+            damageCar(Math.max(4, Math.round(hitDmg * 0.35)), (phys.x + rp.x) * 0.5, (phys.z + rp.z) * 0.5);
           }
         }
       });
+      } catch (e) {}
     }
 
     function toggleRoomsModal(force) {
@@ -4969,18 +4971,31 @@
       spawnAICars(rivalNames);
       toggleRace(true);
 
+      const liveHumans = roomSnapshot.members.filter((m) => m.live).length;
       const myRow = Math.floor(myGridIdx / 2);
       const mySide = (myGridIdx % 2 === 0) ? -1 : 1;
-      const myU = Math.max(0.012, 0.056 - myRow * 0.0042);
+      const myU = Math.max(0.012, 0.056 - myRow * 0.0055);
       const mp = roadAt(myU);
       phys.x = mp.x - mp.tz * (mySide * 3.2);
       phys.z = mp.z + mp.tx * (mySide * 3.2);
       phys.y = getTerrainHeight(phys.x, phys.z);
       phys.heading = Math.atan2(mp.tx, mp.tz);
+      p1TrackU = myU; p1PrevU = myU; p1MaxSector = 0; camHeading = phys.heading;
       if (playerCar) {
         playerCar.position.set(phys.x, phys.y, phys.z);
         playerCar.rotation.set(0, phys.heading, 0);
       }
+      // Place AI bots strictly behind human slots so zero cars spawn overlapping
+      aiCars.forEach((ai, i) => {
+        const slot = liveHumans + i;
+        const row = Math.floor(slot / 2);
+        const side = (slot % 2 === 0) ? -1 : 1;
+        const uPos = Math.max(0.006, 0.056 - row * 0.0055);
+        ai.u = uPos; ai.laneOffset = side * 3.2; ai.baseLaneOffset = side * 3.2;
+        const p = roadAt(uPos), ax = p.x - p.tz * ai.laneOffset, az = p.z + p.tx * ai.laneOffset;
+        ai.mesh.position.set(ax, getTerrainHeight(ax, az) + 0.045, az);
+        ai.mesh.rotation.set(0, Math.atan2(p.tx, p.tz), 0);
+      });
 
       const liveCount = roomSnapshot.members.filter((m) => m.live).length;
       showToast(
@@ -5517,6 +5532,7 @@
         if (playerCar) {
           playerCar.position.y = phys.y + (revving ? Math.sin(now * 0.08) * 0.025 : 0);
         }
+        updateRemotePlayers(dt, now);
 
         const cdOverlay = document.getElementById('countdown-overlay');
         const cdText = document.getElementById('countdown-text');
@@ -5610,7 +5626,7 @@
       if (settings.fps < 60 && now - lastDraw < 1000 / settings.fps - 4) return;
       trackFrame(now - lastDraw); lastDraw = now;
       const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016); lastTime = now;
-      if (!settingsOpen && !rotHold) { stepGame(dt, now); stepWorld(dt, now); if (started) updateHUD(); }
+      if (!settingsOpen && !rotHold) { try { stepGame(dt, now); stepWorld(dt, now); if (started) updateHUD(); } catch (e) { console.error('Loop guard:', e); } }
       const c = $('game-container'); renderViews(c.clientWidth || innerWidth, c.clientHeight || innerHeight);
     }
     function stepWorld(dt, now) {
@@ -5628,6 +5644,7 @@
       if (rainSystem.visible) { rainSystem.position.set(camera.position.x, camera.position.y - 6, camera.position.z); rainSystem.material.uniforms.uVel.value.set(-phys.vx, -phys.vz); }
       if (++chunkTick % 12 === 0) updateChunks();
       for (let i = 0; i < aiCars.length; i++) { const t = aiCars[i].tag, d = Math.hypot(aiCars[i].mesh.position.x - camera.position.x, aiCars[i].mesh.position.z - camera.position.z); t.visible = d > 9 && d < 130; t.material.opacity = clamp((d - 9) / 5, 0, 1); const s = 2.4 + d * 0.022; t.scale.set(s, s / 4, 1); }
+      if (typeof remotePlayers !== 'undefined') { Object.values(remotePlayers).forEach((rp) => { if (!rp.tag || !rp.mesh) return; const d = Math.hypot(rp.mesh.position.x - camera.position.x, rp.mesh.position.z - camera.position.z); rp.tag.visible = !rp.wrecked && d > 5 && d < 160; rp.tag.material.opacity = clamp((d - 5) / 4, 0, 1); const s = 2.2 + d * 0.02; rp.tag.scale.set(s, s / 4, 1); }); }
     }
     function handleResize() { setPixelRatio(true); checkRotate(); }
 
