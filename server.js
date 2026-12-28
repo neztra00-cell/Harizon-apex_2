@@ -21,7 +21,7 @@ const MIME = {
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-const rooms = new Map(); // code -> { code, hostId, maxPlayers, mapIdx, raceMode, raceTargetLaps, raceDurationSec, members: [], sockets: Map<memberId, ws> }
+const rooms = new Map();
 const clients = new Set();
 
 function makeRoomCode() {
@@ -78,6 +78,8 @@ function wsSendControl(ws, opcode, payload = Buffer.alloc(0)) {
 function roomSnapshot(room) {
   return {
     code: room.code,
+    matchId: room.matchId || 0,
+    inProgress: !!room.inProgress,
     hostId: room.hostId,
     maxPlayers: room.maxPlayers,
     mapIdx: room.mapIdx,
@@ -111,7 +113,6 @@ function removeFromRoom(ws) {
     return;
   }
 
-  // Host migration if host left
   if (room.hostId === pid) {
     const nextLive = room.members.find((m) => m.live);
     if (nextLive) {
@@ -141,20 +142,22 @@ function handleMessage(ws, rawText) {
       code,
       hostId: pid,
       maxPlayers: Math.min(10, Math.max(2, parseInt(payload.maxPlayers, 10) || 4)),
-      mapIdx: parseInt(payload.mapIdx, 10) || 0,
-      raceMode: payload.raceMode || 'laps',
-      raceTargetLaps: parseInt(payload.raceTargetLaps, 10) || 3,
-      raceDurationSec: parseInt(payload.raceDurationSec, 10) || 0,
+      mapIdx: Math.min(4, Math.max(0, parseInt(payload.mapIdx, 10) || 0)),
+      raceMode: payload.raceMode === 'timed' ? 'timed' : 'laps',
+      raceTargetLaps: Math.min(10, Math.max(1, parseInt(payload.raceTargetLaps, 10) || 3)),
+      raceDurationSec: Math.min(900, Math.max(0, parseInt(payload.raceDurationSec, 10) || 0)),
+      matchId: 0,
+      inProgress: false,
+      standings: [],
       members: [{
         id: pid,
-        name: String(payload.name || 'HOST_RACER').slice(0, 14),
+        name: String(payload.name || 'HOST_RACER').trim().slice(0, 14) || 'HOST_RACER',
         ready: true,
         isHost: true,
-        carIdx: parseInt(payload.carIdx, 10) || 0,
-        colorHex: payload.colorHex || '#ff2a5f',
+        carIdx: Math.min(7, Math.max(0, parseInt(payload.carIdx, 10) || 0)),
+        colorHex: String(payload.colorHex || '#ff2a5f').slice(0, 10),
         live: true
       }],
-      standings: [],
       sockets: new Map([[pid, ws]])
     };
     rooms.set(code, room);
@@ -173,6 +176,10 @@ function handleMessage(ws, rawText) {
       wsSend(ws, { type: 'ROOM_ERROR', payload: { message: `Room ${code} not found on server.` } });
       return;
     }
+    if (room.inProgress) {
+      wsSend(ws, { type: 'ROOM_ERROR', payload: { message: `Room ${code} is currently racing. Wait for next match.` } });
+      return;
+    }
     if (room.members.length >= room.maxPlayers) {
       wsSend(ws, { type: 'ROOM_ERROR', payload: { message: `Room ${code} is full (${room.maxPlayers}/${room.maxPlayers}).` } });
       return;
@@ -183,20 +190,21 @@ function handleMessage(ws, rawText) {
     ws.peerId = pid;
     ws.roomCode = code;
 
+    const cleanName = String(payload.name || 'RACER').trim().slice(0, 14) || 'RACER';
     const existing = room.members.find((m) => m.id === pid);
     if (!existing) {
       room.members.push({
         id: pid,
-        name: String(payload.name || 'RACER').slice(0, 14),
+        name: cleanName,
         ready: false,
         isHost: false,
-        carIdx: parseInt(payload.carIdx, 10) || 0,
-        colorHex: payload.colorHex || '#00f5d4',
+        carIdx: Math.min(7, Math.max(0, parseInt(payload.carIdx, 10) || 0)),
+        colorHex: String(payload.colorHex || '#00f5d4').slice(0, 10),
         live: true
       });
     }
     room.sockets.set(pid, ws);
-    broadcastRoom(room, 'PLAYER_JOINED', { id: pid, name: String(payload.name || 'RACER').slice(0, 14) }, pid);
+    broadcastRoom(room, 'PLAYER_JOINED', { id: pid, name: cleanName }, pid);
     broadcastRoom(room, 'ROOM_SYNC', roomSnapshot(room));
     return;
   }
@@ -208,6 +216,13 @@ function handleMessage(ws, rawText) {
     const m = room.members.find((x) => x.id === ws.peerId);
     if (m) m.ready = !!payload.ready;
     broadcastRoom(room, 'ROOM_SYNC', roomSnapshot(room));
+  } else if (type === 'CAR_UPDATE' && payload) {
+    const m = room.members.find((x) => x.id === ws.peerId);
+    if (m) {
+      if (payload.carIdx != null) m.carIdx = Math.min(7, Math.max(0, parseInt(payload.carIdx, 10) || 0));
+      if (payload.colorHex) m.colorHex = String(payload.colorHex).slice(0, 10);
+      broadcastRoom(room, 'ROOM_SYNC', roomSnapshot(room));
+    }
   } else if (type === 'ADD_BOT_FRIEND' && room.hostId === ws.peerId) {
     if (room.members.length < room.maxPlayers) {
       const fNum = room.members.length + 1;
@@ -222,17 +237,25 @@ function handleMessage(ws, rawText) {
       });
       broadcastRoom(room, 'ROOM_SYNC', roomSnapshot(room));
     }
-  } else if (type === 'START_MATCH' && room.hostId === ws.peerId) {
-    if (payload) {
-      if (payload.raceMode) room.raceMode = payload.raceMode;
-      if (payload.raceTargetLaps != null) room.raceTargetLaps = payload.raceTargetLaps;
-      if (payload.raceDurationSec != null) room.raceDurationSec = payload.raceDurationSec;
+  } else if ((type === 'START_MATCH' && room.hostId === ws.peerId) || type === 'RESTART_MATCH') {
+    // Only Host updates race mode/laps/timer so non-host Race Again never overwrites Host's settings
+    if (payload && room.hostId === ws.peerId) {
+      if (payload.raceMode) room.raceMode = payload.raceMode === 'timed' ? 'timed' : 'laps';
+      if (payload.raceTargetLaps != null) room.raceTargetLaps = Math.min(10, Math.max(1, parseInt(payload.raceTargetLaps, 10) || 3));
+      if (payload.raceDurationSec != null) room.raceDurationSec = Math.min(900, Math.max(0, parseInt(payload.raceDurationSec, 10) || 0));
     }
+    room.matchId = (room.matchId || 0) + 1;
+    room.inProgress = true;
     room.standings = [];
     broadcastRoom(room, 'START_MATCH', roomSnapshot(room));
   } else if (type === 'BOT_STATES' && room.hostId === ws.peerId && payload) {
+    if (payload.matchId != null && room.matchId && payload.matchId !== room.matchId) return;
     broadcastRoom(room, 'BOT_STATES', payload, ws.peerId);
+  } else if (type === 'BOT_HIT' && payload) {
+    const hostWs = room.sockets.get(room.hostId);
+    if (hostWs && room.hostId !== ws.peerId) wsSend(hostWs, { type: 'BOT_HIT', payload });
   } else if (type === 'RACER_FINISHED' && payload && payload.id) {
+    if (payload.matchId != null && room.matchId && payload.matchId !== room.matchId) return;
     if (!room.standings) room.standings = [];
     const existing = room.standings.find((r) => r.id === payload.id);
     if (!existing) {
@@ -254,8 +277,14 @@ function handleMessage(ws, rawText) {
       if (b.finished) return 1;
       return b.prog - a.prog;
     });
-    broadcastRoom(room, 'RACE_STANDINGS', { code: room.code, standings: room.standings });
+    // Mark room back to joinable once all live humans have finished
+    const liveIds = room.members.filter((m) => m.live).map((m) => m.id);
+    if (liveIds.length > 0 && liveIds.every((lid) => room.standings.some((s) => s.id === lid && s.finished))) {
+      room.inProgress = false;
+    }
+    broadcastRoom(room, 'RACE_STANDINGS', { code: room.code, matchId: room.matchId, standings: room.standings });
   } else if (type === 'PLAYER_STATE' && payload) {
+    if (payload.matchId != null && room.matchId && payload.matchId !== room.matchId) return;
     payload.id = ws.peerId;
     broadcastRoom(room, 'PLAYER_STATE', payload, ws.peerId);
   } else if (type === 'HIT_EVENT' && payload) {
@@ -277,7 +306,7 @@ function attachWebSocket(req, socket, head) {
     `Sec-WebSocket-Accept: ${accept}\r\n\r\n`
   );
 
-  const ws = { socket, peerId: null, roomCode: null, closed: false, buf: Buffer.alloc(0), alive: true };
+  const ws = { socket, peerId: null, roomCode: null, closed: false, buf: Buffer.alloc(0), fragChunks: [], alive: true };
   clients.add(ws);
   wsSend(ws, { type: 'HELLO', payload: { ok: true } });
 
@@ -285,6 +314,7 @@ function attachWebSocket(req, socket, head) {
     while (ws.buf.length >= 2) {
       const b0 = ws.buf[0];
       const b1 = ws.buf[1];
+      const fin = (b0 & 0x80) !== 0;
       const opcode = b0 & 0x0f;
       const masked = (b1 & 0x80) !== 0;
       let len = b1 & 0x7f;
@@ -299,7 +329,7 @@ function attachWebSocket(req, socket, head) {
         len = Number(ws.buf.readBigUInt64BE(2));
         offset = 10;
       }
-      if (len > 1024 * 1024) { socket.destroy(); return; }
+      if (len > 512 * 1024) { socket.destroy(); return; }
 
       const frameLen = offset + (masked ? 4 : 0) + len;
       if (ws.buf.length < frameLen) return;
@@ -321,8 +351,14 @@ function attachWebSocket(req, socket, head) {
         wsSendControl(ws, 0xA, payload);
       } else if (opcode === 0xA) {
         ws.alive = true;
-      } else if (opcode === 0x1) {
-        handleMessage(ws, payload.toString('utf8'));
+      } else if (opcode === 0x1 || opcode === 0x0) {
+        if (opcode === 0x1) ws.fragChunks = [payload];
+        else ws.fragChunks.push(payload);
+        if (fin) {
+          const full = ws.fragChunks.length === 1 ? ws.fragChunks[0] : Buffer.concat(ws.fragChunks);
+          ws.fragChunks = [];
+          handleMessage(ws, full.toString('utf8'));
+        }
       }
     }
   }
@@ -349,7 +385,6 @@ function attachWebSocket(req, socket, head) {
   socket.on('error', onEnd);
 }
 
-// Keepalive ping every 25s so Render reverse proxy keeps WebSockets alive
 setInterval(() => {
   for (const ws of clients) {
     if (!ws.alive) {
@@ -361,7 +396,6 @@ setInterval(() => {
   }
 }, 25000);
 
-// ==================== HTTP STATIC + HEALTH SERVER ====================
 const server = http.createServer((req, res) => {
   const cleanUrl = (req.url || '/').split('?')[0];
 

@@ -618,7 +618,7 @@
     .gyro-center { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; transform: translateX(-50%); background: rgba(255,255,255,0.5); }
     .gyro-dot { position: absolute; top: 50%; left: 50%; width: 14px; height: 14px; border-radius: 50%; background: #00f5d4; box-shadow: 0 0 10px #00f5d4; transform: translate(-50%,-50%); transition: left 0.04s linear; }
     #btn-gyro-cal { padding: 3px 8px; font-size: 10px; font-weight: 800; letter-spacing: 0.06em; border-radius: 999px; border: 1px solid rgba(0,245,212,0.5); background: rgba(0,245,212,0.14); color: #00f5d4; cursor: pointer; }
-    @media (max-width: 1000px), (max-height: 500px) { #top-right .toolbar button:not(#btn-race):not(#btn-cam):not(#btn-settings):not(#btn-garage) { display: none; } body.ui-hidden #btn-hide-ui { display: block !important; } #leaderboard-panel { top: 116px; width: 156px; padding: 6px 8px; } #minimap-wrap { width: 104px; height: 104px; } .hud-btn { min-height: 34px; } }
+    @media (max-width: 1000px), (max-height: 500px) { #leaderboard-panel { top: 116px; width: 156px; padding: 6px 8px; } #minimap-wrap { width: 104px; height: 104px; } .hud-btn { min-height: 34px; } }
     @media (max-height: 500px) {
       #title-overlay { padding: 12px 20px; } .title-main { font-size: clamp(34px, 13vh, 56px); } .title-center { margin-bottom: 8px; } .title-sub { margin-top: 6px; font-size: 11px; } .name-picker { margin-top: 10px; } .start-actions { margin-top: 12px; gap: 8px; } .btn-drive, .btn-secondary { padding: 11px 18px; font-size: 12px; } .controls-hint { display: none; }
       #garage-modal .modal-card { max-height: 58vh; padding: 10px 14px; } #race-hud { padding: 5px 14px; gap: 12px; } .race-stat-val { font-size: 13px; } #top-center { max-width: 46vw; left: 46%; }
@@ -851,6 +851,7 @@
   <div id="spectate-bar">
     <span style="font-size:11px;font-weight:900;letter-spacing:0.12em;color:#00f5d4;" id="spectate-label">SPECTATING: RIVAL</span>
     <button id="btn-spec-next" class="hud-btn">Next Racer</button>
+    <button id="btn-spec-results" class="hud-btn">Results</button>
     <button id="btn-spec-again" class="hud-btn active">Race Again</button>
     <button id="btn-spec-menu" class="hud-btn">Main Menu</button>
   </div>
@@ -1268,7 +1269,7 @@
         </div>
 
         <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:rgba(255,255,255,0.72);margin-bottom:8px;text-transform:uppercase;">
-          Lobby Roster (Empty slots auto-fill with Bots on Start)
+          Lobby Roster (Real Players Only When 2+ Join)
         </div>
         <div class="roster-list" id="roster-list"></div>
 
@@ -1466,7 +1467,7 @@
     let p1TrackU = 0.0518, p1PrevU = 0.0518, p1MaxSector = 0;
     let raceMode = 'laps', raceTargetLaps = 3, raceDurationSec = 0, raceTimeRemaining = 0;
     let raceTotalStartTime = 0, raceFinished = false, raceWinnerInfo = null;
-    let spectateTarget = null, wrongWayTimer = 0, p1FinishTimeSec = null, serverStandings = [], lastBotSend = 0;
+    let spectateTarget = null, wrongWayTimer = 0, p1FinishTimeSec = null, serverStandings = [], lastBotSend = 0, activeMatchId = 0;
     let headlightL, tailLightMat;
     let roadCurve, roadSamples = [], aiCars = [], ramps = [], speedTraps = [], bonusBoards = [];
     let checkpoints = [], activeCheckpointMesh = null;
@@ -2778,7 +2779,14 @@
       const coinGeo = mergeGeos([cylPart(0.85, 0.85, 0.14, 26, 0, 0, 0, '#e0a62e', Math.PI / 2), { g: new THREE.TorusGeometry(0.82, 0.1, 8, 26), c: '#f0be48' }, boxPart(0.16, 0.8, 0.2, 0, 0, 0, '#fbe08a')]);
       const coinMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.75, roughness: 0.28, emissive: 0x4a2c00, emissiveIntensity: 0.7 });
       const addCoin = (x, y, z, value) => { const m = new THREE.Mesh(coinGeo, coinMat); m.position.set(x, y, z); worldGroup.add(m); roadCoins.push({ mesh: m, x, y, z, value, cooldown: 0 }); };
-      for (let i = 0; i < 10; i++) { const rs = roadSamples[(i * 26 + 18) % 260], lane = ((i % 3) - 1) * 3.4; addCoin(rs.x - rs.tz * lane, rs.y + 1.15, rs.z + rs.tx * lane, 2); }
+      if (MAPS[currentMapIdx].id === 'straight') {
+        for (let i = 0; i < 10; i++) {
+          const cz = 740 - i * 165, cx2 = ((i % 3) - 1) * 3.4;
+          addCoin(cx2, getTerrainHeight(cx2, cz) + 1.15, cz, 2);
+        }
+      } else {
+        for (let i = 0; i < 10; i++) { const rs = roadSamples[(i * 26 + 18) % 260], lane = ((i % 3) - 1) * 3.4; addCoin(rs.x - rs.tz * lane, rs.y + 1.15, rs.z + rs.tx * lane, 2); }
+      }
 
 
       [55, 145, 225].forEach((idx, i) => { const s = roadSamples[idx]; buildGantry(s.x, s.z, Math.atan2(s.tx, s.tz), 'SPEED TRAP', '#c98a12'); speedTraps.push({ id: i, x: s.x, z: s.z, best: 0, cooldown: 0 }); });
@@ -3298,7 +3306,7 @@
     }
 
     function damageCar(amount, hitX, hitZ) {
-      if (!started || raceCountdownActive || phys.wrecked || phys.damageCooldown > 0 || amount <= 0) return;
+      if (!started || raceCountdownActive || raceFinished || phys.wrecked || phys.damageCooldown > 0 || amount <= 0) return;
       phys.hp = Math.max(0, phys.hp - amount);
       phys.damageCooldown = 0.28;
       phys.shakeAmt = Math.min(1.1, Math.max(phys.shakeAmt, amount * 0.025));
@@ -3370,13 +3378,25 @@
       }
     }
 
-    const tiltP1 = { p: 0, r: 0 }, slopeP1 = { p: 0, r: 0 }, TAIL_C = lin('#ff1a14');
+    const tiltP1 = { p: 0, r: 0 }, tiltP2 = { p: 0, r: 0 }, slopeP1 = { p: 0, r: 0 }, TAIL_C = lin('#ff1a14');
+    let lastBiomeLabel = '';
     function updatePhysics(dt) {
+      if (raceFinished) {
+        phys.vx *= Math.pow(0.08, dt);
+        phys.vz *= Math.pow(0.08, dt);
+        phys.speed = Math.hypot(phys.vx, phys.vz);
+        phys.nitroActive = false;
+        phys.drifting = false;
+        phys.driftIntensity = 0;
+        audio.update(900, 0, 0, false);
+        return;
+      }
       const carSpec = CARS[currentCarIdx];
       const roadInfo = getNearestRoadInfo(phys.x, phys.z);
       phys.onRoad = roadInfo.dist < 10.0;
 
-      setText('biome-label', MAPS[currentMapIdx].shortName);
+      const curBiome = MAPS[currentMapIdx].shortName;
+      if (curBiome !== lastBiomeLabel) { lastBiomeLabel = curBiome; setText('biome-label', curBiome); }
 
       const forwardX = Math.sin(phys.heading);
       const forwardZ = Math.cos(phys.heading);
@@ -3459,11 +3479,10 @@
       phys.z += phys.vz * dt;
       phys.y += phys.vy * dt;
 
-      // Physical Track Boundary Guardrail Collision (OPEN at shortcut — zero railings inside shortcut!)
-      const inShortcut = isNearShortcut(phys.x, phys.z, 17.5);
+      // Physical Track Boundary Guardrail Collision
       const postRoad = getNearestRoadInfo(phys.x, phys.z);
       const maxTrackDist = 14.8; // wide shoulder between asphalt & guardrail
-      if (!inShortcut && postRoad.dist > maxTrackDist) {
+      if (postRoad.dist > maxTrackDist) {
         const dx = phys.x - postRoad.sample.x;
         const dz = phys.z - postRoad.sample.z;
         const inv = 1 / (postRoad.dist || 1);
@@ -3492,7 +3511,7 @@
       // Wrong-way detection -> 3s auto-turnaround
       const fwdDot = Math.sin(phys.heading) * postRoad.sample.tx + Math.cos(phys.heading) * postRoad.sample.tz;
       const wwBanner = $('wrong-way-banner'), wwCd = $('ww-countdown');
-      if (fwdDot < -0.32 && !phys.wrecked && started && !raceCountdownActive) {
+      if (raceActive && !raceFinished && fwdDot < -0.32 && !phys.wrecked && started && !raceCountdownActive) {
         wrongWayTimer += dt;
         const rem = Math.max(1, Math.ceil(3.0 - wrongWayTimer));
         if (wwBanner) wwBanner.classList.add('show');
@@ -3510,7 +3529,7 @@
         if (wwBanner) wwBanner.classList.remove('show');
       }
       // Hyper Straightway finish line check (z <= -840)
-      if (MAPS[currentMapIdx].id === 'straight' && !raceFinished) {
+      if (raceActive && MAPS[currentMapIdx].id === 'straight' && !raceFinished) {
         if (phys.z <= -840) { finishRace(); return; }
       }
       // Timed race countdown (non-straightway maps)
@@ -3683,6 +3702,13 @@
 
     function updatePlayer2Physics(dt) {
       if (!splitScreen || !player2Car) return;
+      if (raceFinished) {
+        phys2.vx *= Math.pow(0.08, dt);
+        phys2.vz *= Math.pow(0.08, dt);
+        phys2.speed = Math.hypot(phys2.vx, phys2.vz);
+        phys2.nitroActive = false;
+        return;
+      }
       const carSpec = CARS[Math.min(CARS.length - 1, currentCarIdx)];
       const fx = Math.sin(phys2.heading), fz = Math.cos(phys2.heading);
       const rx = Math.cos(phys2.heading), rz = -Math.sin(phys2.heading);
@@ -3729,9 +3755,9 @@
       phys2.z += phys2.vz * dt;
       phys2.y += phys2.vy * dt;
 
-      // Track boundary clamp for P2 (open at shortcut!)
+      // Track boundary clamp for P2
       const pr = getNearestRoadInfo(phys2.x, phys2.z);
-      if (!isNearShortcut(phys2.x, phys2.z, 17.5) && pr.dist > 14.8) {
+      if (pr.dist > 14.8) {
         const dx = phys2.x - pr.sample.x, dz = phys2.z - pr.sample.z;
         const inv = 1 / (pr.dist || 1);
         const nx = dx * inv, nz = dz * inv;
@@ -3773,22 +3799,32 @@
       for (let i = 1; i < gs.length; i++) if (kmh2 >= gs[i - 1]) g2 = i;
       phys2.gear = Math.min(7, g2);
 
-      // P2 Race checkpoints
-      if (raceActive && checkpoints[phys2.cpIdx]) {
-        const cp = checkpoints[phys2.cpIdx];
-        if (Math.hypot(phys2.x - cp.x, phys2.z - cp.z) < 13.5) {
-          phys2.cpIdx++;
-          if (phys2.cpIdx >= checkpoints.length) {
-            phys2.laps++;
-            phys2.cpIdx = 0;
-            showToast('PLAYER 2 LAP COMPLETE!', `LAP ${phys2.laps} FINISHED!`);
-            audio.sfx('checkpoint');
+      // P2 Race checkpoints & Straightway / Lap finish
+      if (raceActive && !raceFinished) {
+        if (MAPS[currentMapIdx].id === 'straight') {
+          if (phys2.z <= -840) {
+            showToast('PLAYER 2 WINS!', 'HYPER STRAIGHTWAY CHAMPION!');
+            finishRace(2, 40);
+          }
+        } else if (checkpoints[phys2.cpIdx]) {
+          const cp = checkpoints[phys2.cpIdx];
+          if (Math.hypot(phys2.x - cp.x, phys2.z - cp.z) < 13.5) {
+            phys2.cpIdx++;
+            if (phys2.cpIdx >= checkpoints.length) {
+              phys2.laps++;
+              phys2.cpIdx = 0;
+              showToast('PLAYER 2 LAP COMPLETE!', `LAP ${phys2.laps} FINISHED!`);
+              audio.sfx('checkpoint');
+              if (raceMode === 'laps' && phys2.laps >= raceTargetLaps) {
+                finishRace(2, 40);
+              }
+            }
           }
         }
       }
 
       player2Car.position.set(phys2.x, phys2.y + 0.045, phys2.z);
-      const t2 = groundTilt(phys2.x, phys2.z, phys2.heading, tiltP1); player2Car.rotation.set(t2.p, phys2.heading, t2.r, 'YXZ');
+      const t2 = groundTilt(phys2.x, phys2.z, phys2.heading, tiltP2); player2Car.rotation.set(t2.p, phys2.heading, t2.r, 'YXZ');
       for (let i = 0; i < player2Wheels.length; i++) {
         if (player2Wheels[i].isFront) player2Wheels[i].pivot.rotation.y = phys2.steerAngle;
         player2Wheels[i].spinGrp.rotation.x += phys2.speed * dt / 0.355;
@@ -3820,7 +3856,8 @@
           }
           continue;
         }
-        const shouldStop = raceFinished || ai.finishTimeSec != null;
+        const allHumansDone = !activeRoom || (raceFinished && Object.values(remotePlayers).every((rp) => rp.finishTimeSec != null));
+        const shouldStop = allHumansDone || ai.finishTimeSec != null;
         if (isNetClient && ai.netSyncAt && (nowMs - ai.netSyncAt) < 900) {
           // Smoothly track Host's authoritative bot state
           let du = ai.netU - ai.u;
@@ -3830,12 +3867,14 @@
           ai.speed = shouldStop ? Math.max(0, ai.speed - dt * 0.06) : (ai.netSpd != null ? ai.netSpd : ai.speed);
           ai.baseLaneOffset = ai.netLane != null ? ai.netLane : ai.baseLaneOffset;
           if (ai.netFin && !ai.finishTimeSec) ai.finishTimeSec = ai.netFin;
+          if (ai.finishTimeSec != null) ai.mesh.visible = false;
         } else {
           if (shouldStop) {
             ai.speed = Math.max(0, ai.speed - dt * 0.06);
+            if (ai.finishTimeSec != null) ai.mesh.visible = false;
           } else {
-            const tgt = ai.targetSpeed || 0.021;
-            ai.speed += (tgt - ai.speed) * Math.min(1, dt * 0.55);
+            const tgt = Math.max(0.017, ai.targetSpeed || 0.021);
+            ai.speed += (tgt - ai.speed) * Math.min(1, dt * 0.75);
           }
           ai.knockbackLane = (ai.knockbackLane || 0) * Math.exp(-2.4 * dt);
           ai.spinAngle = (ai.spinAngle || 0) * Math.exp(-3.8 * dt);
@@ -3869,7 +3908,7 @@
             if (activeRoom && activeRoom.hostId === myPeerId) {
               sendNetPacket('RACER_FINISHED', {
                 id: 'ai_' + i, name: ai.name, timeSec: ai.finishTimeSec,
-                prog: isStr ? 1.0 : (ai.laps + ai.u), isBot: true
+                prog: isStr ? 1.0 : (ai.laps + ai.u), isBot: true, matchId: activeMatchId
               });
             }
             if (!raceWinnerInfo) {
@@ -3888,7 +3927,7 @@
         }
         if (ai.nearMissCooldown > 0) ai.nearMissCooldown -= dt;
         const dist = Math.hypot(phys.x - ax, phys.z - az);
-        if (dist < 3.4 && !phys.wrecked) {
+        if (dist < 3.4 && !phys.wrecked && !raceFinished && ai.finishTimeSec == null) {
           const nx = (phys.x - ax) / (dist || 1), nz = (phys.z - az) / (dist || 1);
           const hitSpd = phys.speed, overlap = 3.4 - dist;
           phys.x += nx * overlap * 0.55; phys.z += nz * overlap * 0.55;
@@ -3904,6 +3943,9 @@
             ai.hp = Math.max(0, (ai.hp ?? 100) - aiDmg);
             if (ai.tag && ai.tag.userData.updateHP) ai.tag.userData.updateHP(ai.hp);
             damageCar(playerDmg, (phys.x + ax) * 0.5, (phys.z + az) * 0.5);
+            if (isNetClient && activeRoom) {
+              sendNetPacket('BOT_HIT', { i, dmg: aiDmg, sidePush, hitSpd, matchId: activeMatchId });
+            }
             if (ai.hp <= 0) {
               ai.wrecked = true; ai.respawnTimer = 3.2; ai.speed = 0; ai.mesh.visible = false;
               phys.shakeAmt = Math.max(phys.shakeAmt, 1.15);
@@ -3928,12 +3970,25 @@
     let introAngle = 0;
 
     function updateCamera(dt) {
-      if (spectateTarget && spectateTarget.mesh && spectateTarget.mesh.visible) {
-        const sp = spectateTarget.mesh.position, sh = spectateTarget.mesh.rotation.y;
-        const sfx = Math.sin(sh), sfz = Math.cos(sh);
-        camera.position.set(sp.x - sfx * 7.5, sp.y + 2.6, sp.z - sfz * 7.5);
-        camera.lookAt(sp.x + sfx * 8, sp.y + 1.0, sp.z + sfz * 8);
-        return;
+      if (spectateTarget) {
+        if (!spectateTarget.mesh || !spectateTarget.mesh.visible || spectateTarget.finishTimeSec != null) {
+          const nextPool = getSpectateList();
+          if (nextPool.length) {
+            spectateTarget = nextPool[0];
+            setText('spectate-label', `SPECTATING: ${spectateTarget.name}`);
+          } else {
+            spectateTarget = null;
+            const sb = $('spectate-bar'); if (sb) sb.classList.remove('show');
+            if (raceFinished) { refreshFinishModalStandings(); const fm = $('finish-modal'); if (fm) fm.classList.add('open'); }
+          }
+        }
+        if (spectateTarget && spectateTarget.mesh && spectateTarget.mesh.visible) {
+          const sp = spectateTarget.mesh.position, sh = spectateTarget.mesh.rotation.y;
+          const sfx = Math.sin(sh), sfz = Math.cos(sh);
+          camera.position.set(sp.x - sfx * 7.5, sp.y + 2.6, sp.z - sfz * 7.5);
+          camera.lookAt(sp.x + sfx * 8, sp.y + 1.0, sp.z + sfz * 8);
+          return;
+        }
       }
       if (!started || garageOpen) {
         introAngle += dt * (garageOpen ? 0.55 : 0.24);
@@ -4114,15 +4169,41 @@
       const totalSec = p1FinishTimeSec || Math.max(0.1, (performance.now() - raceTotalStartTime) / 1000);
       const racers = buildUnifiedFinishList(totalSec);
       const finalRank = racers.findIndex((r) => r.isMe) + 1;
-      setText('finish-rank-title', `${getOrdinal(finalRank)} PLACE!`);
+      const winner = racers[0];
+      setText('finish-rank-val', `${getOrdinal(finalRank)} PLACE!`);
+      setText('finish-sub-val', finalRank === 1 ? `CHAMPION! Completed in ${totalSec.toFixed(1)}s!` : `Winner: ${winner ? winner.name : 'RIVAL'} finished in ${winner ? winner.timeSec.toFixed(1) : totalSec.toFixed(1)}s!`);
+      const syncedPayout = finalRank === 1 ? 75 : finalRank === 2 ? 40 : finalRank === 3 ? 20 : 8;
+      if (p1LastPayout > 0 && syncedPayout !== p1LastPayout) {
+        const diff = syncedPayout - p1LastPayout;
+        p1LastPayout = syncedPayout;
+        coins = Math.max(0, coins + diff);
+        saveProgress();
+        updateCoinDisplays();
+        setText('finish-coins-val', `+${syncedPayout}`);
+      }
       const listEl = $('finish-times-list');
       if (listEl) {
         listEl.innerHTML = racers.slice(0, 6).map((r, idx) =>
-          `<div class="ft-row${r.isMe ? ' me' : ''}"><span>#${idx + 1} ${escName(r.name)}</span><span>${r.finished ? r.timeSec.toFixed(2) + 's' : 'RACING'}</span></div>`
+          `<div class="ft-row${r.isMe ? ' me' : ''}"><span>${getOrdinal(idx + 1)} • ${escName(r.name)}</span><span style="color:${r.finished ? '#ffd166' : '#94a3b8'};font-weight:900;">${r.finished ? r.timeSec.toFixed(2) + 's' : 'RACING...'}</span></div>`
         ).join('');
       }
+      const wb = $('btn-watch-winner'); if (wb) wb.style.display = getSpectateList().length > 0 ? '' : 'none';
     }
 
+    function getSpectateList() {
+      const list = [];
+      if (typeof remotePlayers !== 'undefined') {
+        Object.values(remotePlayers).forEach((rp) => {
+          if (rp.mesh && rp.mesh.visible && rp.finishTimeSec == null) list.push(rp);
+        });
+      }
+      aiCars.forEach((ai) => {
+        if (ai.mesh && ai.mesh.visible && ai.finishTimeSec == null) list.push(ai);
+      });
+      return list;
+    }
+
+    let p1LastPayout = 0;
     function finishRace(rankOverride, bonusCoinsOverride) {
       if (raceFinished) return;
       raceFinished = true;
@@ -4132,30 +4213,24 @@
       const isStr = MAPS[currentMapIdx].id === 'straight';
       const p1P = getValidatedP1Prog();
       if (activeRoom) {
-        sendNetPacket('RACER_FINISHED', { id: myPeerId, name: playerName, timeSec: totalSec, prog: p1P, isBot: false });
+        sendNetPacket('RACER_FINISHED', { id: myPeerId, name: playerName, timeSec: totalSec, prog: p1P, isBot: false, matchId: activeMatchId });
       }
       const racers = buildUnifiedFinishList(totalSec);
       const finalRank = rankOverride || (racers.findIndex((r) => r.isMe) + 1);
       const payout = bonusCoinsOverride || (finalRank === 1 ? 75 : finalRank === 2 ? 40 : finalRank === 3 ? 20 : 8);
+      p1LastPayout = bonusCoinsOverride ? 0 : payout;
       if (!bonusCoinsOverride) addCoins(payout);
       const winner = racers[0];
       spectateTarget = null;
       const watchBtn = $('btn-watch-winner');
-      if (watchBtn) watchBtn.style.display = (finalRank === 1 && aiCars.length > 0) ? '' : 'none';
+      const specCandidates = getSpectateList();
+      if (watchBtn) watchBtn.style.display = specCandidates.length > 0 ? '' : 'none';
       setText('finish-mode-tag', isStr ? 'HYPER STRAIGHT SPRINT COMPLETE' : raceMode === 'timed' ? `${Math.round(raceDurationSec / 60)}-MINUTE RACE COMPLETE` : `${raceTargetLaps}-LAP RACE COMPLETE`);
       setText('finish-rank-val', `${getOrdinal(finalRank)} PLACE!`);
       setText('finish-sub-val', finalRank === 1 ? `CHAMPION! Completed in ${totalSec.toFixed(1)}s!` : `Winner: ${winner ? winner.name : 'RIVAL'} finished in ${winner ? winner.timeSec.toFixed(1) : totalSec.toFixed(1)}s!`);
       setText('finish-time-val', `${totalSec.toFixed(1)}s`);
       setText('finish-coins-val', `+${payout}`);
-      const ftEl = $('finish-times-list');
-      if (ftEl) {
-        let rowsHtml = '';
-        for (let r = 0; r < Math.min(3, racers.length); r++) {
-          const it = racers[r];
-          rowsHtml += `<div class="ft-row${it.isMe ? ' me' : ''}"><span>${getOrdinal(r + 1)} • ${escName(it.name)}</span><span style="color:#ffd166;font-weight:900;">${it.timeSec.toFixed(1)}s</span></div>`;
-        }
-        ftEl.innerHTML = rowsHtml;
-      }
+      refreshFinishModalStandings();
       $('finish-modal').classList.add('open');
       audio.sfx('go');
     }
@@ -4174,7 +4249,7 @@
       const isStr = MAPS[currentMapIdx].id === 'straight';
       const p1Prog = getValidatedP1Prog();
       const racers = [{ id: myPeerId, name: playerName, prog: p1Prog, fin: p1FinishTimeSec, isMe: true }];
-      if (splitScreen) racers.push({ id: 'p2', name: 'PLAYER 2', prog: phys2.laps + nearestRoad(phys2.x, phys2.z).u, fin: null, isMe: false });
+      if (splitScreen) racers.push({ id: 'p2', name: 'PLAYER 2', prog: isStr ? clamp((850 - phys2.z) / 1690, 0, 1.05) : (phys2.laps + nearestRoad(phys2.x, phys2.z).u), fin: null, isMe: false });
       aiCars.forEach((ai, i) => {
         const aiProg = isStr ? clamp((850 - ai.mesh.position.z) / 1690, 0, 1.05) : (ai.laps + ai.u);
         racers.push({ id: 'ai_' + i, name: ai.name || ('RIVAL_' + (i + 1)), prog: aiProg, fin: ai.finishTimeSec, isMe: false });
@@ -4313,6 +4388,10 @@
       rebuildPlayerCar(idx);
       document.getElementById('car-name-hud').textContent = spec.name;
       document.getElementById('car-meta-hud').textContent = spec.cls;
+      if (activeRoom) {
+        const hex = '#' + (spec.color || 0xff6b00).toString(16).padStart(6, '0');
+        sendNetPacket('CAR_UPDATE', { id: myPeerId, carIdx: idx, colorHex: hex });
+      }
       renderGarage();
     }
 
@@ -4416,6 +4495,9 @@
           const val = parseInt(hex.slice(1), 16);
           CARS[currentCarIdx].color = val;
           rebuildPlayerCar(currentCarIdx);
+          if (activeRoom) {
+            sendNetPacket('CAR_UPDATE', { id: myPeerId, carIdx: currentCarIdx, colorHex: hex });
+          }
           renderGarage();
         });
         wrap.appendChild(b);
@@ -4428,14 +4510,27 @@
       const p2Map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Slash: 'drift', ControlRight: 'drift', ShiftRight: 'nitro', Enter: 'nitro' };
 
       function triggerNitro(pState) {
+        if (!started || raceCountdownActive || raceFinished || pState.wrecked) return;
         if (!pState.nitroActive && pState.nitro > 1) {
           pState.nitroActive = true;
           audio.sfx('shift');
         }
       }
 
+      const resetAllInputs = () => {
+        Object.keys(keys).forEach((k) => { keys[k] = false; });
+        Object.keys(keys2).forEach((k) => { keys2[k] = false; });
+        wheelGrabbed = false;
+        wheelDeg = 0;
+        wheelAxis = 0;
+        const wSvg = $('steer-wheel-svg'); if (wSvg) wSvg.style.transform = 'rotate(0deg)';
+        document.querySelectorAll('#touch-controls .pressed').forEach((el) => el.classList.remove('pressed'));
+      };
+      window.addEventListener('blur', resetAllInputs);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) resetAllInputs(); });
+
       window.addEventListener('keydown', (e) => {
-        if (e.target.tagName === 'INPUT' || settingsOpen || loading) return; // do not drive while typing a name
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA' || settingsOpen || loading) return; // do not drive while typing or picking dropdown
         if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
         if (p1Map[e.code]) {
           if (p1Map[e.code] === 'nitro') triggerNitro(phys);
@@ -4485,6 +4580,7 @@
       });
       document.getElementById('tc-nitro').addEventListener('pointerup', (e) => e.currentTarget.classList.remove('pressed'));
       document.getElementById('tc-nitro').addEventListener('pointerleave', (e) => e.currentTarget.classList.remove('pressed'));
+      document.getElementById('tc-nitro').addEventListener('pointercancel', (e) => e.currentTarget.classList.remove('pressed'));
 
       if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
         touchVisible = true;
@@ -4501,7 +4597,6 @@
         audio.init();
         resetCarPosition();
         camHeading = phys.heading;
-        document.getElementById('title-overlay').classList.add('hidden');
         document.getElementById('hud').classList.add('visible');
         if (withRace) {
           toggleRace(true);
@@ -4524,8 +4619,8 @@
       document.getElementById('btn-start-roam').addEventListener('click', () => startGame(false));
       document.getElementById('btn-start-race').addEventListener('click', () => startGame(true));
       document.getElementById('btn-start-split').addEventListener('click', () => {
-        startGame(true);
         toggleSplitScreen(true);
+        startGame(true);
       });
       document.getElementById('btn-multi').addEventListener('click', () => toggleSplitScreen());
       document.getElementById('btn-race').addEventListener('click', () => toggleRace());
@@ -4554,6 +4649,17 @@
         const specB = $('spectate-bar'); if (specB) specB.classList.remove('show');
         const cdO = $('countdown-overlay'); if (cdO) cdO.classList.remove('show');
         const wwB = $('wrong-way-banner'); if (wwB) wwB.classList.remove('show');
+        if (splitScreen) toggleSplitScreen(false);
+        if (activeRoom) {
+          disconnectServerRoom();
+          activeRoom = null;
+        }
+        clearRemotePlayers();
+        Object.keys(keys).forEach((k) => { keys[k] = false; });
+        Object.keys(keys2).forEach((k) => { keys2[k] = false; });
+        wheelGrabbed = false; wheelDeg = 0; wheelAxis = 0;
+        const wSvg = $('steer-wheel-svg'); if (wSvg) wSvg.style.transform = 'rotate(0deg)';
+        audio.update(900, 0, 0, false);
         spectateTarget = null; raceFinished = false; raceActive = false; raceCountdownActive = false; started = false;
         document.body.classList.remove('ui-hidden');
         const hBtn = $('btn-hide-ui'); if (hBtn) hBtn.textContent = 'Hide UI';
@@ -4577,21 +4683,55 @@
         });
       }
 
-      // Finish Modal & Winner-Only Spectate buttons
+      // Finish Modal & Live Spectate buttons (works for BOTH multiplayer friends & bots)
       let specIdx = 0;
       const startSpectating = (idx) => {
-        if (!aiCars.length) return;
-        specIdx = ((idx % aiCars.length) + aiCars.length) % aiCars.length;
-        spectateTarget = aiCars[specIdx];
+        const pool = getSpectateList();
+        if (!pool.length) { showToast('ALL RACERS FINISHED', 'NOBODY LEFT ON TRACK TO SPECTATE'); return; }
+        specIdx = ((idx % pool.length) + pool.length) % pool.length;
+        spectateTarget = pool[specIdx];
         $('finish-modal').classList.remove('open');
         $('spectate-bar').classList.add('show');
         setText('spectate-label', `SPECTATING: ${spectateTarget.name}`);
       };
       $('btn-watch-winner').addEventListener('click', () => startSpectating(0));
       $('btn-spec-next').addEventListener('click', () => startSpectating(specIdx + 1));
-      $('btn-spec-again').addEventListener('click', () => { $('spectate-bar').classList.remove('show'); spectateTarget = null; raceFinished = false; toggleRace(true); });
+      $('btn-spec-results').addEventListener('click', () => {
+        spectateTarget = null;
+        $('spectate-bar').classList.remove('show');
+        refreshFinishModalStandings();
+        $('finish-modal').classList.add('open');
+      });
+      $('btn-spec-again').addEventListener('click', () => {
+        $('spectate-bar').classList.remove('show');
+        spectateTarget = null;
+        if (activeRoom && mpConnected && mpSocket && mpSocket.readyState === WebSocket.OPEN) {
+          showToast('RESTARTING FOR ALL...', 'SYNCING EVERY PLAYER TO START GRID');
+          mpSocket.send(JSON.stringify({ type: 'RESTART_MATCH', payload: { raceMode, raceTargetLaps, raceDurationSec } }));
+        } else if (activeRoom && roomChannel) {
+          const payload = { code: activeRoom.code, mapIdx: currentMapIdx, raceMode, raceTargetLaps, raceDurationSec, matchId: Date.now() };
+          sendNetPacket('START_MATCH', payload);
+          launchRoomMatch(payload);
+        } else {
+          raceFinished = false;
+          toggleRace(true);
+        }
+      });
       $('btn-spec-menu').addEventListener('click', () => leaveToMainMenu());
-      $('btn-finish-again').addEventListener('click', () => { $('finish-modal').classList.remove('open'); raceFinished = false; toggleRace(true); });
+      $('btn-finish-again').addEventListener('click', () => {
+        $('finish-modal').classList.remove('open');
+        if (activeRoom && mpConnected && mpSocket && mpSocket.readyState === WebSocket.OPEN) {
+          showToast('RESTARTING FOR ALL...', 'SYNCING EVERY PLAYER TO START GRID');
+          mpSocket.send(JSON.stringify({ type: 'RESTART_MATCH', payload: { raceMode, raceTargetLaps, raceDurationSec } }));
+        } else if (activeRoom && roomChannel) {
+          const payload = { code: activeRoom.code, mapIdx: currentMapIdx, raceMode, raceTargetLaps, raceDurationSec, matchId: Date.now() };
+          sendNetPacket('START_MATCH', payload);
+          launchRoomMatch(payload);
+        } else {
+          raceFinished = false;
+          toggleRace(true);
+        }
+      });
       $('btn-finish-menu').addEventListener('click', () => leaveToMainMenu());
       document.getElementById('btn-audio').addEventListener('click', () => {
         audioEnabled = !audioEnabled;
@@ -4717,7 +4857,14 @@
               setRoomStatus('OFFLINE PREVIEW • DEPLOY ON RENDER FOR ONLINE ROOMS', '#ffd166');
               finish(false);
             } else if (wasConnected && activeRoom) {
-              setRoomStatus('SERVER DISCONNECTED • REOPEN LOBBY TO RECONNECT', '#ff4d6d');
+              setRoomStatus('CONNECTION DROPPED • RECONNECTING...', '#ffd166');
+              setTimeout(() => {
+                if (!mpConnected && activeRoom) {
+                  connectServerSocket().then((ok) => {
+                    if (ok && activeRoom) setRoomStatus(`RECONNECTED • ROOM ${activeRoom.code}`, '#4ade80');
+                  });
+                }
+              }, 2200);
             }
           };
           ws.onerror = () => {
@@ -4815,10 +4962,15 @@
       }
 
       if (type === 'PLAYER_LEFT' && payload) {
+        if (spectateTarget && spectateTarget.id === payload.id) spectateTarget = null;
         if (remotePlayers[payload.id]) {
           worldGroup.remove(remotePlayers[payload.id].mesh);
           disposeTree(remotePlayers[payload.id].mesh);
           delete remotePlayers[payload.id];
+        }
+        if (activeRoom && Array.isArray(activeRoom.members)) {
+          activeRoom.members = activeRoom.members.filter((m) => m.id !== payload.id);
+          renderRoomUI();
         }
         return;
       }
@@ -4862,6 +5014,7 @@
       } else if (type === 'START_MATCH' && payload && activeRoom && activeRoom.code === payload.code) {
         launchRoomMatch(payload);
       } else if (type === 'PLAYER_STATE' && payload && payload.id !== myPeerId) {
+        if (payload.matchId != null && activeMatchId && payload.matchId !== activeMatchId) return;
         let rp = remotePlayers[payload.id];
         if (!rp && activeRoom && started) {
           const m = activeRoom.members.find((x) => x.id === payload.id);
@@ -4875,19 +5028,41 @@
           rp.spd = payload.spd || 0; rp.hp = payload.hp != null ? payload.hp : 100;
           rp.prog = payload.prog || 0; rp.laps = payload.laps || 0;
           rp.nitro = !!payload.nitro; rp.wrecked = !!payload.wrecked;
-          if (payload.finishTimeSec) rp.finishTimeSec = payload.finishTimeSec;
+          if (payload.finishTimeSec != null && rp.finishTimeSec == null) {
+            rp.finishTimeSec = payload.finishTimeSec;
+            if (raceFinished) refreshFinishModalStandings();
+          } else if (payload.finishTimeSec != null) {
+            rp.finishTimeSec = payload.finishTimeSec;
+          }
         }
-      } else if (type === 'BOT_STATES' && Array.isArray(payload)) {
+      } else if (type === 'BOT_STATES' && payload) {
+        const botList = Array.isArray(payload) ? payload : (Array.isArray(payload.bots) ? payload.bots : null);
+        if (!botList) return;
+        if (!Array.isArray(payload) && payload.matchId != null && activeMatchId && payload.matchId !== activeMatchId) return;
         const ts = performance.now();
-        payload.forEach((bs) => {
+        botList.forEach((bs) => {
           const ai = aiCars[bs.i];
           if (!ai) return;
           ai.netU = bs.u; ai.netLaps = bs.l; ai.netLane = bs.ln; ai.netSpd = bs.s;
-          ai.hp = bs.hp; ai.wrecked = !!bs.w; ai.mesh.visible = !ai.wrecked;
+          ai.hp = bs.hp; ai.wrecked = !!bs.w; ai.mesh.visible = !ai.wrecked && bs.f == null && ai.finishTimeSec == null;
           if (ai.tag && ai.tag.userData.updateHP) ai.tag.userData.updateHP(ai.hp);
-          if (bs.f != null) ai.netFin = bs.f;
+          if (bs.f != null && ai.finishTimeSec == null) { ai.netFin = bs.f; ai.finishTimeSec = bs.f; if (raceFinished) refreshFinishModalStandings(); }
           ai.netSyncAt = ts;
         });
+      } else if (type === 'BOT_HIT' && payload && activeRoom && activeRoom.hostId === myPeerId) {
+        if (payload.matchId != null && activeMatchId && payload.matchId !== activeMatchId) return;
+        const ai = aiCars[payload.i];
+        if (ai && !ai.wrecked && ai.finishTimeSec == null) {
+          const dmg = Math.max(0, Math.min(80, Number(payload.dmg) || 20));
+          ai.hp = Math.max(0, (ai.hp ?? 100) - dmg);
+          ai.knockbackLane = clamp((ai.knockbackLane || 0) + (payload.sidePush || 1) * 2.2, -5.5, 5.5);
+          ai.speed *= 0.4;
+          if (ai.tag && ai.tag.userData.updateHP) ai.tag.userData.updateHP(ai.hp);
+          if (ai.hp <= 0) {
+            ai.wrecked = true; ai.respawnTimer = 3.2; ai.speed = 0; ai.mesh.visible = false;
+            spawnExplosionBurst(ai.mesh.position.x, ai.mesh.position.y, ai.mesh.position.z, true);
+          }
+        }
       } else if (type === 'RACE_STANDINGS' && payload && Array.isArray(payload.standings)) {
         serverStandings = payload.standings;
         serverStandings.forEach((sr) => {
@@ -4911,6 +5086,7 @@
         const p1Prog = getValidatedP1Prog();
         sendNetPacket('PLAYER_STATE', {
           id: myPeerId,
+          matchId: activeMatchId,
           x: Math.round(phys.x * 100) / 100,
           y: Math.round(phys.y * 100) / 100,
           z: Math.round(phys.z * 100) / 100,
@@ -4926,16 +5102,19 @@
       }
       if (activeRoom.hostId === myPeerId && aiCars.length && now - lastBotSend > 65) {
         lastBotSend = now;
-        sendNetPacket('BOT_STATES', aiCars.map((ai, i) => ({
-          i,
-          u: Math.round(ai.u * 10000) / 10000,
-          l: ai.laps || 0,
-          ln: Math.round((ai.laneOffset || 0) * 100) / 100,
-          s: Math.round((ai.speed || 0) * 10000) / 10000,
-          hp: Math.round(ai.hp != null ? ai.hp : 100),
-          w: !!ai.wrecked,
-          f: ai.finishTimeSec != null ? Math.round(ai.finishTimeSec * 100) / 100 : null
-        })));
+        sendNetPacket('BOT_STATES', {
+          matchId: activeMatchId,
+          bots: aiCars.map((ai, i) => ({
+            i,
+            u: Math.round(ai.u * 10000) / 10000,
+            l: ai.laps || 0,
+            ln: Math.round((ai.laneOffset || 0) * 100) / 100,
+            s: Math.round((ai.speed || 0) * 10000) / 10000,
+            hp: Math.round(ai.hp != null ? ai.hp : 100),
+            w: !!ai.wrecked,
+            f: ai.finishTimeSec != null ? Math.round(ai.finishTimeSec * 100) / 100 : null
+          }))
+        });
       }
 
       const k = Math.min(1, dt * 14);
@@ -4948,19 +5127,25 @@
         while (dh > Math.PI) dh -= Math.PI * 2;
         while (dh < -Math.PI) dh += Math.PI * 2;
         rp.h += dh * k;
-        rp.mesh.visible = !rp.wrecked;
+        rp.mesh.visible = !rp.wrecked && rp.finishTimeSec == null;
         rp.mesh.position.set(rp.x, rp.y + 0.045, rp.z);
         rp.mesh.rotation.set(0, rp.h, 0);
         if (rp.mesh.userData.wheels) {
-          rp.mesh.userData.wheels.forEach((w) => { w.rotation.x += rp.spd * dt * 1.2; });
+          rp.mesh.userData.wheels.forEach((w) => {
+            if (w && w.spinGrp) w.spinGrp.rotation.x += rp.spd * dt / 0.355;
+            else if (w && w.rotation) w.rotation.x += rp.spd * dt / 0.355;
+          });
         }
-        if (rp.mesh.userData.flame) rp.mesh.userData.flame.visible = rp.nitro;
+        if (rp.nitro && !rp.wrecked && rp.finishTimeSec == null && Math.random() < 0.7) {
+          const rx = rp.x - Math.sin(rp.h) * 2.15, rz = rp.z - Math.cos(rp.h) * 2.15;
+          emit(fx.spark, rx + (Math.random() - 0.5) * 0.4, rp.y + 0.42, rz + (Math.random() - 0.5) * 0.4, -Math.sin(rp.h) * 6, 0.4 + Math.random(), -Math.cos(rp.h) * 6, 0.25, 0.32, 0.08, 0.9, 1.0);
+        }
         if (rp.tag && rp.tag.userData.updateHP) rp.tag.userData.updateHP(rp.hp);
         if (!rp.wrecked && rp.hp < 75 && Math.random() < (rp.hp < 40 ? 0.55 : 0.25)) {
           spawnDarkSmoke(rp.x + Math.sin(rp.h) * 1.4, rp.y + 0.9, rp.z + Math.cos(rp.h) * 1.4, rp.hp < 35);
         }
         if (rp.hitCooldown > 0) rp.hitCooldown -= dt;
-        if (!raceCountdownActive && !rp.wrecked && !phys.wrecked && rp.hitCooldown <= 0) {
+        if (!raceCountdownActive && !raceFinished && rp.finishTimeSec == null && !rp.wrecked && !phys.wrecked && rp.hitCooldown <= 0) {
           const dx = phys.x - rp.x, dz = phys.z - rp.z;
           const dist = Math.hypot(dx, dz);
           if (dist < 2.85 && dist > 0.01) {
@@ -5031,9 +5216,8 @@
           slot.className = 'roster-slot' + (m.ready ? ' ready' : '');
           slot.innerHTML = `<span>${m.isHost ? '★ ' : ''}${escName(m.name)} <small style="opacity:0.65;font-weight:700;">(${carNm}${netTag})</small></span><span class="${m.ready ? 'badge-rdy' : 'badge-wait'}">${m.ready ? 'READY' : 'WAITING'}</span>`;
         } else {
-          const bName = botNames[(i - activeRoom.members.length) % botNames.length];
           slot.className = 'roster-slot bot-fill';
-          slot.innerHTML = `<span>${bName}</span><span class="badge-wait">AUTO-BOT</span>`;
+          slot.innerHTML = `<span>Waiting for player...</span><span class="badge-wait">OPEN SLOT</span>`;
         }
         list.appendChild(slot);
       }
@@ -5053,6 +5237,8 @@
     async function launchRoomMatch(roomSnapshot) {
       if (loading) return;
       toggleRoomsModal(false);
+      const fm0 = $('finish-modal'); if (fm0) fm0.classList.remove('open');
+      raceFinished = false; p1FinishTimeSec = null; serverStandings = []; spectateTarget = null; activeMatchId = roomSnapshot.matchId || (activeMatchId + 1); const sb0 = $('spectate-bar'); if (sb0) sb0.classList.remove('show');
       if (roomSnapshot.raceMode) raceMode = roomSnapshot.raceMode;
       if (roomSnapshot.raceTargetLaps) raceTargetLaps = roomSnapshot.raceTargetLaps;
       if (roomSnapshot.raceDurationSec) raceDurationSec = roomSnapshot.raceDurationSec;
@@ -5079,7 +5265,8 @@
           rivalNames.push(m.name);
         }
       });
-      const botsNeeded = Math.max(0, roomSnapshot.maxPlayers - roomSnapshot.members.length);
+      const liveHumansCount = roomSnapshot.members.filter((m) => m.live).length;
+      const botsNeeded = liveHumansCount >= 2 ? 0 : Math.max(0, roomSnapshot.maxPlayers - roomSnapshot.members.length);
       for (let b = 0; b < botsNeeded; b++) {
         rivalNames.push(botPool[b % botPool.length]);
       }
@@ -5460,8 +5647,24 @@
     function toggleSettings(force) {
       const open = force !== undefined ? force : !settingsOpen; if (open === settingsOpen || (open && loading)) return;
       settingsOpen = open; $('settings-modal').classList.toggle('open', open);
-      if (open) { pausedAt = performance.now(); Object.keys(keys).forEach((k) => { keys[k] = false; }); syncSettingsUI(); }
-      else { if (raceActive) raceStartTime += performance.now() - pausedAt; saveSettings(); if (isTouch && settings.fullscreen) goFullscreen(true); if (needRebuild) { needRebuild = false; applyQuality(); } }
+      if (open) {
+        pausedAt = performance.now();
+        Object.keys(keys).forEach((k) => { keys[k] = false; });
+        Object.keys(keys2).forEach((k) => { keys2[k] = false; });
+        wheelGrabbed = false; wheelDeg = 0; wheelAxis = 0;
+        const wSvg = $('steer-wheel-svg'); if (wSvg) wSvg.style.transform = 'rotate(0deg)';
+        audio.update(900, 0, 0, false);
+        syncSettingsUI();
+      } else {
+        if (raceActive) {
+          const deltaMs = performance.now() - pausedAt;
+          raceStartTime += deltaMs;
+          raceTotalStartTime += deltaMs;
+        }
+        saveSettings();
+        if (isTouch && settings.fullscreen) goFullscreen(true);
+        if (needRebuild) { needRebuild = false; applyQuality(); }
+      }
     }
     // Full screen + landscape are the default. Browsers only allow both after a tap.
     const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
@@ -5483,8 +5686,17 @@
       const c = $('game-container'), show = isTouch && settings.landscape && !rotSkip && (c.clientHeight || innerHeight) > (c.clientWidth || innerWidth) * 1.05;
       if (show === rotHold) return;
       rotHold = show; $('rotate').classList.toggle('show', show);
-      if (show) { rotAt = performance.now(); Object.keys(keys).forEach((k) => { keys[k] = false; }); }
-      else if (raceActive && !settingsOpen) raceStartTime += performance.now() - rotAt;
+      if (show) {
+        rotAt = performance.now();
+        Object.keys(keys).forEach((k) => { keys[k] = false; });
+        Object.keys(keys2).forEach((k) => { keys2[k] = false; });
+        wheelGrabbed = false; wheelDeg = 0; wheelAxis = 0;
+        audio.update(900, 0, 0, false);
+      } else if (raceActive && !settingsOpen) {
+        const deltaMs = performance.now() - rotAt;
+        raceStartTime += deltaMs;
+        raceTotalStartTime += deltaMs;
+      }
     }
     function setupDisplay() {
       document.addEventListener('click', function first(e) { if (!settings.fullscreen) return; if (!isTouch && !e.target.closest('#btn-start-roam, #btn-start-race, #btn-start-split')) return; document.removeEventListener('click', first, true); if (!e.target.closest('#rotate')) goFullscreen(true); }, true);
@@ -5641,7 +5853,7 @@
       if (started && raceCountdownActive) {
         raceCountdownTimer -= dt;
         // Rev-to-Launch: Holding Gas during READY-STEADY revs RPM & charges launch boost!
-        const revving = keys.up;
+        const revving = keys.up || (settings.autoGas && !keys.down);
         const targetRev = revving ? 7800 : 1400;
         phys.rpm += (targetRev - phys.rpm) * Math.min(1, dt * 6);
         audio.update(phys.rpm, revving ? 0.55 : 0.1, 0, false);
@@ -5675,8 +5887,9 @@
         } else if (raceCountdownTimer <= 0) {
           raceCountdownActive = false;
           raceStartTime = performance.now();
-          // Launch Control Boost if player was holding Gas on GO!
-          if (keys.up && phys.rpm > 4500) {
+          raceTotalStartTime = raceStartTime;
+          // Launch Control Boost if player was holding Gas (or Auto-Gas) on GO!
+          if ((keys.up || (settings.autoGas && !keys.down)) && phys.rpm > 4500) {
             const boost = Math.min(24, (phys.rpm / 7800) * 24);
             phys.vx = Math.sin(phys.heading) * boost;
             phys.vz = Math.cos(phys.heading) * boost;
@@ -5759,8 +5972,8 @@
       updateCamera(dt);
       if (rainSystem.visible) { rainSystem.position.set(camera.position.x, camera.position.y - 6, camera.position.z); rainSystem.material.uniforms.uVel.value.set(-phys.vx, -phys.vz); }
       if (++chunkTick % 12 === 0) updateChunks();
-      for (let i = 0; i < aiCars.length; i++) { const t = aiCars[i].tag, d = Math.hypot(aiCars[i].mesh.position.x - camera.position.x, aiCars[i].mesh.position.z - camera.position.z); t.visible = d > 9 && d < 130; t.material.opacity = clamp((d - 9) / 5, 0, 1); const s = 2.4 + d * 0.022; t.scale.set(s, s / 4, 1); }
-      if (typeof remotePlayers !== 'undefined') { Object.values(remotePlayers).forEach((rp) => { if (!rp.tag || !rp.mesh) return; const d = Math.hypot(rp.mesh.position.x - camera.position.x, rp.mesh.position.z - camera.position.z); rp.tag.visible = !rp.wrecked && d > 5 && d < 160; rp.tag.material.opacity = clamp((d - 5) / 4, 0, 1); const s = 2.2 + d * 0.02; rp.tag.scale.set(s, s / 4, 1); }); }
+      for (let i = 0; i < aiCars.length; i++) { const ai = aiCars[i], t = ai.tag, d = Math.hypot(ai.mesh.position.x - camera.position.x, ai.mesh.position.z - camera.position.z); t.visible = !ai.wrecked && ai.finishTimeSec == null && d > 9 && d < 130; t.material.opacity = clamp((d - 9) / 5, 0, 1); const s = 2.4 + d * 0.022; t.scale.set(s, s / 4, 1); }
+      if (typeof remotePlayers !== 'undefined') { Object.values(remotePlayers).forEach((rp) => { if (!rp.tag || !rp.mesh) return; const d = Math.hypot(rp.mesh.position.x - camera.position.x, rp.mesh.position.z - camera.position.z); rp.tag.visible = !rp.wrecked && rp.finishTimeSec == null && d > 5 && d < 160; rp.tag.material.opacity = clamp((d - 5) / 4, 0, 1); const s = 2.2 + d * 0.02; rp.tag.scale.set(s, s / 4, 1); }); }
     }
     function handleResize() { setPixelRatio(true); checkRotate(); }
 
