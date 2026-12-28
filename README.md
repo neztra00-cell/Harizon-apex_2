@@ -1,14 +1,12 @@
-# HORIZON APEX — GitHub & Render Deploy Pack
+# HORIZON APEX — Online Multiplayer Server Pack (Render + GitHub)
 
-## Option 1: GitHub Pages (Free Instant HTTPS — 30 Seconds)
-1. Create a new public repository on GitHub (e.g. `horizon-apex`).
-2. Upload `index.html` (and optionally all files in this folder) to the `main` branch.
-3. Open **Repository Settings -> Pages**.
-4. Under **Build and deployment -> Branch**, choose `main` and `/ (root)`, then click **Save**.
-5. Wait ~30 seconds and open your live `https://<username>.github.io/horizon-apex/` link in Chrome on your phone — **real Gyro steering** and **Same Wi-Fi Multiplayer** will both work!
-
-## Option 2: Render Web Service (Node.js Server)
+## Deploy on Render (Zero Dependencies — Live Online Multiplayer!)
 1. Push `index.html`, `server.js`, and `package.json` to your GitHub repo.
 2. On Render, click **New -> Web Service** and connect your GitHub repo.
-3. Set **Build Command** to empty (no npm packages needed) and **Start Command** to `node server.js`.
-4. Deploy and open the live `https://*.onrender.com` URL on your phone!
+3. Settings:
+   - **Language**: `Node`
+   - **Build Command**: *(leave empty, or `echo ok`)*
+   - **Start Command**: `node server.js`
+   - **Instance Type**: `Free`
+4. Open your live `https://*.onrender.com` URL on any phone/PC!
+5. Click **Multiplayer Rooms -> Create Online Room** to get a simple **4-character code** (e.g. `A7K9`) and race friends live over the internet!
