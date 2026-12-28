@@ -1,0 +1,12 @@
+{
+  "name": "horizon-apex-server",
+  "version": "1.0.0",
+  "description": "HORIZON APEX 3D Racing Game Server (GitHub Pages + Render ready)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
