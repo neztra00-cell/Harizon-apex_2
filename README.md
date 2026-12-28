@@ -1,12 +1,13 @@
-# HORIZON APEX — Online Multiplayer Server Pack (Render + GitHub)
+# HORIZON APEX — Online Multiplayer (Render)
 
-## Deploy on Render (Zero Dependencies — Live Online Multiplayer!)
-1. Push `index.html`, `server.js`, and `package.json` to your GitHub repo.
-2. On Render, click **New -> Web Service** and connect your GitHub repo.
-3. Settings:
-   - **Language**: `Node`
-   - **Build Command**: *(leave empty, or `echo ok`)*
-   - **Start Command**: `node server.js`
-   - **Instance Type**: `Free`
-4. Open your live `https://*.onrender.com` URL on any phone/PC!
-5. Click **Multiplayer Rooms -> Create Online Room** to get a simple **4-character code** (e.g. `A7K9`) and race friends live over the internet!
+## Update on Render
+1. In your GitHub repo, replace `index.html`, `server.js`, `package.json` and `README.md` with these files.
+2. Commit. Render deploys by itself (or press **Manual Deploy -> Deploy latest commit**).
+3. Replace `index.html` and `server.js` together. The new game does not work with the old server.
+4. Ask every player to refresh the page once.
+
+First-time setup: **New -> Web Service**, Language `Node`, Build Command `echo ok`, Start Command `node server.js`.
+
+## Play with friends
+Open the Render link -> **Multiplayer Rooms** -> **Create Online Room** -> share the 4-character code.
+Multiplayer works only from the Render link, not from GitHub Pages or a downloaded file.
