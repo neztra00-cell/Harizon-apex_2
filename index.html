@@ -769,14 +769,15 @@
       { n: 'ALPINE SNOW PASS', d: 'Cold switchbacks between pine forest and glacier water.', f: ['Snow verges', 'Midday sun'], sky: ['#2c63a4', '#8dbbe0', '#e2eef7'], sun: [0.3, 0.2, '#ffffff'], r: ['#a9c0d4', '#7890a8', '#34495a'], g: ['#dfe8f0', '#7d93a8'], line: '#f0f0ea', t: 'peak' },
       { n: 'NEON TOKYO BAY', d: 'Midnight expressway under towers, signs and harbour lights.', f: ['Street lights', 'Neon night'], sky: ['#050916', '#141c3c', '#4a3566'], sun: [0.8, 0.16, '#c9d4ff'], r: ['#1c2444', '#121830', '#0a0e1c'], g: ['#12151f', '#06070c'], line: '#e8e8e2', t: 'city' },
       { n: 'EMERALD GREEN VALLEY', d: 'Meadows, oak woods and a clear blue lake.', f: ['Fast corners', 'Midday sun'], sky: ['#2b68ae', '#8fc0e4', '#e6f1ec'], sun: [0.26, 0.24, '#fffbe6'], r: ['#93b1a8', '#5d8660', '#2f5a2f'], g: ['#557d2c', '#22381a'], line: '#f0f0ea', t: 'hill' },
-      { n: 'HYPER STRAIGHTWAY', d: '1.7 KM dead-straight drag highway. No laps, no timer — first to the Golden Finish Arch wins.', f: ['Pure straight', 'Top speed sprint'], sky: ['#3f6796', '#e0a878', '#ffd9a0'], sun: [0.55, 0.48, '#fff0cc'], r: ['#b98a78', '#9a5b43', '#6d3a2a'], g: ['#8d5c3c', '#3a241a'], line: '#ffd166', t: 'mesa' }
+      { n: 'HYPER AUTOBAHN 400', d: '1.7 KM volcanic hyper-drag strip with neon speed portals and twin golden finish pylons.', f: ['Pure straight', 'Top speed sprint'], sky: ['#1f0c2e', '#7c2d12', '#ff6b00'], sun: [0.55, 0.48, '#ffd166'], r: ['#3b1829', '#25101d', '#140912'], g: ['#241521', '#0f0a12'], line: '#ffd166', t: 'mesa' },
+      { n: 'APEX GP SPEEDWAY', d: 'Pure Pro Racing Round Oval Stadium with 360-degree grandstands, pit garages and F1 apex kerbs.', f: ['Pro oval stadium', 'Full-throttle curves'], sky: ['#1d4ed8', '#60a5fa', '#e0f2fe'], sun: [0.32, 0.24, '#fffbeb'], r: ['#334155', '#1e293b', '#0f172a'], g: ['#226b36', '#14532d'], line: '#ef233c', t: 'hill' }
     ];
     var TIPS = ['Hold the gas while the lights say READY for a boost start.', 'Drifting refills your nitro three times faster.', 'Game not smooth? Open Settings and choose Low graphics.', 'Finish first to earn the most coins, and faster laps pay extra.', 'You can steer by tilting your phone: Settings, then Controls.', 'Pass 180 KM/H at a speed trap to earn 8 coins.', 'Hard crashes damage your car. Watch the green bar under your speed.'];
     var $ = function (i) { return document.getElementById(i); }, el = $('loader'), tipT = 0, tip = Math.floor(Math.random() * TIPS.length), shown = 0;
     function rnd(s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
     function noise(seed) { var r = rnd(seed), a = []; for (var i = 0; i < 256; i++) a.push(r()); return function (x) { var i = Math.floor(x), f = x - i; f = f * f * (3 - 2 * f); return a[i & 255] * (1 - f) + a[(i + 1) & 255] * f; }; }
     function paint(k) {
-      var m = MAPS[k], c = $('ld-art'), x = c.getContext('2d'), W = 1280, H = 720, hz = 430, i, j, g, r = rnd(k * 71 + 9);
+      var m = MAPS[k] || MAPS[0], c = $('ld-art'), x = c.getContext('2d'), W = 1280, H = 720, hz = 430, i, j, g, r = rnd(k * 71 + 9);
       g = x.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, m.sky[0]); g.addColorStop(0.68, m.sky[1]); g.addColorStop(1, m.sky[2]); x.fillStyle = g; x.fillRect(0, 0, W, hz + 4);
       if (m.t === 'city') for (i = 0; i < 150; i++) { x.fillStyle = 'rgba(255,255,255,' + (0.2 + r() * 0.6) + ')'; x.fillRect(r() * W, r() * 280, 1.6, 1.6); }
       var sx = m.sun[0] * W, sy = m.sun[1] * hz; g = x.createRadialGradient(sx, sy, 4, sx, sy, m.t === 'city' ? 170 : 420); g.addColorStop(0, m.sun[2]); g.addColorStop(0.07, m.sun[2] + 'aa'); g.addColorStop(0.35, m.sun[2] + '2e'); g.addColorStop(1, m.sun[2] + '00'); x.fillStyle = g; x.fillRect(0, 0, W, hz);
@@ -808,7 +809,7 @@
     }
     function nextTip() { tip = (tip + 1) % TIPS.length; $('ld-tip').textContent = TIPS[tip]; }
     window.HA_LOADER = {
-      show: function (k) { shown = k; var m = MAPS[k]; $('ld-map').textContent = m.n; $('ld-desc').textContent = m.d; $('ld-facts').innerHTML = m.f.map(function (t) { return '<span>' + t + '</span>'; }).join(''); paint(k); nextTip(); clearInterval(tipT); tipT = setInterval(nextTip, 4200); this.set(0, ''); el.classList.remove('done'); },
+      show: function (k) { shown = k; var m = MAPS[k] || MAPS[0]; $('ld-map').textContent = m.n; $('ld-desc').textContent = m.d; $('ld-facts').innerHTML = m.f.map(function (t) { return '<span>' + t + '</span>'; }).join(''); paint(k); nextTip(); clearInterval(tipT); tipT = setInterval(nextTip, 4200); this.set(0, ''); el.classList.remove('done'); },
       set: function (p, t) { p = Math.min(1, p); $('ld-fill').style.transform = 'scaleX(' + p + ')'; $('ld-pct').textContent = Math.round(p * 100) + '%'; if (t) $('ld-stage').textContent = t; },
       hide: function () { clearInterval(tipT); el.classList.add('done'); },
       fail: function (a, b) { clearInterval(tipT); el.classList.remove('done'); el.classList.add('failed'); $('ld-err').textContent = a; $('ld-help').textContent = b; }
@@ -1354,7 +1355,8 @@
         id: 'mexico',
         name: 'SOLARIS CANYON GP',
         shortName: 'SOLARIS CANYON',
-        desc: 'Redesigned desert GP! Blast under giant red-rock stone arches past the Golden Sun Pyramid with Turbo Boost Pads.',
+        styleTag: 'DESERT SWEEPER',
+        desc: 'Wide red-rock desert GP with sweeping canyon turns, 5 stone arches, Golden Sun Pyramid & Turbo Boost Pads.',
         gradient: 'linear-gradient(120deg, #ff5400, #f59e0b, #0ea5e9)',
         defaultWeather: 0,
         oceanColor: 0x0b7fab,
@@ -1363,16 +1365,17 @@
         stageTitle: 'SOLARIS CANYON',
         shortcutStartIdx: 32, shortcutEndIdx: 142,
         roadPoints: [
-          [0, 0], [0, -210], [140, -365], [340, -335], [420, -160],
-          [295, -20], [400, 155], [270, 330], [65, 365], [-160, 315],
-          [-355, 225], [-405, 20], [-285, -165], [-125, -75], [-55, 115]
+          [0, 140], [0, 0], [0, -220], [160, -370], [420, -350],
+          [540, -170], [420, 10], [520, 210], [360, 380], [110, 370],
+          [10, 260]
         ]
       },
       {
         id: 'alpine',
         name: 'AURORA GLACIER PASS',
         shortName: 'AURORA PASS',
-        desc: 'Redesigned alpine switchback circuit under a live glowing Aurora Borealis, twin bridge pylons & icy hairpins.',
+        styleTag: 'MOUNTAIN CIRCUIT',
+        desc: 'Left-hand alpine mountain climb under a live glowing Aurora Borealis, twin bridge pylons & icy sweeping bends.',
         gradient: 'linear-gradient(120deg, #06b6d4, #6366f1, #e2e8f0)',
         defaultWeather: 2,
         oceanColor: 0x38bdf8,
@@ -1381,16 +1384,17 @@
         stageTitle: 'AURORA GLACIER',
         shortcutStartIdx: 36, shortcutEndIdx: 148,
         roadPoints: [
-          [0, 0], [0, -195], [-155, -340], [20, -425], [235, -370],
-          [385, -215], [345, -15], [190, 95], [345, 255], [160, 380],
-          [-80, 345], [-295, 270], [-395, 75], [-290, -135], [-115, -45]
+          [0, 130], [0, 0], [0, -220], [-115, -370], [-300, -385],
+          [-430, -240], [-425, -30], [-340, 145], [-405, 305], [-245, 420],
+          [-45, 390], [145, 335], [215, 220], [125, 140]
         ]
       },
       {
         id: 'tokyo',
         name: 'CYBER WANGAN BAY',
         shortName: 'CYBER TOKYO',
-        desc: 'Redesigned midnight Wangan expressway with glowing Cyber-Neon LED Tunnels, a rotating Ferris Wheel & harbor chicanes.',
+        styleTag: 'NEON EXPRESSWAY',
+        desc: 'Midnight Wangan highway loop with blistering straights, 10-arch Cyber-Neon LED tunnel, Tokyo Tower & Ferris Wheel.',
         gradient: 'linear-gradient(120deg, #ff006e, #7c3aed, #00f5d4)',
         defaultWeather: 2,
         oceanColor: 0x0f172a,
@@ -1399,16 +1403,17 @@
         stageTitle: 'CYBER WANGAN',
         shortcutStartIdx: 30, shortcutEndIdx: 138,
         roadPoints: [
-          [0, 0], [0, -250], [175, -380], [375, -295], [415, -75],
-          [310, 90], [375, 265], [175, 365], [-30, 290], [-235, 360],
-          [-395, 205], [-380, -65], [-255, -265], [-105, -145]
+          [0, 190], [0, 0], [0, -280], [95, -390], [320, -390],
+          [520, -390], [600, -260], [600, 0], [600, 240], [490, 360],
+          [260, 360], [75, 330]
         ]
       },
       {
         id: 'emerald',
         name: 'EMERALD HIGHLANDS GP',
         shortName: 'EMERALD GP',
-        desc: 'Redesigned technical countryside GP with spinning Wind Turbines, a hilltop Castle & high-speed flowing S-curves.',
+        styleTag: 'F1 TECHNICAL GP',
+        desc: 'Silverstone-inspired F1 circuit with flowing esses, long backstretch, covered grandstands, wind turbines & hilltop Castle.',
         gradient: 'linear-gradient(120deg, #10b981, #22c55e, #0284c7)',
         defaultWeather: 1,
         oceanColor: 0x0284c7,
@@ -1417,16 +1422,17 @@
         stageTitle: 'EMERALD GP',
         shortcutStartIdx: 34, shortcutEndIdx: 144,
         roadPoints: [
-          [0, 0], [0, -220], [155, -365], [345, -315], [410, -110],
-          [325, 110], [190, 290], [-20, 365], [-225, 305], [-375, 145],
-          [-355, -95], [-210, -245], [-95, -95], [-40, 105]
+          [0, 150], [0, 0], [0, -220], [120, -365], [270, -310],
+          [390, -430], [550, -320], [480, -80], [330, 120], [210, 320],
+          [55, 330]
         ]
       },
       {
         id: 'straight',
         name: 'HYPER AUTOBAHN 400',
         shortName: 'AUTOBAHN 400',
-        desc: 'Upgraded 1.7 KM hyper-drag strip with Glowing Neon Speed Portals, 4 Turbo Boost Pads & Twin Flame Finish Pylons!',
+        styleTag: '1.7KM DRAG STRIP',
+        desc: 'Pure 1.7 KM volcanic drag highway with 12 Glowing Neon Speed Portals, 4 Turbo Boost Pads & Twin Golden Finish Pylons.',
         gradient: 'linear-gradient(120deg, #ff006e, #ff6b00, #ffd166)',
         defaultWeather: 0,
         oceanColor: 0x0b7fab,
@@ -1442,7 +1448,8 @@
         id: 'speedway',
         name: 'APEX GP SPEEDWAY',
         shortName: 'APEX SPEEDWAY',
-        desc: 'Pure Pro Racing Round Oval Stadium! Continuous sweeping high-speed curves, F1 kerbs, pit garages, floodlights & 360° grandstands.',
+        styleTag: 'PRO OVAL STADIUM',
+        desc: 'Pure Pro Racing Round Oval Stadium! Silky-smooth 360° banked-feel oval, F1 kerbs, pit garages, floodlights & full grandstands.',
         gradient: 'linear-gradient(120deg, #ef233c, #f59e0b, #0f172a)',
         defaultWeather: 1,
         oceanColor: 0x0f172a,
@@ -1450,9 +1457,7 @@
         barrierSecondary: 0xffffff,
         stageTitle: 'APEX GP SPEEDWAY',
         shortcutStartIdx: 0, shortcutEndIdx: 0,
-        roadPoints: [
-          [0, 0], [20, -134], [76, -247], [161, -323], [260, -350], [359, -323], [444, -247], [500, -134], [520, 0], [500, 134], [444, 247], [359, 323], [260, 350], [161, 323], [76, 247], [20, 134]
-        ]
+        roadPoints: [[0, 0], [10, -98], [38, -190], [82, -269], [140, -329], [208, -367], [280, -380], [352, -367], [420, -329], [478, -269], [522, -190], [550, -98], [560, 0], [550, 98], [522, 190], [478, 269], [420, 329], [352, 367], [280, 380], [208, 367], [140, 329], [82, 269], [38, 190], [10, 98]]
       }
     ];
 
@@ -2154,7 +2159,7 @@
     // Atlas: [leaf cluster | pine branch] / [palm frond | bark]
     function createFoliageAtlas(mapId) {
       const n = 512, h = 256, c = newCanvas(n), x = c.getContext('2d'), r = seeded(33);
-      const leaf = { mexico: [82, 34, 26], alpine: [100, 26, 24], tokyo: [340, 58, 74], emerald: [96, 46, 27], straight: [82, 34, 26] }[mapId];
+      const leaf = { mexico: [82, 34, 26], alpine: [100, 26, 24], tokyo: [340, 58, 74], emerald: [96, 46, 27], straight: [82, 34, 26], speedway: [115, 42, 28] }[mapId] || [96, 46, 27];
       const snow = mapId === 'alpine';
       for (let i = 0; i < 620; i++) { // leaf cluster
         const a = r() * 6.283, q = Math.pow(r(), 0.62) * 112, px = 128 + Math.cos(a) * q * (0.85 + r() * 0.2), py = 128 + Math.sin(a) * q * (0.85 + r() * 0.2);
@@ -2183,7 +2188,7 @@
     }
     function createGrassTexture(mapId) {
       const c = newCanvas(128), x = c.getContext('2d'), r = seeded(8);
-      const hsl = { mexico: [42, 34, 44], alpine: [70, 14, 46], tokyo: [100, 32, 25], emerald: [88, 46, 30], straight: [42, 34, 44] }[mapId];
+      const hsl = { mexico: [42, 34, 44], alpine: [70, 14, 46], tokyo: [100, 32, 25], emerald: [88, 46, 30], straight: [42, 34, 44], speedway: [120, 48, 32] }[mapId] || [88, 46, 30];
       for (let i = 0; i < 74; i++) {
         const b = 14 + r() * 100, t = b + (r() - 0.5) * 52, H = 40 + r() * 80;
         x.strokeStyle = `hsl(${hsl[0] + (r() - 0.5) * 18},${hsl[1]}%,${hsl[2] * (0.65 + r() * 0.8)}%)`; x.lineWidth = 2 + r() * 2;
@@ -2240,10 +2245,48 @@
       if (worldGroup) { scene.remove(worldGroup); disposeTree(worldGroup); }
       worldGroup = new THREE.Group();
       scene.add(worldGroup);
-      aiCars = []; ramps = []; speedTraps = []; bonusBoards = []; checkpoints = []; balloons = []; roadCoins = []; boostPads = []; worldAnimators = [];
+      aiCars = []; ramps = []; speedTraps = []; bonusBoards = []; checkpoints = []; balloons = []; roadCoins = []; boostPads = []; worldAnimators = []; solidBoxes = [];
       lodChunks = []; nightMats = []; waterMat = null;
       boardsSmashed = 0;
       setText('boards-label', '0/10 BOARDS');
+    }
+
+    function addSolidBox(cx, cz, hw, hd, rotY) {
+      const r = rotY || 0;
+      solidBoxes.push({ cx, cz, hw, hd, cos: Math.cos(-r), sin: Math.sin(-r), cosW: Math.cos(r), sinW: Math.sin(r), rad: Math.hypot(hw, hd) + 3.0 });
+    }
+    function resolveSolidBoxes(pState, doDamage) {
+      const carR = 1.85;
+      for (let i = 0; i < solidBoxes.length; i++) {
+        const b = solidBoxes[i];
+        const dx = pState.x - b.cx, dz = pState.z - b.cz;
+        if (dx * dx + dz * dz > b.rad * b.rad) continue;
+        // Transform car center into box local space
+        const lx = dx * b.cos - dz * b.sin;
+        const lz = dx * b.sin + dz * b.cos;
+        const ex = b.hw + carR, ez = b.hd + carR;
+        if (Math.abs(lx) < ex && Math.abs(lz) < ez) {
+          const penX = ex - Math.abs(lx), penZ = ez - Math.abs(lz);
+          let nLx = 0, nLz = 0, pen = 0;
+          if (penX < penZ) { nLx = lx >= 0 ? 1 : -1; pen = penX; }
+          else { nLz = lz >= 0 ? 1 : -1; pen = penZ; }
+          const nx = nLx * b.cosW - nLz * b.sinW;
+          const nz = nLx * b.sinW + nLz * b.cosW;
+          pState.x += nx * pen;
+          pState.z += nz * pen;
+          const vn = pState.vx * nx + pState.vz * nz;
+          if (vn < 0) {
+            if (doDamage && -vn > 8.5) {
+              const dmg = Math.min(35, Math.round((-vn - 6.5) * 1.15));
+              damageCar(dmg, pState.x, pState.z);
+            }
+            pState.vx -= nx * vn * 1.25;
+            pState.vz -= nz * vn * 1.25;
+            pState.vx *= 0.86;
+            pState.vz *= 0.86;
+          }
+        }
+      }
     }
 
     async function buildWorld(progress) {
@@ -2269,11 +2312,11 @@
       if (mapDef.id === 'straight') {
         buildGantry(0, 820, 0, 'STRAIGHTWAY START', '#ff006e');
         buildGantry(0, -840, 0, 'FINISH LINE', '#d99a00');
-        buildFestivalStage(27, 790, mapDef.stageTitle);
+        buildFestivalStage(34, 790, mapDef.stageTitle);
       } else {
         buildGantry(0, -18, 0, 'HORIZON APEX', '#' + new THREE.Color(mapDef.barrierPrimary).getHexString());
         buildGantry(0, -110, 0, 'FESTIVAL START', '#0b0e16');
-        buildFestivalStage(27, -46, mapDef.stageTitle);
+        if (mapDef.id !== 'speedway') buildFestivalStage(34, -46, mapDef.stageTitle);
       }
       buildMapSignatures(mapDef);
       buildSpectatorCrowds(roadWidth);
@@ -2358,7 +2401,7 @@
       });
 
       // Shortcut trail: packed dirt draped over the ground
-      const trail = lin({ mexico: '#94694a', alpine: '#8d8f90', tokyo: '#5c6066', emerald: '#73603f', straight: '#94694a' }[mapDef.id]);
+      const trail = lin({ mexico: '#94694a', alpine: '#8d8f90', tokyo: '#5c6066', emerald: '#73603f', straight: '#94694a', speedway: '#2e7d32' }[mapDef.id] || '#5c6066');
       const so = [-7.4, -5.4, -2.6, 0, 2.6, 5.4, 7.4], p = [], n = [], u = [], c = [], id = [], M = so.length;
       shortcutSamples.forEach((s, i) => {
         so.forEach((o, k) => {
@@ -2402,7 +2445,7 @@
       const road = new THREE.Mesh(gridGeo(p, u, c, id), roadMat); road.receiveShadow = true; worldGroup.add(road);
 
       // Raised rumble strips, only where the road really bends
-      const cp = [], cc = [], ci = [], A = lin({ tokyo: '#d8dce0', alpine: '#1f5fae', emerald: '#c4262e', mexico: '#c4262e', straight: '#ffd166' }[mapDef.id]), B = lin('#e6e4de');
+      const cp = [], cc = [], ci = [], A = lin({ tokyo: '#00f5d4', alpine: '#1f5fae', emerald: '#c4262e', mexico: '#ff5400', straight: '#ffd166', speedway: '#ef233c' }[mapDef.id] || '#ef233c'), B = lin('#f1f5f9');
       const prof = [[8.35, 0.03], [8.75, 0.12], [9.55, 0.13], [9.75, 0.0]];
       for (let i = 0; i < FINE; i++) {
         if (Math.abs(roadFine[i].k) < 0.0085) continue;
@@ -2418,19 +2461,29 @@
       if (ci.length) { const m = new THREE.Mesh(gridGeo(cp, null, cc, ci), new THREE.MeshLambertMaterial({ vertexColors: true })); m.receiveShadow = true; worldGroup.add(m); }
     }
 
-    // ---- Water ----
+    // ---- Water (Strictly outside track perimeter; ZERO water on desert/drag/stadium maps!) ----
     function buildWater(mapDef) {
-      const g = new THREE.PlaneGeometry(1500, 2400, 1, 1); g.rotateX(-Math.PI / 2);
+      oceanMesh = null;
+      waterMat = null;
+      if (mapDef.id === 'mexico' || mapDef.id === 'straight' || mapDef.id === 'speedway') return;
+      let maxTrackX = 460;
+      if (roadSamples && roadSamples.length) {
+        for (let i = 0; i < roadSamples.length; i++) if (roadSamples[i].x > maxTrackX) maxTrackX = roadSamples[i].x;
+      }
+      const g = new THREE.PlaneGeometry(1400, 2600, 1, 1); g.rotateX(-Math.PI / 2);
       waterMat = new THREE.ShaderMaterial({
         fog: true, uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), {
-          uTime, uN: { value: null }, uDeep: { value: lin({ mexico: '#0d5a70', alpine: '#1d5a78', tokyo: '#0a1826', emerald: '#0f5470', straight: '#0d5a70' }[mapDef.id]) },
+          uTime, uN: { value: null }, uDeep: { value: lin({ alpine: '#1d5a78', tokyo: '#0a1826', emerald: '#0f5470' }[mapDef.id] || '#0f5470') },
           uSkyC: { value: new THREE.Color() }, uHorC: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() }
         }),
         vertexShader: 'varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
         fragmentShader: 'uniform sampler2D uN; uniform float uTime; uniform vec3 uDeep,uSkyC,uHorC,uSun,uSunC; varying vec3 vW;\n#include <fog_pars_fragment>\nvoid main(){ vec2 p = vW.xz; vec3 a = texture2D(uN, p*0.028 + vec2(uTime*0.010, uTime*0.016)).xyz - 0.5; vec3 b = texture2D(uN, p*0.0073 - vec2(uTime*0.006, -uTime*0.004)).xyz - 0.5; vec3 V = cameraPosition - vW; float d = length(V); V /= d; vec3 N = normalize(vec3((a.x+b.x)*0.8, 1.0 + d*0.004, (a.y+b.y)*0.8)); float f = 0.03 + 0.97*pow(1.0 - max(dot(N,V),0.0), 5.0); vec3 R = reflect(-V,N); vec3 sky = mix(uHorC, uSkyC, smoothstep(0.0,0.5,R.y)); vec3 col = mix(uDeep*(0.55 + uHorC*0.6), sky, clamp(f,0.0,1.0)); float s = max(dot(R,uSun),0.0); col += uSunC*(pow(s,260.0)*5.0 + pow(s,28.0)*0.22); gl_FragColor = vec4(col,1.0);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n#include <fog_fragment>\n}'
       });
       waterMat.uniforms.uTime = uTime; waterMat.uniforms.uN.value = sharedTex().waterN;
-      oceanMesh = new THREE.Mesh(g, waterMat); oceanMesh.position.set(1080, -1.8, 0); worldGroup.add(oceanMesh);
+      // Place water plane strictly outside the entire track (+180m seawall buffer, -8.5m below road level)
+      oceanMesh = new THREE.Mesh(g, waterMat);
+      oceanMesh.position.set(maxTrackX + 700 + 180, -8.5, 0);
+      worldGroup.add(oceanMesh);
     }
 
     // ---- Barriers, lamps, boards ----
@@ -2604,9 +2657,9 @@
         oak: () => broadleafGeo(low ? 13 : 22, 3.9, 2.7, 2.3, low ? 3.5 : 2.9, 7), pine: () => pineGeo(low ? 6 : 9, low ? 5 : 6, 11.5, 3.1, 3), palm: () => palmGeo(low ? 9 : 12, 7.8, 5),
         bush: () => broadleafGeo(low ? 5 : 8, 0.25, 0.85, 0.7, 1.7, 13), cactus: cactusGeo
       };
-      const mixOf = { mexico: [['cactus', 0.36], ['palm', 0.0], ['oak', 0.16], ['bush', 1]], alpine: [['pine', 0.93], ['bush', 1]], tokyo: [['oak', 0.6], ['bush', 1]], emerald: [['oak', 0.55], ['pine', 0.74], ['bush', 1]], straight: [['cactus', 0.45], ['oak', 0.65], ['bush', 1]] }[id];
+      const mixOf = { mexico: [['cactus', 0.36], ['palm', 0.0], ['oak', 0.16], ['bush', 1]], alpine: [['pine', 0.93], ['bush', 1]], tokyo: [['oak', 0.6], ['bush', 1]], emerald: [['oak', 0.52], ['pine', 0.72], ['bush', 1]], straight: [['cactus', 0.36], ['palm', 0.0], ['oak', 0.16], ['bush', 1]], speedway: [['oak', 0.45], ['bush', 1]] }[id] || [['oak', 0.5], ['bush', 1]];
       const items = { oak: [], pine: [], palm: [], bush: [], cactus: [] }, blobs = [], col = new THREE.Color();
-      const total = Math.round({ mexico: 760, alpine: 1150, tokyo: 420, emerald: 1050, straight: 520 }[id] * GFX.trees);
+      const total = Math.round(({ mexico: 760, alpine: 1150, tokyo: 420, emerald: 1050, straight: 520, speedway: 240 }[id] || 400) * GFX.trees);
       for (let i = 0, tries = 0; i < total && tries < total * 6; tries++) {
         let x, z;
         if (r() < 0.62) { const s = roadFine[Math.floor(r() * FINE)], o = (20 + Math.pow(r(), 1.7) * 75) * (r() < 0.5 ? -1 : 1); x = s.x - s.tz * o; z = s.z + s.tx * o; }
@@ -2631,7 +2684,7 @@
       addChunked(bg, new THREE.MeshBasicMaterial({ map: sharedTex().blob, transparent: true, opacity: GFX.shadow ? 0.5 : 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), blobs, { dist: GFX.treeDist * 0.6, order: 1 });
 
       // Rocks along the verge
-      const rocks = [], rk = lin({ mexico: '#9c6547', alpine: '#8a9098', tokyo: '#6d7076', emerald: '#8b8877', straight: '#9c6547' }[id]);
+      const rocks = [], rk = lin({ mexico: '#9c6547', alpine: '#8a9098', tokyo: '#6d7076', emerald: '#8b8877', straight: '#3b1d2e', speedway: '#64748b' }[id] || '#64748b');
       for (let i = 0; i < (id === 'tokyo' ? 60 : 330) * GFX.trees; i++) {
         const s = roadFine[Math.floor(r() * FINE)], o = (18 + Math.pow(r(), 2) * 60) * (r() < 0.5 ? -1 : 1), x = s.x - s.tz * o, z = s.z + s.tx * o;
         if (nearestRoad(x, z).d < 17.6 || isNearShortcut(x, z, 10) || (Math.abs(x) < 50 && z > -88 && z < 6)) continue;
@@ -2643,7 +2696,7 @@
       if (GFX.grass) {
         const gt = createGrassTexture(id), L = [], up = new THREE.Vector3(0, 1, 0);
         [0.2, 1.75].forEach((a) => cardPart(L, 0, 0.36, 0, 1.25, 0.78, new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), up, [0, 0, 1, 1], up, 1));
-        const gg = mergeGeos(L), gi = [], dens = { mexico: 0.5, alpine: 0.28, tokyo: 0.5, emerald: 1, straight: 0.4 }[id];
+        const gg = mergeGeos(L), gi = [], dens = ({ mexico: 0.5, alpine: 0.28, tokyo: 0.5, emerald: 1, straight: 0.25, speedway: 0.35 }[id] || 0.4);
         for (let i = 0; i < GFX.grass * dens; i++) {
           const s = roadFine[Math.floor(r() * FINE)], o = (10.6 + Math.pow(r(), 1.5) * 26) * (r() < 0.5 ? -1 : 1), x = s.x - s.tz * o + (r() - 0.5) * 2, z = s.z + s.tx * o + (r() - 0.5) * 2;
           if (nearestRoad(x, z).d < 10.4 || isNearShortcut(x, z, 6) || fbm(x * 0.05 + 9, z * 0.05 + 3, 3) < 0.4 || (Math.abs(x) < 46 && z > -80 && z < 0)) continue;
@@ -2681,13 +2734,18 @@
           if (isNearShortcut(x, z, 12) || nearestRoad(x, z).d < 16.4) continue; put(x, getTerrainHeight(x, z), z, rot + (side > 0 ? 1 : -1) * Math.PI / 2);
         } });
       });
-      // Grandstand beside the start straight
-      const st = [], gx = -19.5, z0 = -78, z1 = -24, L = z1 - z0, zc = (z0 + z1) / 2, y0 = getTerrainHeight(gx, zc), rows = 7;
-      for (let i = 0; i < rows; i++) { st.push(boxPart(1.25, 0.7 + i * 0.62, L, gx - i * 1.25, y0 + (0.7 + i * 0.62) / 2, zc, i % 2 ? '#7d8288' : '#8b9096'));
-        for (let z = z0 + 1; z < z1 - 1; z += 0.86 / GFX.crowd) if (r() < 0.84) put(gx - i * 1.25 + 0.1, y0 + 0.7 + i * 0.62, z + r() * 0.3, Math.PI / 2); }
-      const bx = gx - rows * 1.25; st.push(boxPart(0.3, 9.2, L, bx, y0 + 4.6, zc, '#3a4048'), boxPart(11.5, 0.25, L + 2, bx + 5.4, y0 + 9.5, zc, '#e4e6e8', 0, 0, 0.07), boxPart(0.25, 0.8, L + 2, bx + 11.1, y0 + 9.75, zc, '#' + new THREE.Color(MAPS[currentMapIdx].barrierPrimary).getHexString()));
-      for (let k = 0; k <= 6; k++) st.push(boxPart(0.3, 9.6, 0.3, bx + 0.4, y0 + 4.8, z0 + k * L / 6, '#2c3138'), boxPart(10.6, 0.2, 0.2, bx + 5.3, y0 + 9.15, z0 + k * L / 6, '#2c3138', 0, 0, 0.07));
-      const sm = new THREE.Mesh(mergeGeos(st), new THREE.MeshLambertMaterial({ vertexColors: true })); sm.castShadow = GFX.shadow > 0; sm.receiveShadow = true; worldGroup.add(sm);
+      // Grandstand cleanly beside the start straight (ONLY if well clear of all road segments; solid collision enabled!)
+      const st = [], gx = -24.0, z0 = -82, z1 = -28, L = z1 - z0, zc = (z0 + z1) / 2, rows = 7;
+      const gsClear = MAPS[currentMapIdx].id !== 'speedway' && nearestRoad(gx, zc).d >= 21.5 && nearestRoad(gx - 6, z0).d >= 21.5 && nearestRoad(gx - 6, z1).d >= 21.5;
+      if (gsClear) {
+        const y0 = getTerrainHeight(gx, zc);
+        for (let i = 0; i < rows; i++) { st.push(boxPart(1.25, 0.7 + i * 0.62, L, gx - i * 1.25, y0 + (0.7 + i * 0.62) / 2, zc, i % 2 ? '#7d8288' : '#8b9096'));
+          for (let z = z0 + 1; z < z1 - 1; z += 0.86 / GFX.crowd) if (r() < 0.84) put(gx - i * 1.25 + 0.1, y0 + 0.7 + i * 0.62, z + r() * 0.3, Math.PI / 2); }
+        const bx = gx - rows * 1.25; st.push(boxPart(0.3, 9.2, L, bx, y0 + 4.6, zc, '#3a4048'), boxPart(11.5, 0.25, L + 2, bx + 5.4, y0 + 9.5, zc, '#e4e6e8', 0, 0, 0.07), boxPart(0.25, 0.8, L + 2, bx + 11.1, y0 + 9.75, zc, '#' + new THREE.Color(MAPS[currentMapIdx].barrierPrimary).getHexString()));
+        for (let k = 0; k <= 6; k++) st.push(boxPart(0.3, 9.6, 0.3, bx + 0.4, y0 + 4.8, z0 + k * L / 6, '#2c3138'), boxPart(10.6, 0.2, 0.2, bx + 5.3, y0 + 9.15, z0 + k * L / 6, '#2c3138', 0, 0, 0.07));
+        const sm = new THREE.Mesh(mergeGeos(st), new THREE.MeshLambertMaterial({ vertexColors: true })); sm.castShadow = GFX.shadow > 0; sm.receiveShadow = true; worldGroup.add(sm);
+        addSolidBox(gx - 4.5, zc, 5.4, L * 0.5 + 0.5, 0);
+      }
       addChunked(personGeo(), mat, it, { cell: 60, dist: GFX.name === 'low' ? 150 : 240 });
     }
 
@@ -2727,7 +2785,7 @@
       const sc = new THREE.Mesh(new THREE.PlaneGeometry(17, 8.5), sm); sc.position.set(0, 7.2, -5.4); g.add(sc);
       const cg = new THREE.ConeGeometry(4, 46, 14, 1, true), beams = new THREE.Group();
       ['#c2306a', '#38b6b0', '#e0b050', '#4a78d8'].forEach((h, i) => { const cone = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: lin(h), transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); cone.position.set(-9 + i * 6, 35, -3); cone.rotation.set(Math.PI, 0, (i - 1.5) * 0.16); beams.add(cone); });
-      g.add(beams); nightMats.push({ obj: beams }); worldGroup.add(g);
+      g.add(beams); nightMats.push({ obj: beams }); worldGroup.add(g); addSolidBox(x, z, 13.5, 7.2, g.rotation.y);
     }
 
     // ---- Mountains, mesas, city ----
@@ -2749,10 +2807,13 @@
       const mm = groundMaterial.clone(); mm.side = THREE.DoubleSide; mm.onBeforeCompile = groundMaterial.onBeforeCompile; mm.customProgramCacheKey = () => 'mtn'; return new THREE.Mesh(g, mm);
     }
     function buildMountains(id) {
-      const seg = GFX.name === 'low' ? 170 : 300, rows = 13, P = [], hm = { mexico: 105, alpine: 250, emerald: 120, tokyo: 62, straight: 90 }[id], sd = currentMapIdx * 31 + 11;
+      const seg = GFX.name === 'low' ? 170 : 300, rows = 13, P = [], hm = ({ mexico: 115, alpine: 260, emerald: 120, tokyo: 62, straight: 95, speedway: 55 }[id] || 80), sd = currentMapIdx * 31 + 11;
+      const innerR = id === 'straight' ? 1050 : id === 'speedway' ? 760 : 580;
+      const outerR = id === 'straight' ? 1320 : id === 'speedway' ? 1060 : 900;
+      const hasBay = (id === 'alpine' || id === 'tokyo' || id === 'emerald');
       for (let j = 0; j < rows; j++) for (let i = 0; i <= seg; i++) {
-        const a = (i / seg) * 6.28318, f = j / (rows - 1), rad = mix(id === 'straight' ? 1050 : 470, id === 'straight' ? 1320 : 800, f), x = Math.cos(a) * rad, z = Math.sin(a) * rad, env = Math.sin(Math.PI * Math.min(1, f * 1.15 + 0.02));
-        const sea = sstep(300, 430, x), s = id === 'mexico' ? 0.0065 : 0.0085; let h = ridged(x * s + sd, z * s + sd, 5) * env;
+        const a = (i / seg) * 6.28318, f = j / (rows - 1), rad = mix(innerR, outerR, f), x = Math.cos(a) * rad, z = Math.sin(a) * rad, env = Math.sin(Math.PI * Math.min(1, f * 1.15 + 0.02));
+        const sea = hasBay ? sstep(560, 720, x) : 0, s = id === 'mexico' ? 0.0065 : 0.0085; let h = ridged(x * s + sd, z * s + sd, 5) * env;
         if (id === 'mexico' || id === 'straight') { h = Math.max(0, h - 0.2) * 1.3; const q = 0.3; h = mix(h, (Math.floor(h / q) + sstep(0.55, 0.85, (h / q) % 1)) * q, 0.75); }
         if (id === 'emerald' || id === 'tokyo') h = fbm(x * 0.008 + sd, z * 0.008 + sd, 4) * env * 0.95;
         P.push(x, h * hm * (1 - sea * 0.85) - 5 - sea * 6 * (1 - f), z);
@@ -2791,8 +2852,8 @@
       };
       const neon = ['#ff2f7d', '#24e0d0', '#4a8cff', '#ffc24a', '#a45cff'].map((h) => lin(h)), white = [[0.92, 0.5], [0.94, 0.5], [0.94, 0.52], [0.92, 0.52]], placed = [];
       const tryPlace = (cx, cz, w, d, h, near) => {
-        const rad = Math.hypot(w, d) / 2; if (cx + w / 2 > 366 || nearestRoad(cx, cz).d < rad + near || isNearShortcut(cx, cz, rad + 9) || (Math.abs(cx) < 52 + w && cz > -100 && cz < 14)) return false;
-        if (placed.some((q) => Math.abs(q[0] - cx) < (q[2] + w) / 2 + 2.5 && Math.abs(q[1] - cz) < (q[3] + d) / 2 + 2.5)) return false; placed.push([cx, cz, w, d]);
+        const rad = Math.hypot(w, d) / 2; if (cx + w / 2 > 540 || nearestRoad(cx, cz).d < rad + near + 4 || isNearShortcut(cx, cz, rad + 9) || (Math.abs(cx) < 52 + w && cz > -100 && cz < 14)) return false;
+        if (placed.some((q) => Math.abs(q[0] - cx) < (q[2] + w) / 2 + 2.5 && Math.abs(q[1] - cz) < (q[3] + d) / 2 + 2.5)) return false; placed.push([cx, cz, w, d]); if (nearestRoad(cx, cz).d < 52) addSolidBox(cx, cz, w * 0.5 + 0.4, d * 0.5 + 0.4, 0);
         const y = getTerrainHeight(cx, cz) - 1, c = tint[Math.floor(r() * tint.length)]; tower(cx, cz, w, d, y, h, c); if (h > 34 && r() < 0.6) tower(cx, cz, w * 0.66, d * 0.66, y + h, h * (0.12 + r() * 0.3), c); else tower(cx + w * 0.18, cz - d * 0.1, w * 0.3, d * 0.3, y + h, 2.6, c.clone().multiplyScalar(0.6));
         const near2 = nearestRoad(cx, cz), ax = near2.x - cx, az = near2.z - cz, q = r(), face = Math.abs(ax) > Math.abs(az) ? [Math.sign(ax), 0] : [0, Math.sign(az)];
         if (near2.d < 75 && q < 0.75) { // vertical neon sign facing the road
@@ -2970,14 +3031,15 @@
         const standM = new THREE.MeshLambertMaterial({ color: lin('#e2e8f0') });
         const roofM2 = new THREE.MeshLambertMaterial({ color: lin('#15803d') });
         const seatM = new THREE.MeshLambertMaterial({ color: lin('#ef233c') });
-        [-22, 22].forEach((gx) => {
-          [-75, -135].forEach((gz) => {
+        [-26, 26].forEach((gx) => {
+          [-85, -148].forEach((gz) => {
             const gy = getTerrainHeight(gx, gz);
             const gs = new THREE.Group(); gs.position.set(gx, gy, gz);
             const base = new THREE.Mesh(new THREE.BoxGeometry(10, 6, 44), standM); base.position.y = 3; gs.add(base);
             const seats = new THREE.Mesh(new THREE.BoxGeometry(7, 4, 42), seatM); seats.position.set(gx < 0 ? 1.5 : -1.5, 6.2, 0); gs.add(seats);
             const roof = new THREE.Mesh(new THREE.BoxGeometry(12, 0.8, 46), roofM2); roof.position.y = 12.5; gs.add(roof);
             worldGroup.add(gs);
+            addSolidBox(gx, gz, 5.6, 22.5, 0);
           });
         });
         // 8 Giant Live-Spinning Wind Turbines placed visibly along the hills!
@@ -3029,6 +3091,7 @@
           const roof = new THREE.Mesh(new THREE.BoxGeometry(17, 1.0, 50), roofDark); roof.position.y = 17.5; gs.add(roof);
           const led = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.1, 48), ledCyan); led.position.set(8.2, 17.0, 0); gs.add(led);
           worldGroup.add(gs);
+          addSolidBox(gx, gz, 7.6, 24.5, gs.rotation.y);
 
           // Stadium Floodlight Mast on every second grandstand
           if (k % 2 === 0) {
@@ -3039,12 +3102,13 @@
           }
         }
         // F1 Pit-Lane Garage Complex & Race Control Tower inside the Start/Finish straight!
-        const pitG = new THREE.Group(); pitG.position.set(32, 0, -45);
+        const pitG = new THREE.Group(); pitG.position.set(34, 0, -45);
         const pitBldg = new THREE.Mesh(new THREE.BoxGeometry(16, 8, 95), new THREE.MeshLambertMaterial({ color: lin('#f8fafc') })); pitBldg.position.y = 4; pitG.add(pitBldg);
         const pitStripe = new THREE.Mesh(new THREE.BoxGeometry(16.4, 1.6, 95.4), seatRed); pitStripe.position.y = 7.6; pitG.add(pitStripe);
         const ctrlTower = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 4.5, 34, 12), new THREE.MeshStandardMaterial({ color: lin('#1e293b'), metalness: 0.6, roughness: 0.25 })); ctrlTower.position.set(16, 17, 0); pitG.add(ctrlTower);
         const ctrlGlass = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.2, 5.5, 12), ledCyan); ctrlGlass.position.set(16, 31, 0); pitG.add(ctrlGlass);
         worldGroup.add(pitG);
+        addSolidBox(34, -45, 8.5, 48, 0);
 
         // 4 Pro Racing Overhead Gantry Arches around the oval
         [0, 65, 130, 195].forEach((idx, k) => {
@@ -3553,7 +3617,7 @@
       for (let i = 0; i < pool.n; i++) { const p = pool.p[i]; if (p.life <= 0) { S.array[i] = 0; continue; } live++; p.life -= dt; const k = Math.exp(-p.drag * dt); p.vx *= k; p.vz *= k; p.vy = p.vy * k - p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.size += p.grow * dt; const f = Math.max(0, p.life / p.max); P.array[i * 3] = p.x; P.array[i * 3 + 1] = p.y; P.array[i * 3 + 2] = p.z; C.array[i * 4] = p.r; C.array[i * 4 + 1] = p.gC; C.array[i * 4 + 2] = p.b; C.array[i * 4 + 3] = p.a * f * Math.min(1, (1 - f) * 8 + 0.2); S.array[i] = p.size; }
       pool.m.visible = live > 0; if (live || pool.live) { P.needsUpdate = C.needsUpdate = S.needsUpdate = true; } pool.live = live;
     }
-    const DUST = { mexico: '#b99470', alpine: '#e6edf4', tokyo: '#8a8d90', emerald: '#9c8a68', straight: '#b99470' };
+    const DUST = { mexico: '#d97742', alpine: '#e6edf4', tokyo: '#8a8d90', emerald: '#7ca35b', straight: '#4a2518', speedway: '#94a3b8' };
     function smokeCol(hex) { const c = lin(hex), k = 0.25 + 0.75 * clamp(sunLight.intensity / 1.8, 0.12, 1); return { r: c.r * k, gC: c.g * k, b: c.b * k }; }
     function spawnSmoke(x, y, z, isDust) {
       emit(fx.smoke, Object.assign({ x: x + (Math.random() - 0.5) * 1.5, y: y + 0.25, z: z + (Math.random() - 0.5) * 1.5, vx: (Math.random() - 0.5) * 1.6, vy: 0.5 + Math.random() * 0.8, vz: (Math.random() - 0.5) * 1.6, size: 0.9 + Math.random() * 0.6, grow: 2.6, life: 0.9 + Math.random() * 0.5, a: isDust ? 0.42 : 0.36, drag: 1 }, smokeCol(isDust ? DUST[MAPS[currentMapIdx].id] : '#d3d6da')));
@@ -3864,6 +3928,8 @@
       phys.z += phys.vz * dt;
       phys.y += phys.vy * dt;
 
+      // Solid Grandstand / Building / Stage Collision
+      resolveSolidBoxes(phys, true);
       // Physical Track Boundary Guardrail Collision
       const postRoad = getNearestRoadInfo(phys.x, phys.z);
       const maxTrackDist = 14.8; // wide shoulder between asphalt & guardrail
@@ -4911,17 +4977,113 @@
       });
     }
 
+    function drawMapPreviewCanvas(canvas, m) {
+      const ctx = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
+      // Rich biome-specific background
+      const themes = {
+        mexico: ['#7c2d12', '#c2410c', '#f59e0b', '#ff5400', '#fef08a'],
+        alpine: ['#0f172a', '#1e3a5f', '#38bdf8', '#38bdf8', '#ffffff'],
+        tokyo: ['#090d1a', '#1e1b4b', '#312e81', '#00f5d4', '#ff006e'],
+        emerald: ['#14532d', '#15803d', '#22c55e', '#4ade80', '#fef08a'],
+        straight: ['#1a0b1c', '#450a0a', '#7c2d12', '#ffd166', '#ff006e'],
+        speedway: ['#0f172a', '#1e293b', '#14532d', '#ef233c', '#ffd166']
+      };
+      const th = themes[m.id] || themes.mexico;
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, th[0]); bg.addColorStop(0.55, th[1]); bg.addColorStop(1, th[2]);
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+      // Subtle tactical grid
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
+      for (let gx = 20; gx < W; gx += 26) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+      for (let gy = 20; gy < H; gy += 26) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+
+      // Compute bounding box of actual roadPoints
+      const pts = m.roadPoints;
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (let i = 0; i < pts.length; i++) {
+        if (pts[i][0] < minX) minX = pts[i][0];
+        if (pts[i][0] > maxX) maxX = pts[i][0];
+        if (pts[i][1] < minZ) minZ = pts[i][1];
+        if (pts[i][1] > maxZ) maxZ = pts[i][1];
+      }
+      const pad = 22, spanX = Math.max(120, maxX - minX), spanZ = Math.max(120, maxZ - minZ);
+      const sc = Math.min((W - pad * 2) / spanX, (H - pad * 2) / spanZ);
+      const cx = W * 0.5, cz = H * 0.5, midX = (minX + maxX) * 0.5, midZ = (minZ + maxZ) * 0.5;
+      const toXY = (p) => [cx + (p[0] - midX) * sc, cz + (p[1] - midZ) * sc];
+      const closed = m.id !== 'straight';
+
+      // Build smooth Catmull-Rom preview points
+      const drawPath = () => {
+        ctx.beginPath();
+        const N = pts.length;
+        if (!closed) {
+          const a = toXY(pts[0]), b = toXY(pts[N - 1]);
+          ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+          return;
+        }
+        const steps = 10;
+        for (let i = 0; i < N; i++) {
+          const p0 = pts[(i - 1 + N) % N], p1 = pts[i], p2 = pts[(i + 1) % N], p3 = pts[(i + 2) % N];
+          for (let s = 0; s < steps; s++) {
+            const t = s / steps, t2 = t * t, t3 = t2 * t;
+            const x = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+            const z = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+            const xy = toXY([x, z]);
+            if (i === 0 && s === 0) ctx.moveTo(xy[0], xy[1]); else ctx.lineTo(xy[0], xy[1]);
+          }
+        }
+        ctx.closePath();
+      };
+
+      // Outer glow
+      ctx.save();
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.shadowColor = th[3]; ctx.shadowBlur = 12;
+      ctx.strokeStyle = th[3]; ctx.lineWidth = 10;
+      drawPath(); ctx.stroke();
+      ctx.restore();
+
+      // Asphalt surface
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.strokeStyle = '#111827'; ctx.lineWidth = 6.5;
+      drawPath(); ctx.stroke();
+
+      // Bright racing centerline
+      ctx.strokeStyle = th[4]; ctx.lineWidth = 2.0;
+      drawPath(); ctx.stroke();
+
+      // Start / Finish checkered dot
+      const startPt = toXY(closed ? pts[1] : pts[0]);
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(startPt[0], startPt[1], 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ef233c'; ctx.beginPath(); ctx.arc(startPt[0], startPt[1], 3.2, 0, Math.PI * 2); ctx.fill();
+
+      // Badge top-right
+      ctx.fillStyle = 'rgba(0,0,0,0.62)';
+      ctx.fillRect(W - 118, 8, 110, 20);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 10px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(m.styleTag || 'CIRCUIT', W - 63, 18);
+    }
+
     function renderMapsModal() {
       const grid = document.getElementById('map-grid');
       grid.innerHTML = '';
       MAPS.forEach((m, idx) => {
         const el = document.createElement('div');
         el.className = 'map-card' + (idx === currentMapIdx ? ' selected' : '');
+        el.style.cssText = 'display:flex;gap:12px;align-items:center;padding:10px;';
         el.innerHTML = `
-          <div class="map-banner" style="background:${m.gradient}">${idx === currentMapIdx ? 'CURRENT MAP' : 'SELECT WORLD'}</div>
-          <div class="map-name">${m.name}</div>
-          <div class="map-desc">${m.desc}</div>
+          <canvas class="map-preview-canvas" width="168" height="112" style="width:168px;height:112px;border-radius:10px;flex-shrink:0;border:1px solid rgba(255,255,255,0.18);box-shadow:0 4px 14px rgba(0,0,0,0.45);"></canvas>
+          <div style="flex:1;min-width:0;">
+            <div class="map-banner" style="background:${m.gradient};margin-bottom:6px;padding:4px 10px;height:auto!important;line-height:1.2;font-size:10px;border-radius:6px;display:inline-block;">${idx === currentMapIdx ? 'CURRENT MAP' : 'SELECT WORLD'}</div>
+            <div class="map-name" style="margin-bottom:4px;">${m.name}</div>
+            <div class="map-desc">${m.desc}</div>
+          </div>
         `;
+        const cv = el.querySelector('.map-preview-canvas');
+        drawMapPreviewCanvas(cv, m);
         el.addEventListener('click', () => {
           selectMap(idx);
           toggleMapsModal(false);
