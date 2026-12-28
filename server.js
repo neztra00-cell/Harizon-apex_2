@@ -220,7 +220,7 @@ function handleMessage(ws, rawText) {
     ws.peerId = pid; ws.roomCode = code;
     const room = {
       code, hostId: pid, simId: pid, state: 'lobby', matchId: 0, goAt: 0, rematch: false, loadTimer: null, rematchTimer: null,
-      maxPlayers: clampInt(payload.maxPlayers, 2, 10, 4), mapIdx: clampInt(payload.mapIdx, 0, 4, 0),
+      maxPlayers: clampInt(payload.maxPlayers, 2, 10, 4), mapIdx: clampInt(payload.mapIdx, 0, 5, 0),
       raceMode: 'laps', raceTargetLaps: 3, raceDurationSec: 0,
       members: [{ id: pid, token: String(payload.token || ''), name: cleanName(payload.name, 'HOST_RACER'), ready: true, carIdx: clampInt(payload.carIdx, 0, 7, 0), colorHex: cleanColor(payload.colorHex, '#ff2a5f'), live: true }],
       standings: [], sockets: new Map([[pid, ws]])
@@ -317,7 +317,7 @@ function handleMessage(ws, rawText) {
     if (pickSim(room)) syncRoom(room);
   } else if (type === 'SET_ROOM' && payload && isHost) {
     if (room.state !== 'lobby') { roomError(ws, 'Finish this race first.'); return; }
-    if (payload.mapIdx != null) room.mapIdx = clampInt(payload.mapIdx, 0, 4, room.mapIdx);
+    if (payload.mapIdx != null) room.mapIdx = clampInt(payload.mapIdx, 0, 5, room.mapIdx);
     applyRaceSettings(room, payload);
     syncRoom(room);
   } else if (type === 'ADD_BOT_FRIEND' && isHost) {
@@ -445,7 +445,7 @@ const server = http.createServer((req, res) => {
 
   if (cleanUrl === '/api/health') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
-    res.end(JSON.stringify({ ok: true, rooms: rooms.size, players: clients.size }));
+    res.end(JSON.stringify({ ok: true, version: 'v10', rooms: rooms.size, players: clients.size }));
     return;
   }
 

@@ -738,6 +738,14 @@
     }
     #spectate-bar.show { display: flex; }
 
+    body.spectating #touch-controls, body.spectating #steer-wheel-wrap, body.spectating .hp-bar-wrap { display: none !important; }
+    body.spectating.touch-on #tacho-wrap { left: auto !important; right: 10px !important; }
+    body:not(.racing) #leaderboard-panel { display: none; }
+    @media (max-width: 1000px), (max-height: 500px) { #spectate-bar { bottom: 8px; left: 8px; right: 132px; transform: none; flex-wrap: nowrap; padding: 6px 10px; gap: 7px; border-radius: 14px; } #spectate-label { flex: 1; min-width: 0; letter-spacing: 0.02em !important; } #spectate-bar button { padding: 8px 11px !important; font-size: 10px !important; white-space: nowrap; } .hp-bar-wrap { bottom: 11%; } #tacho-wrap .speed-unit { margin-top: 0; font-size: 9px; } #tacho-wrap .gear-badge { margin-top: 1px; padding: 0 8px; font-size: 11px; } }
+    #spectate-label { font-variant-numeric: tabular-nums; }
+    .map-shape { position: absolute; right: 10px; top: 50%; height: 78%; width: auto; transform: translateY(-50%); filter: drop-shadow(0 1px 3px rgba(0,0,0,0.6)); }
+    .map-banner { position: relative; }
+    .ver { opacity: 0.75; }
     /* v9 fixes */
     body:not(.in-game) #steer-wheel-wrap, body:not(.in-game) #touch-controls { display: none !important; }
     .finish-card { max-height: 94vh; max-height: 94dvh; overflow: hidden; }
@@ -781,7 +789,8 @@
       { n: 'ALPINE SNOW PASS', d: 'Cold switchbacks between pine forest and glacier water.', f: ['Snow verges', 'Midday sun'], sky: ['#2c63a4', '#8dbbe0', '#e2eef7'], sun: [0.3, 0.2, '#ffffff'], r: ['#a9c0d4', '#7890a8', '#34495a'], g: ['#dfe8f0', '#7d93a8'], line: '#f0f0ea', t: 'peak' },
       { n: 'NEON TOKYO BAY', d: 'Midnight expressway under towers, signs and harbour lights.', f: ['Street lights', 'Neon night'], sky: ['#050916', '#141c3c', '#4a3566'], sun: [0.8, 0.16, '#c9d4ff'], r: ['#1c2444', '#121830', '#0a0e1c'], g: ['#12151f', '#06070c'], line: '#e8e8e2', t: 'city' },
       { n: 'EMERALD GREEN VALLEY', d: 'Meadows, oak woods and a clear blue lake.', f: ['Fast corners', 'Midday sun'], sky: ['#2b68ae', '#8fc0e4', '#e6f1ec'], sun: [0.26, 0.24, '#fffbe6'], r: ['#93b1a8', '#5d8660', '#2f5a2f'], g: ['#557d2c', '#22381a'], line: '#f0f0ea', t: 'hill' },
-      { n: 'HYPER STRAIGHTWAY', d: '1.7 KM dead-straight drag highway. No laps, no timer — first to the Golden Finish Arch wins.', f: ['Pure straight', 'Top speed sprint'], sky: ['#3f6796', '#e0a878', '#ffd9a0'], sun: [0.55, 0.48, '#fff0cc'], r: ['#b98a78', '#9a5b43', '#6d3a2a'], g: ['#8d5c3c', '#3a241a'], line: '#ffd166', t: 'mesa' }
+      { n: 'HYPER STRAIGHTWAY', d: '1.7 KM dead-straight drag highway. No laps, no timer — first to the Golden Finish Arch wins.', f: ['Pure straight', 'Top speed sprint'], sky: ['#3f6796', '#e0a878', '#ffd9a0'], sun: [0.55, 0.48, '#fff0cc'], r: ['#b98a78', '#9a5b43', '#6d3a2a'], g: ['#8d5c3c', '#3a241a'], line: '#ffd166', t: 'mesa' },
+      { n: 'THUNDER SPEEDWAY', d: 'High banked oval, packed grandstands and flat-out pack racing.', f: ['Banked turns', 'Midday sun'], sky: ['#2b68ae', '#8fc0e4', '#e6f1ec'], sun: [0.7, 0.24, '#fffbe6'], r: ['#93b1a8', '#5d8660', '#2f5a2f'], g: ['#557d2c', '#22381a'], line: '#f0f0ea', t: 'hill' }
     ];
     var TIPS = ['Hold the gas while the lights say READY for a boost start.', 'Drifting refills your nitro three times faster.', 'Game not smooth? Open Settings and choose Low graphics.', 'Finish first to earn the most coins, and faster laps pay extra.', 'You can steer by tilting your phone: Settings, then Controls.', 'Pass 180 KM/H at a speed trap to earn 8 coins.', 'Hard crashes damage your car. Watch the green bar under your speed.'];
     var $ = function (i) { return document.getElementById(i); }, el = $('loader'), tipT = 0, tip = Math.floor(Math.random() * TIPS.length), shown = 0;
@@ -880,7 +889,7 @@
     </div>
     <div class="title-center">
       <div class="title-main">HORIZON APEX</div>
-      <div class="title-sub">5 Festival Worlds • 8 Supercars • Race For Coins • Live Crowds</div>
+      <div class="title-sub">6 Festival Worlds • 8 Supercars • Race For Coins • Live Crowds • <b class="ver">v10</b></div>
       <div class="name-picker">
         <label for="player-name-in">Racer Name</label>
         <input id="player-name-in" type="text" value="PLAYER_1" maxlength="14" aria-label="Your Racer Name" />
@@ -1245,6 +1254,7 @@
                 <option value="2">Neon Tokyo Bay</option>
                 <option value="3">Emerald Green Valley</option>
                 <option value="4">Hyper Straightway (Sprint)</option>
+                <option value="5">Thunder Speedway (Oval)</option>
               </select>
             </div>
           </div>
@@ -1286,7 +1296,7 @@
           Lobby Roster (Empty slots auto-fill with Bots on Start)
         </div>
         <div class="roster-list" id="roster-list"></div>
-        <div class="room-live"><span id="room-note"></span><label>Map <select id="room-map-live"><option value="0">Mexico Desert Festival</option><option value="1">Alpine Snow Pass</option><option value="2">Neon Tokyo Bay</option><option value="3">Emerald Green Valley</option><option value="4">Hyper Straightway (Sprint)</option></select></label></div>
+        <div class="room-live"><span id="room-note"></span><label>Map <select id="room-map-live"><option value="0">Mexico Desert Festival</option><option value="1">Alpine Snow Pass</option><option value="2">Neon Tokyo Bay</option><option value="3">Emerald Green Valley</option><option value="4">Hyper Straightway (Sprint)</option><option value="5">Thunder Speedway (Oval)</option></select></label></div>
 
         <div class="room-actions">
           <button id="btn-leave-room" class="hud-btn">Leave Room</button>
@@ -1373,11 +1383,7 @@
         barrierSecondary: 0xf8fafc,
         stageTitle: 'HORIZON MEXICO',
         shortcutStartIdx: 32, shortcutEndIdx: 142,
-        roadPoints: [
-          [0, 0], [0, -170], [95, -310], [245, -335], [360, -205],
-          [375, -25], [290, 145], [160, 265], [-35, 315], [-225, 255],
-          [-330, 95], [-290, -90], [-160, -25], [-55, 110]
-        ]
+        corners: [[0,-250,55],[150,-345,70],[318,-300,60],[325,-120,75],[165,-95,48],[150,40,48],[300,95,60],[290,290,80],[60,345,70],[-60,235,45],[-150,340,45],[-320,300,75],[-335,60,80],[-215,-25,45],[-300,-150,55],[-215,-290,60],[-95,-190,48],[-105,150,45],[0,190,45]]
       },
       {
         id: 'alpine',
@@ -1391,11 +1397,7 @@
         barrierSecondary: 0xffffff,
         stageTitle: 'HORIZON ALPS',
         shortcutStartIdx: 36, shortcutEndIdx: 148,
-        roadPoints: [
-          [0, 0], [10, -160], [-110, -290], [60, -370], [260, -300],
-          [340, -120], [210, 40], [330, 200], [150, 320], [-90, 290],
-          [-290, 190], [-330, -20], [-180, -130], [-65, -70]
-        ]
+        corners: [[0,-215,45],[-125,-240,45],[-150,-355,45],[60,-365,55],[95,-215,42],[215,-215,42],[200,-360,48],[330,-340,55],[335,-60,42],[100,-85,42],[95,25,42],[325,5,42],[330,130,42],[110,125,42],[115,235,42],[325,235,50],[290,360,60],[-120,350,60],[-140,215,45],[-250,330,50],[-345,230,55],[-335,-10,50],[-215,-40,45],[-300,-175,50],[-235,-270,45],[-125,-110,45],[-130,95,42],[0,115,42]]
       },
       {
         id: 'tokyo',
@@ -1409,11 +1411,7 @@
         barrierSecondary: 0xff006e,
         stageTitle: 'HORIZON TOKYO',
         shortcutStartIdx: 30, shortcutEndIdx: 138,
-        roadPoints: [
-          [0, 0], [0, -210], [140, -320], [310, -260], [350, -60],
-          [340, 170], [190, 300], [-20, 280], [-190, 310], [-330, 160],
-          [-320, -90], [-190, -240], [-70, -140]
-        ]
+        corners: [[0,-240,38],[120,-240,38],[120,-350,38],[325,-350,45],[325,-170,38],[205,-170,38],[205,-50,38],[325,-50,38],[325,190,45],[215,190,38],[215,330,45],[75,330,38],[75,220,38],[-60,220,38],[-60,345,38],[-330,345,50],[-330,150,38],[-190,150,38],[-190,20,38],[-330,20,38],[-330,-330,55],[-110,-330,42],[-110,115,42],[0,115,42]]
       },
       {
         id: 'emerald',
@@ -1427,11 +1425,7 @@
         barrierSecondary: 0xffffff,
         stageTitle: 'HORIZON EMERALD',
         shortcutStartIdx: 34, shortcutEndIdx: 144,
-        roadPoints: [
-          [0, 0], [0, -180], [110, -310], [270, -300], [360, -140],
-          [340, 60], [240, 230], [70, 310], [-130, 290], [-290, 180],
-          [-320, -10], [-240, -170], [-120, -110], [-35, 95]
-        ]
+        corners: [[0,-200,70],[120,-335,75],[320,-290,85],[290,-95,60],[170,-20,55],[215,110,60],[330,190,70],[250,345,80],[60,250,75],[-90,340,70],[-300,320,85],[-250,150,65],[-340,20,70],[-235,-110,60],[-320,-290,70],[-140,-330,75],[-95,-120,60],[-130,60,55],[0,150,60]]
       },
       {
         id: 'straight',
@@ -1446,10 +1440,50 @@
         stageTitle: 'HYPER STRAIGHT',
         shortcutStartIdx: 0, shortcutEndIdx: 0,
         roadPoints: [
-          [0, 950], [0, 475], [0, 0], [0, -475], [0, -950]
+          [0, 1500], [0, 500], [0, -500], [0, -1500], [0, -2500]
         ]
+      },
+      {
+        id: 'speedway',
+        name: 'THUNDER SPEEDWAY',
+        shortName: 'SPEEDWAY',
+        desc: 'Round stock-car style oval with high banked turns, packed grandstands and flat-out racing. Turn left and never lift!',
+        gradient: 'linear-gradient(120deg, #b3121f, #f2f2ee, #1b3f7c)',
+        defaultWeather: 1,
+        oceanColor: 0x0284c7,
+        barrierPrimary: 0xd01f2e,
+        barrierSecondary: 0xffffff,
+        stageTitle: 'THUNDER SPEEDWAY',
+        shortcutStartIdx: 0, shortcutEndIdx: 0,
+        corners: [[0,-370,170],[-340,-370,170],[-340,370,170],[0,370,170]]
       }
     ];
+    // Hyper Straight: the road runs 4 km from tunnel to tunnel, the race uses the middle part
+    const SZ0 = 1500, SZ1 = -2500, SLEN = SZ0 - SZ1, S_START = 851.6, S_FIN = -840, S_WRAP = 3940;
+    const onStraight = () => MAPS[currentMapIdx].id === 'straight', onOval = () => MAPS[currentMapIdx].id === 'speedway';
+    const look = (id) => id === 'speedway' ? 'emerald' : id; // the oval borrows the green valley's plants and colours
+    const strProg = (z) => clamp((850 - z) / 1690, 0, 1.05);
+    const gridLane = (slot) => (Math.floor(slot / 2) % 2 ? [-2, 6] : [-6, 2])[slot % 2]; // staggered, so a perfect launch never hits the car ahead
+    // Starting grid in metres, so it sits in the same place whatever the track length. Row 0 is the front row.
+    const gridU = (row) => Math.max(0.002, ((onStraight() ? SZ0 - S_START + 6 : 104) - row * 8) / roadLen);
+    // Straights and arcs from a list of corners [x, z, radius]; the start line (0,0) is on the first straight
+    function cornerPoints(c, step) {
+      const n = c.length, A = [], pts = [];
+      for (let i = 0; i < n; i++) {
+        const a = c[(i + n - 1) % n], b = c[i], d = c[(i + 1) % n], l1 = Math.hypot(a[0] - b[0], a[1] - b[1]), l2 = Math.hypot(d[0] - b[0], d[1] - b[1]);
+        const u = [(a[0] - b[0]) / l1, (a[1] - b[1]) / l1], v = [(d[0] - b[0]) / l2, (d[1] - b[1]) / l2], g = Math.acos(clamp(u[0] * v[0] + u[1] * v[1], -1, 1)), t = b[2] / Math.tan(g / 2);
+        const bx = u[0] + v[0], bz = u[1] + v[1], bl = Math.hypot(bx, bz), h = b[2] / Math.sin(g / 2);
+        A.push({ p: [b[0] + u[0] * t, b[1] + u[1] * t], q: [b[0] + v[0] * t, b[1] + v[1] * t], c: [b[0] + bx / bl * h, b[1] + bz / bl * h], r: b[2] });
+      }
+      const line = (a, b) => { const k = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / step)); for (let i = 0; i < k; i++) pts.push([a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k]); };
+      line([0, 0], A[0].p);
+      A.forEach((o, i) => {
+        const s = Math.atan2(o.p[1] - o.c[1], o.p[0] - o.c[0]); let e = Math.atan2(o.q[1] - o.c[1], o.q[0] - o.c[0]) - s; e = Math.atan2(Math.sin(e), Math.cos(e));
+        const k = Math.max(3, Math.round(Math.abs(e) * o.r / step)); for (let j = 0; j < k; j++) pts.push([o.c[0] + Math.cos(s + e * j / k) * o.r, o.c[1] + Math.sin(s + e * j / k) * o.r]);
+        line(o.q, i === n - 1 ? [0, 0] : A[i + 1].p);
+      });
+      return pts;
+    }
 
     const WEATHER_MODES = [
       { id: 'golden', label: 'Golden Hour', top: '#2a5c9c', mid: '#9db4cb', hor: '#f6c592', gnd: '#6b5443', skyInt: 1.08, sunHex: '#ffc88c', cloudLit: '#ffe3c2', cloudDark: '#8f8590', cover: 0.5, glow: 1.0,
@@ -1761,8 +1795,10 @@
         lodChunks.push({ mesh: inst, x: c.x, z: c.z, r, dist: o.dist || 1e9, night: !!o.night });
       });
     }
+    // Scenery and shadows are drawn around the car on screen, also when I watch somebody else
+    const focusCar = () => { const m = spectateTarget && spectateTarget.mesh; return m ? { x: m.position.x, y: m.position.y, z: m.position.z, heading: m.rotation.y } : phys; };
     function updateChunks() {
-      const cx = phys.x, cz = phys.z, night = WEATHER_MODES[currentWeatherIdx].lightsOn;
+      const fo = focusCar(), cx = fo.x, cz = fo.z, night = WEATHER_MODES[currentWeatherIdx].lightsOn;
       for (let i = 0; i < lodChunks.length; i++) {
         const c = lodChunks[i];
         let d = Math.hypot(c.x - cx, c.z - cz) - c.r;
@@ -1939,19 +1975,27 @@
     const RG = 6, RGN = 170, RG0 = -RG * RGN / 2;
     function createRoadCurve(mapDef) {
       const isStr = mapDef.id === 'straight';
-      const pts = mapDef.roadPoints.map(([x, z]) => new THREE.Vector3(x, 0, z));
+      const pts = (mapDef.corners ? cornerPoints(mapDef.corners, 9) : mapDef.roadPoints).map(([x, z]) => new THREE.Vector3(x, 0, z));
       const curve = new THREE.CatmullRomCurve3(pts, !isStr, 'catmullrom', 0.5);
-      curve.arcLengthDivisions = 1400;
+      curve.arcLengthDivisions = 5200;
       roadLen = curve.getLength();
       roadFine = [];
       for (let i = 0; i < FINE; i++) {
         const u = isStr ? i / (FINE - 1) : i / FINE, p = curve.getPointAt(u), t = curve.getTangentAt(u).normalize();
-        roadFine.push({ x: p.x, y: getRawTerrainHeight(p.x, p.z), z: p.z, tx: t.x, tz: t.z, u, k: 0 });
+        roadFine.push({ x: p.x, y: getRawTerrainHeight(p.x, p.z), z: p.z, tx: t.x, tz: t.z, u, k: 0, bk: 0 });
+      }
+      if (!isStr) { // ease in and out of every corner, then measure directions again
+        for (let n = 0; n < 14; n++) { const c = roadFine.map((q) => [q.x, q.z]); for (let i = 0; i < FINE; i++) { const a = c[(i + FINE - 1) % FINE], b = c[i], d = c[(i + 1) % FINE]; roadFine[i].x = a[0] * 0.25 + b[0] * 0.5 + d[0] * 0.25; roadFine[i].z = a[1] * 0.25 + b[1] * 0.5 + d[1] * 0.25; } }
+        for (let i = 0; i < FINE; i++) { const a = roadFine[(i + FINE - 1) % FINE], d = roadFine[(i + 1) % FINE], q = roadFine[i], l = Math.hypot(d.x - a.x, d.z - a.z); q.tx = (d.x - a.x) / l; q.tz = (d.z - a.z) / l; q.y = getRawTerrainHeight(q.x, q.z); }
       }
       for (let i = 0; i < FINE; i++) {
         if (isStr) { roadFine[i].k = 0; continue; }
         const a = roadFine[(i + FINE - 6) % FINE], b = roadFine[(i + 6) % FINE];
         roadFine[i].k = Math.asin(clamp(a.tx * b.tz - a.tz * b.tx, -1, 1)) / (12 * roadLen / FINE);
+      }
+      if (mapDef.id === 'speedway') { // banked turns: the road climbs towards the outside wall
+        const raw = roadFine.map((q) => clamp(Math.abs(q.k) * 170, 0, 1)), W = 44;
+        for (let i = 0; i < FINE; i++) { let t = 0; for (let j = -W; j <= W; j++) t += raw[(i + j + FINE) % FINE]; roadFine[i].bk = 0.27 * sstep(0, 1, t / (2 * W + 1)); }
       }
       roadSamples = []; for (let i = 0; i < 260; i++) roadSamples.push(roadFine[Math.min(FINE - 1, i * 4)]);
       roadGrid = new Int16Array(RGN * RGN);
@@ -1963,6 +2007,10 @@
       }
       return curve;
     }
+
+    // Height gained at o metres right of the centre line, for a bank of 1
+    const bankH = (o) => o < -9 ? 0 : o < 17 ? o + 9 : o < 38 ? 26 * (1 - sstep(17, 38, o)) : 0;
+    const roadY = (s, o) => s.y + (s.bk ? s.bk * bankH(o) : 0);
 
     // Point on the road at 0..1 (no allocations from curve maths each frame)
     function roadAt(u, out) {
@@ -1977,7 +2025,7 @@
 
     function getRawTerrainHeight(x, z) {
       const mapId = MAPS[currentMapIdx].id;
-      if (mapId === 'straight') return 0;
+      if (mapId === 'straight' || mapId === 'speedway') return 0;
       if (mapId === 'tokyo') {
         const gentle = Math.sin(x * 0.005) * Math.cos(z * 0.005) * 2.2;
         const hubF = Math.min(1, Math.max(0, (Math.hypot(x, z) - 50) / 80));
@@ -1996,9 +2044,9 @@
     function nearestRoad(x, z, o) {
       o = o || _nr;
       if (MAPS[currentMapIdx].id === 'straight') {
-        const cz = clamp(z, -950, 950);
-        o.x = 0; o.z = cz; o.y = 0; o.tx = 0; o.tz = -1;
-        o.u = clamp((950 - cz) / 1900, 0, 1); o.i = Math.min(FINE - 1, Math.floor(o.u * (FINE - 1)));
+        const cz = clamp(z, SZ1, SZ0);
+        o.x = 0; o.z = cz; o.y = 0; o.bk = 0; o.tx = 0; o.tz = -1;
+        o.u = clamp((SZ0 - cz) / SLEN, 0, 1); o.i = Math.min(FINE - 1, Math.floor(o.u * (FINE - 1)));
         o.d = Math.hypot(x, z - cz);
         return o;
       }
@@ -2008,7 +2056,7 @@
       const a = roadFine[bi], along = (x - a.x) * a.tx + (z - a.z) * a.tz;
       const j = along >= 0 ? bi : (bi + FINE - 1) % FINE, p = roadFine[j], q = roadFine[(j + 1) % FINE];
       const ex = q.x - p.x, ez = q.z - p.z, t = clamp(((x - p.x) * ex + (z - p.z) * ez) / (ex * ex + ez * ez), 0, 1);
-      o.x = p.x + ex * t; o.z = p.z + ez * t; o.y = mix(p.y, q.y, t); o.tx = p.tx; o.tz = p.tz; o.u = (p.u + t / FINE) % 1; o.i = j;
+      o.x = p.x + ex * t; o.z = p.z + ez * t; o.y = mix(p.y, q.y, t); o.bk = mix(p.bk, q.bk, t); o.tx = p.tx; o.tz = p.tz; o.u = (p.u + t / FINE) % 1; o.i = j;
       o.d = Math.hypot(x - o.x, z - o.z);
       return o;
     }
@@ -2017,6 +2065,7 @@
     // One surface shared by the drawn road, the ground and the car wheels
     function getTerrainHeight(x, z) {
       const r = nearestRoad(x, z);
+      if (r.bk > 0.0005 && r.d < 38) return r.y + r.bk * bankH((x - r.x) * -r.tz + (z - r.z) * r.tx);
       if (r.d < 10) return r.y;
       const raw = getRawTerrainHeight(x, z);
       if (r.d > 28) return raw;
@@ -2240,13 +2289,13 @@
       buildScenery(mapDef);
       await step(0.76, 'Opening the festival');
       if (mapDef.id === 'straight') {
-        buildGantry(0, 820, 0, 'STRAIGHTWAY START', '#ff006e');
+        buildGantry(0, 838, 0, 'STRAIGHTWAY START', '#ff006e');
         buildGantry(0, -840, 0, 'FINISH LINE', '#d99a00');
         buildFestivalStage(27, 790, mapDef.stageTitle);
       } else {
         buildGantry(0, -18, 0, 'HORIZON APEX', '#' + new THREE.Color(mapDef.barrierPrimary).getHexString());
         buildGantry(0, -110, 0, 'FESTIVAL START', '#0b0e16');
-        buildFestivalStage(27, -46, mapDef.stageTitle);
+        if (mapDef.id !== 'speedway') buildFestivalStage(27, -46, mapDef.stageTitle);
       }
       buildSpectatorCrowds(roadWidth);
       buildInteractiveWorld();
@@ -2282,16 +2331,16 @@
     }
     let groundMaterial = null;
     function buildGround(mapDef) {
-      const tex = createTerrainTexture(mapDef.id), pal = groundPalette(mapDef.id), col = new THREE.Color();
+      const tex = createTerrainTexture(look(mapDef.id)), pal = groundPalette(look(mapDef.id)), col = new THREE.Color();
       groundMaterial = new THREE.MeshLambertMaterial({ map: tex, vertexColors: true });
       groundMaterial.onBeforeCompile = (s) => {
         s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>',
           'float g1 = mapTexelToLinear(texture2D(map, vUv)).r; float g2 = mapTexelToLinear(texture2D(map, vUv * 0.137 + vec2(0.31, 0.73))).r; diffuseColor.rgb *= g1 * g2 * 8.2;');
       };
-      const size = mapDef.id === 'straight' ? 2200 : 1440, segs = GFX.terr, V = segs + 1, P = new Float32Array(V * V * 3), N = new Float32Array(V * V * 3), U = new Float32Array(V * V * 2), C = new Float32Array(V * V * 3), idx = [];
+      const isLong = mapDef.id === 'straight', size = 1440, sizeZ = isLong ? 4500 : size, zMid = isLong ? -500 : 0, segs = GFX.terr, V = segs + 1, P = new Float32Array(V * V * 3), N = new Float32Array(V * V * 3), U = new Float32Array(V * V * 2), C = new Float32Array(V * V * 3), idx = [];
       for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) {
-        const k = j * V + i, x = -size / 2 + i * size / segs, z = -size / 2 + j * size / segs;
-        const inner = Math.abs(x) < 460 && Math.abs(z) < 460, rd = inner ? nearestRoad(x, z).d : 99;
+        const k = j * V + i, x = -size / 2 + i * size / segs, z = zMid - sizeZ / 2 + j * sizeZ / segs;
+        const inner = Math.abs(x) < 460 && (isLong || Math.abs(z) < 460), rd = inner ? nearestRoad(x, z).d : 99;
         const h = inner ? getTerrainHeight(x, z) : getRawTerrainHeight(x, z);
         let nx, ny, nz;
         if (inner) { const n = surfNormal(x, z); nx = n.x; ny = n.y; nz = n.z; }
@@ -2329,7 +2378,7 @@
       });
 
       // Shortcut trail: packed dirt draped over the ground
-      const trail = lin({ mexico: '#94694a', alpine: '#8d8f90', tokyo: '#5c6066', emerald: '#73603f', straight: '#94694a' }[mapDef.id]);
+      const trail = lin({ mexico: '#94694a', alpine: '#8d8f90', tokyo: '#5c6066', emerald: '#73603f', straight: '#94694a' }[look(mapDef.id)]);
       const so = [-7.4, -5.4, -2.6, 0, 2.6, 5.4, 7.4], p = [], n = [], u = [], c = [], id = [], M = so.length;
       shortcutSamples.forEach((s, i) => {
         so.forEach((o, k) => {
@@ -2362,26 +2411,26 @@
       for (let i = 0; i <= rMax; i++) {
         const s = roadFine[isStrR ? Math.min(FINE - 1, i * st) : (i * st) % FINE], v = i / rows, w = 0.88 + fbm(i * st * 0.06, 3, 3) * 0.26;
         cross.forEach((o, k) => {
-          p.push(s.x - s.tz * o, s.y + 0.045 - Math.abs(o) * 0.004, s.z + s.tx * o); u.push(o / roadWidth + 0.5, v * tiles); c.push(w, w, w);
+          p.push(s.x - s.tz * o, roadY(s, o) + 0.045 - Math.abs(o) * 0.004, s.z + s.tx * o); u.push(o / roadWidth + 0.5, v * tiles); c.push(w, w, w);
           if (i < rMax && k < M - 1) { const b = i * M + k; id.push(b, b + 1, b + M, b + M, b + 1, b + M + 1); }
         });
       }
-      const tex = createAsphaltTexture(mapDef.id), po = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, vertexColors: true, map: tex };
+      const tex = createAsphaltTexture(look(mapDef.id)), po = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, vertexColors: true, map: tex };
       roadMat = GFX.pbrRoad
         ? new THREE.MeshStandardMaterial(Object.assign({ normalMap: tex.userDataNormal, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.8, metalness: 0, envMapIntensity: 0.7 }, po))
         : new THREE.MeshLambertMaterial(po);
       const road = new THREE.Mesh(gridGeo(p, u, c, id), roadMat); road.receiveShadow = true; worldGroup.add(road);
 
       // Raised rumble strips, only where the road really bends
-      const cp = [], cc = [], ci = [], A = lin({ tokyo: '#d8dce0', alpine: '#1f5fae', emerald: '#c4262e', mexico: '#c4262e', straight: '#ffd166' }[mapDef.id]), B = lin('#e6e4de');
+      const cp = [], cc = [], ci = [], A = lin({ tokyo: '#d8dce0', alpine: '#1f5fae', emerald: '#c4262e', mexico: '#c4262e', straight: '#ffd166' }[look(mapDef.id)]), B = lin('#e6e4de');
       const prof = [[8.35, 0.03], [8.75, 0.12], [9.55, 0.13], [9.75, 0.0]];
       for (let i = 0; i < FINE; i++) {
-        if (Math.abs(roadFine[i].k) < 0.0085) continue;
+        if (Math.abs(roadFine[i].k) < 0.0055 || mapDef.id === 'speedway') continue;
         const a = roadFine[i], b = roadFine[(i + 1) % FINE], col = i % 2 ? A : B;
         [-1, 1].forEach((side) => {
           for (let k = 0; k < 3; k++) {
             const q = cp.length / 3;
-            [[a, prof[k]], [a, prof[k + 1]], [b, prof[k]], [b, prof[k + 1]]].forEach(([s, f]) => { cp.push(s.x - s.tz * f[0] * side, s.y + f[1], s.z + s.tx * f[0] * side); cc.push(col.r, col.g, col.b); });
+            [[a, prof[k]], [a, prof[k + 1]], [b, prof[k]], [b, prof[k + 1]]].forEach(([s, f]) => { cp.push(s.x - s.tz * f[0] * side, roadY(s, f[0] * side) + f[1], s.z + s.tx * f[0] * side); cc.push(col.r, col.g, col.b); });
             if (side > 0) ci.push(q, q + 1, q + 2, q + 2, q + 1, q + 3); else ci.push(q, q + 2, q + 1, q + 1, q + 2, q + 3);
           }
         });
@@ -2394,7 +2443,7 @@
       const g = new THREE.PlaneGeometry(1500, 2400, 1, 1); g.rotateX(-Math.PI / 2);
       waterMat = new THREE.ShaderMaterial({
         fog: true, uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), {
-          uTime, uN: { value: null }, uDeep: { value: lin({ mexico: '#0d5a70', alpine: '#1d5a78', tokyo: '#0a1826', emerald: '#0f5470', straight: '#0d5a70' }[mapDef.id]) },
+          uTime, uN: { value: null }, uDeep: { value: lin({ mexico: '#0d5a70', alpine: '#1d5a78', tokyo: '#0a1826', emerald: '#0f5470', straight: '#0d5a70' }[look(mapDef.id)]) },
           uSkyC: { value: new THREE.Color() }, uHorC: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() }
         }),
         vertexShader: 'varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
@@ -2455,9 +2504,9 @@
       // Street lamps: pole + arm in one geometry, light pools and glow only at night
       const lampGeo = mergeGeos([cylPart(0.08, 0.15, 8.6, 7, 0, 4.3, 0, '#4a4f56'), boxPart(2.7, 0.1, 0.1, -1.25, 8.75, 0, '#4a4f56', 0, 0, -0.1), boxPart(1.0, 0.14, 0.34, -2.7, 8.9, 0, '#5a6068')]);
       const bulbGeo = mergeGeos([boxPart(0.86, 0.06, 0.26, -2.7, 8.8, 0, 0xffffff)]);
-      const lamps = [], pools = [], glowP = [];
-      for (let i = 0; i < FINE; i += mapDef.id === 'tokyo' ? 18 : 36) {
-        const s = roadFine[i], side = (i / (mapDef.id === 'tokyo' ? 18 : 36)) % 2 ? 1 : -1, o = (B + 1) * side, x = s.x - s.tz * o, z = s.z + s.tx * o;
+      const lamps = [], pools = [], glowP = [], lampStep = Math.max(4, Math.round((mapDef.id === 'tokyo' ? 34 : 68) / roadLen * FINE));
+      for (let i = 0; i < FINE; i += lampStep) {
+        const s = roadFine[i], side = (i / lampStep) % 2 ? 1 : -1, o = (B + 1) * side, x = s.x - s.tz * o, z = s.z + s.tx * o;
         if (isNearShortcut(x, z, 15)) continue;
         const rot = Math.atan2(s.tx, s.tz) + (side > 0 ? Math.PI : 0), y = getTerrainHeight(x, z);
         lamps.push({ m: mat4(x, y, z, 0, rot + Math.PI, 0) });
@@ -2567,8 +2616,14 @@
       if (GFX.sway) m.onBeforeCompile = (s) => { s.uniforms.uTime = uTime; s.vertexShader = 'uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n float sw = sin(uTime * 1.7 + instanceMatrix[3].x * 0.31 + instanceMatrix[3].z * 0.23 + position.x) * ' + amt.toFixed(3) + ' * max(position.y, 0.0); transformed.x += sw; transformed.z += sw * 0.6;'); };
       return m;
     }
+    // Places kept free for stands, stages and pit buildings
+    function clearArea(x, z) {
+      if (onStraight()) return Math.abs(x) < 56 && ((z > 740 && z < 850) || (z > -900 && z < -780) || z > 1370 || z < -2370);
+      if (onOval()) return (x > -340 && x < 0 && Math.abs(z) < 370) || (Math.abs(z) < 215 && x > -390 && x < 50);
+      return false;
+    }
     function buildVegetation(mapDef) {
-      const id = mapDef.id, r = seeded(42 + currentMapIdx * 99), atlas = createFoliageAtlas(id), low = GFX.name === 'low';
+      const id = look(mapDef.id), r = seeded(42 + currentMapIdx * 99), atlas = createFoliageAtlas(id), low = GFX.name === 'low';
       const mat = swayMat({ map: atlas, vertexColors: true, alphaTest: 0.36 }, 0.008);
       const depth = GFX.shadow ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: atlas, alphaTest: 0.36 }) : null;
       const kinds = {
@@ -2577,11 +2632,12 @@
       };
       const mixOf = { mexico: [['cactus', 0.36], ['palm', 0.0], ['oak', 0.16], ['bush', 1]], alpine: [['pine', 0.93], ['bush', 1]], tokyo: [['oak', 0.6], ['bush', 1]], emerald: [['oak', 0.55], ['pine', 0.74], ['bush', 1]], straight: [['cactus', 0.45], ['oak', 0.65], ['bush', 1]] }[id];
       const items = { oak: [], pine: [], palm: [], bush: [], cactus: [] }, blobs = [], col = new THREE.Color();
-      const total = Math.round({ mexico: 760, alpine: 1150, tokyo: 420, emerald: 1050, straight: 520 }[id] * GFX.trees);
+      const total = Math.round({ mexico: 760, alpine: 1150, tokyo: 420, emerald: 1050, straight: 900 }[id] * GFX.trees);
       for (let i = 0, tries = 0; i < total && tries < total * 6; tries++) {
         let x, z;
         if (r() < 0.62) { const s = roadFine[Math.floor(r() * FINE)], o = (20 + Math.pow(r(), 1.7) * 75) * (r() < 0.5 ? -1 : 1); x = s.x - s.tz * o; z = s.z + s.tx * o; }
-        else { x = (r() - 0.5) * 960; z = (r() - 0.5) * 960; }
+        else { x = (r() - 0.5) * 960; z = onStraight() ? -500 + (r() - 0.5) * 3700 : (r() - 0.5) * 960; }
+        if (clearArea(x, z)) continue;
         if (x > 372 || Math.hypot(x, z) < 30 || (Math.abs(x) < 52 && z > -88 && z < 6)) continue;
         const h = getTerrainHeight(x, z); if (h < -1.1 && x > 300) continue;
         const forest = fbm(x * 0.012 + 5, z * 0.012 + 5, 3); if (forest < 0.44 && r() < 0.72) continue;
@@ -2605,7 +2661,7 @@
       const rocks = [], rk = lin({ mexico: '#9c6547', alpine: '#8a9098', tokyo: '#6d7076', emerald: '#8b8877', straight: '#9c6547' }[id]);
       for (let i = 0; i < (id === 'tokyo' ? 60 : 330) * GFX.trees; i++) {
         const s = roadFine[Math.floor(r() * FINE)], o = (18 + Math.pow(r(), 2) * 60) * (r() < 0.5 ? -1 : 1), x = s.x - s.tz * o, z = s.z + s.tx * o;
-        if (nearestRoad(x, z).d < 17.6 || isNearShortcut(x, z, 10) || (Math.abs(x) < 50 && z > -88 && z < 6)) continue;
+        if (clearArea(x, z) || nearestRoad(x, z).d < 17.6 || isNearShortcut(x, z, 10) || (Math.abs(x) < 50 && z > -88 && z < 6)) continue;
         const q = 0.25 + Math.pow(r(), 3) * 2.4, v = 0.8 + r() * 0.4; rocks.push({ m: mat4(x, getTerrainHeight(x, z), z, r() * 0.5, r() * 6, r() * 0.5, q * (0.8 + r() * 0.6), q, q), c: rk.clone().multiplyScalar(v) });
       }
       addChunked(rockGeo(4), new THREE.MeshLambertMaterial({ vertexColors: true }), rocks, { dist: GFX.treeDist * 0.7, cast: GFX.shadow > 0, receive: true });
@@ -2635,6 +2691,7 @@
       parts.forEach((p) => { for (let i = 0; i < p[0].g.attributes.position.count; i++) t.push(p[1]); });
       g.setAttribute('aPart', new THREE.Float32BufferAttribute(t, 1)); return g;
     }
+    const raceIdx = (i) => onStraight() ? Math.round(42 + (i % 260) * 108 / 260) : i % 260; // keep extras on the part that is raced
     function buildSpectatorCrowds(roadWidth) {
       const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
       mat.onBeforeCompile = (s) => {
@@ -2646,19 +2703,24 @@
       const shirts = ['#b8323c', '#2a5fa0', '#d9a43a', '#e8e6e0', '#2f7d5b', '#d8642a', '#3a3f4a', '#7a4a93', '#58a0b8'].map(lin), r = seeded(101), it = [];
       const put = (x, y, z, rot) => { const s = 0.94 + r() * 0.14; it.push({ m: mat4(x, y, z, 0, rot + (r() - 0.5) * 0.5, 0, s, s, s), c: shirts[Math.floor(r() * shirts.length)] }); };
       [8, 14, 40, 60, 85, 110, 130, 155, 175, 200, 220, 250].forEach((idx) => {
-        const s = roadSamples[idx], rot = Math.atan2(s.tx, s.tz);
+        const s = roadSamples[raceIdx(idx)], rot = Math.atan2(s.tx, s.tz);
         [-1, 1].forEach((side) => { for (let p = 0; p < 12 * GFX.crowd; p++) {
           const o = (roadWidth * 0.5 + 9.2 + (p % 2) * 0.9 + r() * 0.6) * side, al = (p - 6) * 0.85 + r() * 0.5, x = s.x - s.tz * o + s.tx * al, z = s.z + s.tx * o + s.tz * al;
           if (isNearShortcut(x, z, 12) || nearestRoad(x, z).d < 16.4) continue; put(x, getTerrainHeight(x, z), z, rot + (side > 0 ? 1 : -1) * Math.PI / 2);
         } });
       });
-      // Grandstand beside the start straight
-      const st = [], gx = -19.5, z0 = -78, z1 = -24, L = z1 - z0, zc = (z0 + z1) / 2, y0 = getTerrainHeight(gx, zc), rows = 7;
-      for (let i = 0; i < rows; i++) { st.push(boxPart(1.25, 0.7 + i * 0.62, L, gx - i * 1.25, y0 + (0.7 + i * 0.62) / 2, zc, i % 2 ? '#7d8288' : '#8b9096'));
-        for (let z = z0 + 1; z < z1 - 1; z += 0.86 / GFX.crowd) if (r() < 0.84) put(gx - i * 1.25 + 0.1, y0 + 0.7 + i * 0.62, z + r() * 0.3, Math.PI / 2); }
-      const bx = gx - rows * 1.25; st.push(boxPart(0.3, 9.2, L, bx, y0 + 4.6, zc, '#3a4048'), boxPart(11.5, 0.25, L + 2, bx + 5.4, y0 + 9.5, zc, '#e4e6e8', 0, 0, 0.07), boxPart(0.25, 0.8, L + 2, bx + 11.1, y0 + 9.75, zc, '#' + new THREE.Color(MAPS[currentMapIdx].barrierPrimary).getHexString()));
-      for (let k = 0; k <= 6; k++) st.push(boxPart(0.3, 9.6, 0.3, bx + 0.4, y0 + 4.8, z0 + k * L / 6, '#2c3138'), boxPart(10.6, 0.2, 0.2, bx + 5.3, y0 + 9.15, z0 + k * L / 6, '#2c3138', 0, 0, 0.07));
-      const sm = new THREE.Mesh(mergeGeos(st), new THREE.MeshLambertMaterial({ vertexColors: true })); sm.castShadow = GFX.shadow > 0; sm.receiveShadow = true; worldGroup.add(sm);
+      // Grandstands: gx = front row, d = which way the rows climb (-1 left side of the road, 1 right side)
+      const stand = (gx, z0, z1, d, rows, gapZ) => {
+        const st = [], L = z1 - z0, zc = (z0 + z1) / 2, y0 = getTerrainHeight(gx, zc), H = 0.7 + rows * 0.62 + 4.4, bays = Math.max(2, Math.round(L / 9)), W = rows * 1.25 + 2.8;
+        for (let i = 0; i < rows; i++) { st.push(boxPart(1.25, 0.7 + i * 0.62, L, gx + d * i * 1.25, y0 + (0.7 + i * 0.62) / 2, zc, i % 2 ? '#7d8288' : '#8b9096'));
+          for (let z = z0 + 1; z < z1 - 1; z += gapZ / GFX.crowd) if (r() < 0.84) put(gx + d * (i * 1.25 - 0.1), y0 + 0.7 + i * 0.62, z + r() * 0.3, -d * Math.PI / 2); }
+        const bx = gx + d * rows * 1.25; st.push(boxPart(0.3, H - 0.25, L, bx, y0 + H / 2, zc, '#3a4048'), boxPart(W, 0.25, L + 2, bx - d * (W / 2 - 0.3), y0 + H + 0.05, zc, '#e4e6e8', 0, 0, -d * 0.07), boxPart(0.25, 0.8, L + 2, bx - d * (W - 0.4), y0 + H + 0.3 + (W / 2 - 5.75) * 0.07, zc, '#' + new THREE.Color(MAPS[currentMapIdx].barrierPrimary).getHexString()));
+        for (let k = 0; k <= bays; k++) st.push(boxPart(0.3, H, 0.3, bx - d * 0.4, y0 + H / 2, z0 + k * L / bays, '#2c3138'), boxPart(W - 0.9, 0.2, 0.2, bx - d * (W / 2 - 0.4), y0 + H - 0.3, z0 + k * L / bays, '#2c3138', 0, 0, -d * 0.07));
+        const sm = new THREE.Mesh(mergeGeos(st), new THREE.MeshLambertMaterial({ vertexColors: true })); sm.castShadow = GFX.shadow > 0; sm.receiveShadow = true; worldGroup.add(sm);
+      };
+      if (onStraight()) { stand(-19.5, 756, 836, -1, 7, 1); stand(-19.5, -890, -790, -1, 7, 1); stand(19.5, -890, -790, 1, 7, 1); }
+      else if (onOval()) { stand(24, -190, 60, 1, 10, 2); stand(24, 80, 190, 1, 10, 2); stand(-364, -150, 150, -1, 9, 2.4); }
+      else stand(-19.5, -78, -24, -1, 7, 0.86);
       addChunked(personGeo(), mat, it, { cell: 60, dist: GFX.name === 'low' ? 150 : 240 });
     }
 
@@ -2720,10 +2782,10 @@
       const mm = groundMaterial.clone(); mm.side = THREE.DoubleSide; mm.onBeforeCompile = groundMaterial.onBeforeCompile; mm.customProgramCacheKey = () => 'mtn'; return new THREE.Mesh(g, mm);
     }
     function buildMountains(id) {
-      const seg = GFX.name === 'low' ? 170 : 300, rows = 13, P = [], hm = { mexico: 105, alpine: 250, emerald: 120, tokyo: 62, straight: 90 }[id], sd = currentMapIdx * 31 + 11;
+      const seg = (GFX.name === 'low' ? 170 : 300) * (id === 'straight' ? 2 : 1), rows = 13, P = [], hm = { mexico: 105, alpine: 250, emerald: 120, tokyo: 62, straight: 90 }[id], sd = currentMapIdx * 31 + 11;
       for (let j = 0; j < rows; j++) for (let i = 0; i <= seg; i++) {
-        const a = (i / seg) * 6.28318, f = j / (rows - 1), rad = mix(id === 'straight' ? 1050 : 470, id === 'straight' ? 1320 : 800, f), x = Math.cos(a) * rad, z = Math.sin(a) * rad, env = Math.sin(Math.PI * Math.min(1, f * 1.15 + 0.02));
-        const sea = sstep(300, 430, x), s = id === 'mexico' ? 0.0065 : 0.0085; let h = ridged(x * s + sd, z * s + sd, 5) * env;
+        const a = (i / seg) * 6.28318, f = j / (rows - 1), rad = mix(470, 800, f), x = Math.cos(a) * rad, z = id === 'straight' ? -500 + Math.sin(a) * (rad + 1530) : Math.sin(a) * rad, env = Math.sin(Math.PI * Math.min(1, f * 1.15 + 0.02));
+        const sea = onStraight() || onOval() ? 0 : sstep(300, 430, x), s = id === 'mexico' ? 0.0065 : 0.0085; let h = ridged(x * s + sd, z * s + sd, 5) * env;
         if (id === 'mexico' || id === 'straight') { h = Math.max(0, h - 0.2) * 1.3; const q = 0.3; h = mix(h, (Math.floor(h / q) + sstep(0.55, 0.85, (h / q) % 1)) * q, 0.75); }
         if (id === 'emerald' || id === 'tokyo') h = fbm(x * 0.008 + sd, z * 0.008 + sd, 4) * env * 0.95;
         P.push(x, h * hm * (1 - sea * 0.85) - 5 - sea * 6 * (1 - f), z);
@@ -2742,11 +2804,44 @@
       const m = meshFromGrid(P, seg, rows, true, id); m.castShadow = false; worldGroup.add(m);
     }
     function buildScenery(mapDef) {
-      const id = mapDef.id; buildMountains(id);
+      const id = mapDef.id; buildMountains(look(id));
+      if (id === 'straight') { buildTunnel(1400, 1); buildTunnel(-2400, -1); }
+      if (id === 'speedway') buildSpeedway();
       if (id === 'mexico') [[-280, -280, 62, 44], [-410, -40, 66, 52], [-400, 250, 60, 40], [-120, -400, 72, 48], [110, -450, 64, 42], [-450, -220, 80, 60], [170, -60, 42, 26], [-150, 130, 46, 30], [120, 400, 60, 36]].forEach((q, i) => massif(...q, id, i * 7 + 3));
       if (id === 'alpine') [[-320, -330, 100, 105], [-440, 40, 100, 120], [-380, 330, 95, 95], [80, -480, 105, 110], [360, -430, 92, 90], [-200, -430, 100, 105], [160, -170, 62, 46], [-60, 120, 70, 52]].forEach((q, i) => massif(...q, id, i * 7 + 3));
       if (id === 'emerald') [[-340, -320, 95, 56], [-440, 40, 100, 62], [150, -90, 62, 24], [-130, 90, 70, 27], [110, -440, 100, 58]].forEach((q, i) => massif(...q, id, i * 7 + 3));
       if (id === 'tokyo') buildCity();
+    }
+    // Cliff with a road tunnel. The road never just stops: it disappears into the rock.
+    function buildTunnel(zf, d) {
+      const xs = [], P = [], rows = 11, HW = 17.5, TOP = 11;
+      for (let x = -560; x < -40; x += 20) xs.push(x); for (let x = -40; x < -HW; x += 5.625) xs.push(x); for (let i = 0; i <= 8; i++) xs.push(-HW + i * HW / 4); for (let x = HW + 5.625; x <= 40; x += 5.625) xs.push(x); for (let x = 60; x <= 560; x += 20) xs.push(x);
+      for (let j = 0; j < rows; j++) xs.forEach((x) => {
+        const hole = Math.abs(x) <= HW + 0.01, H = 62 + fbm(x * 0.012 + 7, d + 3, 4) * 70, f = Math.min(1, j / 7), y0 = hole ? TOP : -3, near = sstep(20, 90, Math.abs(x)), ledge = Math.floor(f * 5) / 5;
+        const y = j < 8 ? mix(y0, H, f) : H * (j === 8 ? 1.02 : j === 9 ? 0.9 : 0.4), back = j < 8 ? (ledge * 26 + (fbm(x * 0.03, y * 0.05 + d, 3) - 0.4) * 34 * f) * mix(0.35, 1, near) : [70, 150, 240][j - 8];
+        P.push(x, y, zf + d * (back + 0.5));
+      });
+      worldGroup.add(meshFromGrid(P, xs.length - 1, rows, false, 'straight'));
+      const c = [], z = (a) => zf + d * a, L = 100, dark = '#17181b';
+      c.push(boxPart(1.4, TOP + 2.4, 5, -HW - 0.6, TOP / 2 + 0.6, z(0), '#a7a49c'), boxPart(1.4, TOP + 2.4, 5, HW + 0.6, TOP / 2 + 0.6, z(0), '#a7a49c'), boxPart(HW * 2 + 5, 2.6, 5.4, 0, TOP + 1.2, z(0), '#b9b6ad'));
+      worldGroup.add(new THREE.Mesh(mergeGeos(c), new THREE.MeshLambertMaterial({ vertexColors: true })));
+      const k = [boxPart(0.6, TOP + 1, L, -HW - 0.3, TOP / 2, z(L / 2 + 2), '#2c2e33'), boxPart(0.6, TOP + 1, L, HW + 0.3, TOP / 2, z(L / 2 + 2), '#2c2e33'), boxPart(HW * 2 + 1, 0.6, L, 0, TOP + 0.2, z(L / 2 + 2), dark), boxPart(HW * 2, TOP, 0.4, 0, TOP / 2, z(L - 1), '#050506')];
+      for (let i = 0; i < 9; i++) [-1, 1].forEach((q) => k.push(boxPart(0.25, 0.3, 5, q * (HW - 0.3), TOP - 2.2, z(8 + i * 10.5), '#ffd9a0')));
+      worldGroup.add(new THREE.Mesh(mergeGeos(k), new THREE.MeshBasicMaterial({ vertexColors: true })));
+    }
+    // Oval extras: pit lane, garages, score tower and a catch fence on the outside wall
+    function buildSpeedway() {
+      const P = [boxPart(11, 0.08, 420, -34, 0.05, 0, '#3b3d41'), boxPart(0.3, 0.1, 420, -28.4, 0.06, 0, '#e8e6df'), boxPart(0.9, 1.0, 300, -26.6, 0.5, 0, '#e3e1da'), boxPart(12, 6.4, 170, -50, 3.2, -10, '#c9ccd0'), boxPart(15, 0.5, 174, -49, 6.6, -10, '#b3121f'), boxPart(9, 3.4, 60, -50, 8.5, -10, '#2b3a52'), boxPart(11, 0.4, 64, -50, 10.4, -10, '#e4e6e8')];
+      for (let i = 0; i < 17; i++) P.push(boxPart(0.3, 4.2, 7.4, -43.9, 2.2, -90 + i * 10, i % 2 ? '#1d2026' : '#262b36'));
+      [[-120, -210], [-120, 210], [-220, -210], [-220, 210]].forEach(([x, z]) => P.push(cylPart(0.4, 0.7, 34, 8, x, 17, z, '#7d8288'), boxPart(9, 5, 0.8, x, 35, z, '#e9ecef', 0, x > -170 ? 1.57 : 1.57)));
+      const m = new THREE.Mesh(mergeGeos(P), new THREE.MeshLambertMaterial({ vertexColors: true })); m.castShadow = GFX.shadow > 0; m.receiveShadow = true; worldGroup.add(m);
+      const c = newCanvas(128, 512), x = c.getContext('2d'); x.fillStyle = '#0a0c12'; x.fillRect(0, 0, 128, 512); x.fillStyle = '#b3121f'; x.fillRect(0, 0, 128, 56); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '900 30px Inter, Arial, sans-serif'; x.fillText('LAP', 64, 40);
+      [7, 24, 3, 48, 11, 88, 5, 19, 42].forEach((n, i) => { x.fillStyle = '#ffb02e'; x.font = '900 40px Inter, Arial, sans-serif'; x.fillText(n, 78, 98 + i * 48); x.fillStyle = '#8fa0b8'; x.font = '700 24px Inter, Arial, sans-serif'; x.fillText(i + 1, 26, 94 + i * 48); });
+      const t = finishTex(new THREE.CanvasTexture(c), false), sm = new THREE.MeshBasicMaterial({ map: t }), tw = new THREE.Mesh(new THREE.BoxGeometry(7, 30, 7), sm); tw.position.set(-78, 17, -120); worldGroup.add(tw);
+      const f = newCanvas(64), q = f.getContext('2d'); q.strokeStyle = 'rgba(214,220,226,0.8)'; q.lineWidth = 2; for (let i = 0; i <= 64; i += 16) { q.beginPath(); q.moveTo(i, 0); q.lineTo(i, 64); q.moveTo(0, i); q.lineTo(64, i); q.stroke(); }
+      const p = [], u = [], id = [], st = 4, o = 16.6; for (let i = 0; i <= FINE; i += st) { const s = roadFine[i % FINE], px = s.x - s.tz * o, pz = s.z + s.tx * o, y = getTerrainHeight(px, pz); p.push(px, y + 1, pz, px + s.tz * 0.9, y + 5.4, pz - s.tx * 0.9); u.push(i * 0.9, 0, i * 0.9, 2.2); if (i < FINE) { const k = i / st * 2; id.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(id);
+      worldGroup.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: finishTex(new THREE.CanvasTexture(f), true), transparent: true, side: THREE.DoubleSide, depthWrite: false, opacity: 0.75 })));
     }
     function buildCity() {
       // Facade textures: 16 x 16 windows; lights are a second map used at night
@@ -2783,7 +2878,7 @@
       const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sP, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(sU, 2)); sg.setAttribute('color', new THREE.Float32BufferAttribute(sC, 3)); sg.setIndex(sI);
       const nm = new THREE.MeshBasicMaterial({ map: finishTex(new THREE.CanvasTexture(sc), false), vertexColors: true, side: THREE.DoubleSide }); nightMats.push({ m: nm, day: new THREE.Color(0.7, 0.7, 0.7), night: new THREE.Color(1, 1, 1).multiplyScalar(GFX.post ? 3.2 : 1.5) }); worldGroup.add(new THREE.Mesh(sg, nm));
       // Lattice landmark tower
-      const T = [], tx = -95, tz = 60, ty = getTerrainHeight(tx, tz), H = 118, wAt = (f) => 13 * Math.pow(1 - f, 1.9) + 0.9;
+      const T = [], tx = 100, tz = 75, ty = getTerrainHeight(tx, tz), H = 118, wAt = (f) => 13 * Math.pow(1 - f, 1.9) + 0.9;
       for (let k = 0; k < 14; k++) { const f0 = k / 14, f1 = (k + 1) / 14, w0 = wAt(f0), w1 = wAt(f1), col = Math.floor(k / 2) % 2 ? '#e8e4dc' : '#c8452a';
         const bar = (p, q, t) => { const A = new THREE.Vector3(...p), D = new THREE.Vector3(...q).sub(A), L = D.length(); T.push({ g: new THREE.BoxGeometry(t, L, t), m: new THREE.Matrix4().compose(A.addScaledVector(D, 0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), D.clone().normalize()), new THREE.Vector3(1, 1, 1)), c: col }); };
         const Q = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; Q.forEach(([p, q], i) => { const [p2, q2] = Q[(i + 1) % 4]; bar([tx + p * w0, ty + f0 * H, tz + q * w0], [tx + p * w1, ty + f1 * H, tz + q * w1], 0.7); bar([tx + p * w0, ty + f0 * H, tz + q * w0], [tx + p2 * w1, ty + f1 * H, tz + q2 * w1], 0.3); bar([tx + p * w1, ty + f1 * H, tz + q * w1], [tx + p2 * w1, ty + f1 * H, tz + q2 * w1], 0.35); }); }
@@ -2792,24 +2887,33 @@
     }
 
     // ---- Start line, coins, traps, boards, checkpoints ----
+    // Speed traps stand in the middle of the three longest straights
+    function trapSpots() {
+      if (onStraight()) return [70, 100, 132];
+      if (onOval()) return [250, 130];
+      const best = []; let run = 0;
+      for (let i = 14; i < 254; i++) { const bend = Math.abs(roadSamples[i].k) > 0.003; if (!bend) run++; if (bend || i === 253) { if (run) best.push({ n: run, i: Math.round(i - run / 2) }); run = 0; } }
+      return best.sort((a, b) => b.n - a.n).slice(0, 3).map((b) => b.i).sort((a, b) => a - b);
+    }
     function buildInteractiveWorld() {
       ramps = [];
       const ck = newCanvas(256, 64), cx = ck.getContext('2d'); for (let y = 0; y < 4; y++) for (let x = 0; x < 16; x++) { const v = (x + y) % 2 ? 26 : 214; cx.fillStyle = `rgb(${v},${v},${v})`; cx.fillRect(x * 16, y * 16, 16, 16); }
       const s0 = roadSamples[0], pg = new THREE.PlaneGeometry(16.4, 3.4); pg.rotateX(-Math.PI / 2);
       const strip = new THREE.Mesh(pg, new THREE.MeshLambertMaterial({ map: finishTex(new THREE.CanvasTexture(ck), false), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
-      strip.position.set(s0.x, s0.y + 0.06, s0.z); strip.rotation.y = Math.atan2(s0.tx, s0.tz); strip.receiveShadow = true; worldGroup.add(strip);
+      if (onStraight()) { [838, S_FIN].forEach((z) => { const q = strip.clone(); q.position.set(0, 0.06, z); q.receiveShadow = true; worldGroup.add(q); }); }
+      else { strip.position.set(s0.x, s0.y + 0.06, s0.z); strip.rotation.y = Math.atan2(s0.tx, s0.tz); strip.receiveShadow = true; worldGroup.add(strip); }
 
       const coinGeo = mergeGeos([cylPart(0.85, 0.85, 0.14, 26, 0, 0, 0, '#e0a62e', Math.PI / 2), { g: new THREE.TorusGeometry(0.82, 0.1, 8, 26), c: '#f0be48' }, boxPart(0.16, 0.8, 0.2, 0, 0, 0, '#fbe08a')]);
       const coinMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.75, roughness: 0.28, emissive: 0x4a2c00, emissiveIntensity: 0.7 });
       const addCoin = (x, y, z, value) => { const m = new THREE.Mesh(coinGeo, coinMat); m.position.set(x, y, z); worldGroup.add(m); roadCoins.push({ mesh: m, x, y, z, value, cooldown: 0 }); };
-      for (let i = 0; i < 10; i++) { const rs = roadSamples[(i * 26 + 18) % 260], lane = ((i % 3) - 1) * 3.4; addCoin(rs.x - rs.tz * lane, rs.y + 1.15, rs.z + rs.tx * lane, 2); }
+      for (let i = 0; i < 10; i++) { const rs = roadSamples[raceIdx(i * 26 + 18)], lane = ((i % 3) - 1) * 3.4; addCoin(rs.x - rs.tz * lane, roadY(rs, lane) + 1.15, rs.z + rs.tx * lane, 2); }
 
 
-      [55, 145, 225].forEach((idx, i) => { const s = roadSamples[idx]; buildGantry(s.x, s.z, Math.atan2(s.tx, s.tz), 'SPEED TRAP', '#c98a12'); speedTraps.push({ id: i, x: s.x, z: s.z, best: 0, cooldown: 0 }); });
+      trapSpots().forEach((idx, i) => { const s = roadSamples[idx]; buildGantry(s.x, s.z, Math.atan2(s.tx, s.tz), 'SPEED TRAP', '#c98a12'); speedTraps.push({ id: i, x: s.x, z: s.z, best: 0, cooldown: 0 }); });
 
       const bc = newCanvas(256, 148), bq = bc.getContext('2d'); bq.fillStyle = '#b3124f'; bq.fillRect(0, 0, 256, 148); bq.strokeStyle = '#fff'; bq.lineWidth = 7; bq.strokeRect(9, 9, 238, 130); bq.fillStyle = '#fff'; bq.font = 'italic 900 92px Inter, Arial, sans-serif'; bq.textAlign = 'center'; bq.textBaseline = 'middle'; bq.fillText('+10', 122, 80);
       const bt = finishTex(new THREE.CanvasTexture(bc), false), boardGeo = new THREE.BoxGeometry(2.6, 1.5, 0.12), boardMat = new THREE.MeshLambertMaterial({ map: bt, emissiveMap: bt, emissive: 0x666666 });
-      for (let i = 0; i < 10; i++) { const s = roadSamples[(i * 25 + 12) % 260], side = i % 2 ? -1 : 1, bx = s.x - s.tz * side * 11.5, bz = s.z + s.tx * side * 11.5, by = getTerrainHeight(bx, bz) + 1.1, m = new THREE.Mesh(boardGeo, boardMat); m.position.set(bx, by, bz); m.rotation.y = Math.atan2(s.tx, s.tz); m.castShadow = GFX.shadow > 0; worldGroup.add(m); bonusBoards.push({ mesh: m, x: bx, y: by, z: bz, smashed: false }); }
+      for (let i = 0; i < 10; i++) { const s = roadSamples[raceIdx(i * 25 + 12)], side = i % 2 ? -1 : 1, bx = s.x - s.tz * side * 11.5, bz = s.z + s.tx * side * 11.5, by = getTerrainHeight(bx, bz) + 1.1, m = new THREE.Mesh(boardGeo, boardMat); m.position.set(bx, by, bz); m.rotation.y = Math.atan2(s.tx, s.tz); m.castShadow = GFX.shadow > 0; worldGroup.add(m); bonusBoards.push({ mesh: m, x: bx, y: by, z: bz, smashed: false }); }
 
       for (let i = 0; i < 12; i++) { const s = roadSamples[Math.floor((i / 12) * 260)]; checkpoints.push({ x: s.x, y: s.y, z: s.z, rot: Math.atan2(s.tx, s.tz) }); }
       const gc = newCanvas(8, 128), gx = gc.getContext('2d'), gg = gx.createLinearGradient(0, 0, 0, 128); gg.addColorStop(0, 'rgba(255,255,255,0)'); gg.addColorStop(1, 'rgba(255,255,255,1)'); gx.fillStyle = gg; gx.fillRect(0, 0, 8, 128);
@@ -3057,10 +3161,10 @@
       for (let i = 0; i < names.length; i++) {
         const hex = hexPal[i % hexPal.length], mesh = createCarMesh(parseInt(hex.slice(1), 16), 0xf2f2f0, false, AI_STYLES[i % AI_STYLES.length]);
         const tag = createNameTag(names[i], hex); mesh.add(tag); mesh.rotation.order = 'YXZ'; worldGroup.add(mesh);
-        const slotIndex = i < 2 ? i : i + 1, row = Math.floor(slotIndex / 2), laneOff = (slotIndex % 2 === 0 ? -1 : 1) * 3.2, u = Math.max(0.012, 0.056 - row * 0.0042), p = roadAt(u);
+        const slotIndex = i < 2 ? i : i + 1, row = Math.floor(slotIndex / 2), laneOff = gridLane(slotIndex), u = gridU(row), p = roadAt(u);
         const ax = p.x - p.tz * laneOff, az = p.z + p.tx * laneOff;
         mesh.position.set(ax, getTerrainHeight(ax, az) + 0.045, az); mesh.rotation.y = Math.atan2(p.tx, p.tz);
-        aiCars.push({ mesh, tag, name: names[i], u, laps: 0, distTraveled: 0, finishTimeSec: null, speed: 0, targetSpeed: 0.0175 + Math.random() * 0.0032, laneOffset: laneOff, baseLaneOffset: laneOff, homeLane: laneOff, knockbackLane: 0, spinAngle: 0, hp: 100, wrecked: false, respawnTimer: 0, hitCooldown: 0, nearMissCooldown: 0, tilt: { p: 0, r: 0 } });
+        aiCars.push({ mesh, tag, name: names[i], u, laps: 0, distTraveled: 0, finishTimeSec: null, speed: 0, targetSpeed: CARS[currentCarIdx].maxSpeed * (0.72 + Math.random() * 0.14) / roadLen, pull: CARS[currentCarIdx].accel * ACC * 1.05, laneOffset: laneOff, baseLaneOffset: laneOff, homeLane: laneOff, knockbackLane: 0, spinAngle: 0, hp: 100, wrecked: false, respawnTimer: 0, hitCooldown: 0, nearMissCooldown: 0, tilt: { p: 0, r: 0 } });
       }
     }
 
@@ -3358,10 +3462,10 @@
 
     // ==================== PHYSICS & RACE BOUNDARY ENFORCEMENT ====================
     function resetCarPosition() {
-      const p1Pt = roadAt(0.0518), rx = -p1Pt.tz, rz = p1Pt.tx;
-      p1TrackU = 0.0518; p1PrevU = 0.0518; p1MaxSector = 0; wrongWayTimer = 0;
+      const p1Pt = roadAt(gridU(1)), rx = -p1Pt.tz, rz = p1Pt.tx;
+      p1TrackU = p1PrevU = gridU(1); p1MaxSector = 0; wrongWayTimer = 0;
       const ww0 = $('wrong-way-banner'); if (ww0) ww0.classList.remove('show');
-      phys.x = p1Pt.x + rx * (-3.2); phys.z = p1Pt.z + rz * (-3.2);
+      phys.x = p1Pt.x + rx * gridLane(2); phys.z = p1Pt.z + rz * gridLane(2);
       phys.y = getTerrainHeight(phys.x, phys.z);
       phys.vx = 0; phys.vy = 0; phys.vz = 0;
       phys.speed = 0;
@@ -3369,13 +3473,13 @@
       phys.grounded = true; phys.nitro = 100; phys.pitch = 0; phys.roll = 0;
 
       // Player 2 grid spot right beside Player 1
-      phys2.x = p1Pt.x + rx * 3.2; phys2.z = p1Pt.z + rz * 3.2;
+      phys2.x = p1Pt.x + rx * gridLane(3); phys2.z = p1Pt.z + rz * gridLane(3);
       phys2.y = getTerrainHeight(phys2.x, phys2.z);
       phys2.vx = 0; phys2.vy = 0; phys2.vz = 0;
       phys2.speed = 0;
       phys2.heading = phys.heading;
       phys2.grounded = true; phys2.nitro = 100; phys2.pitch = 0; phys2.roll = 0;
-      phys2.cpIdx = 1; phys2.laps = 0; phys2.sector = 0; phys2.prevU = 0.0518;
+      phys2.cpIdx = 1; phys2.laps = 0; phys2.sector = 0; phys2.prevU = gridU(1);
       camHeading2 = phys2.heading;
       phys.hp = phys.maxHp;
       phys.wrecked = false;
@@ -3405,6 +3509,31 @@
 
     const tiltP1 = { p: 0, r: 0 }, slopeP1 = { p: 0, r: 0 }, TAIL_C = lin('#ff1a14');
     const ACC = 0.28; // same pull on a 30 FPS phone and a 120 FPS phone
+    // Free roam on the straight: into one tunnel, out of the other, at full speed. In a race the back tunnel is closed.
+    function tunnelLoop(p) {
+      if (p.z < -2470 && !raceActive) p.z += S_WRAP;
+      else if (p.z > 1470) { if (raceActive) { p.z = 1470; if (p.vz > 0) p.vz = 0; } else p.z -= S_WRAP; }
+    }
+    const GEARS = [0, 45, 90, 140, 195, 255, 320, 440];
+    function gearAt(kmh) { let g = 1; for (let i = 1; i < GEARS.length; i++) if (kmh >= GEARS[i - 1]) g = i; g = Math.min(7, g); return { gear: g, rpm: 1100 + clamp((kmh - GEARS[g - 1]) / (GEARS[g] - GEARS[g - 1]), 0, 1) * 7100 }; }
+    // After the finish line the car rolls out along the shoulder instead of stopping dead
+    function coastCar(p, dt, mesh, wheels) {
+      if (!mesh || !(p.speed > 0.05)) { p.speed = p.vx = p.vz = 0; return; }
+      const r = nearestRoad(p.x, p.z, {}), lane = (p.x - r.x) * -r.tz + (p.z - r.z) * r.tx, side = lane >= 0 ? 1 : -1;
+      p.speed = Math.max(0, p.speed - 17 * dt); const go = p.speed * dt, l2 = lane + clamp(side * 11.6 - lane, -1, 1) * Math.min(4, p.speed * 0.2) * dt, u = r.u + go / roadLen;
+      if (onStraight()) { p.x = -r.tz * l2; p.z = r.z - go; } else { const q = roadAt(u); p.x = q.x - q.tz * l2; p.z = q.z + q.tx * l2; r.tx = q.tx; r.tz = q.tz; }
+      let dh = Math.atan2(r.tx, r.tz) - p.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); p.heading += dh * (1 - Math.exp(-dt * 5));
+      p.vx = r.tx * p.speed; p.vz = r.tz * p.speed; p.y = getTerrainHeight(p.x, p.z); p.steerAngle = 0;
+      const t = groundTilt(p.x, p.z, p.heading, tiltP1); mesh.position.set(p.x, p.y + 0.045, p.z); mesh.rotation.set(t.p, p.heading, t.r);
+      wheels.forEach((w) => { if (w.isFront) w.pivot.rotation.y = 0; w.spinGrp.rotation.x += go / 0.355; });
+    }
+    // Tyres pull the car's movement towards where the nose points. Written with exp(), so 30, 60 and 120 FPS corner the same.
+    function holdLine(p, grip, dt) {
+      const fx = Math.sin(p.heading), fz = Math.cos(p.heading), f = p.vx * fx + p.vz * fz, l = p.vx * fz - p.vz * fx, l2 = l * Math.exp(-grip * dt); let f2 = f;
+      if (Math.abs(f) > 3 && Math.abs(l) < Math.abs(f) * 1.3) { const a = Math.hypot(f, l), m = a - 0.35 * (a - Math.hypot(f, l2)); f2 = Math.sign(f) * Math.sqrt(Math.max(0, m * m - l2 * l2)); } // a slide costs some speed, not all of it
+      p.vx = fx * f2 + fz * l2; p.vz = fz * f2 - fx * l2;
+    }
+    const highSpeedSteer = (v) => 1 / (1 + v * v / 6000); // calmer steering at 300 km/h
     function updatePhysics(dt) {
       const carSpec = CARS[currentCarIdx];
       const roadInfo = getNearestRoadInfo(phys.x, phys.z);
@@ -3459,22 +3588,13 @@
         const speedFactor = Math.min(1, Math.abs(fwdSpeed) / 14);
         const dirSign = fwdSpeed >= -0.5 ? 1 : -1;
         const turnMult = keys.drift ? 1.42 : 1.0;
-        phys.heading += steerInput * carSpec.turnRate * turnMult * speedFactor * dirSign * dt;
+        phys.heading += steerInput * carSpec.turnRate * turnMult * speedFactor * highSpeedSteer(fwdSpeed) * dirSign * dt;
 
-        const latDamp = keys.drift ? Math.pow(0.28, dt) : Math.pow(0.015, dt);
-        latSpeed *= latDamp;
-
-        const nFx = Math.sin(phys.heading), nFz = Math.cos(phys.heading);
         const nRx = Math.cos(phys.heading), nRz = -Math.sin(phys.heading);
-
-        const targetVx = nFx * fwdSpeed + nRx * latSpeed;
-        const targetVz = nFz * fwdSpeed + nRz * latSpeed;
-        const slideBlend = 1 - Math.exp(-dt * (keys.drift ? 3.6 : 10.4 * rainGrip));
-        phys.vx += (targetVx - phys.vx) * slideBlend;
-        phys.vz += (targetVz - phys.vz) * slideBlend;
+        holdLine(phys, keys.drift ? 1.7 : 8 * rainGrip, dt);
 
         const slip = Math.abs(phys.vx * nRx + phys.vz * nRz);
-        phys.drifting = slip > 5.5 && Math.abs(fwdSpeed) > 14;
+        phys.drifting = slip > 7 && Math.abs(fwdSpeed) > 14;
         phys.driftIntensity = phys.drifting ? Math.min(1, slip / 22) : 0;
 
         const targetRoll = -steerInput * Math.min(0.09, Math.abs(fwdSpeed) * 0.0014) * (keys.drift ? 1.4 : 1);
@@ -3544,9 +3664,9 @@
         if (wwBanner) wwBanner.classList.remove('show');
       }
       // Hyper Straightway finish line check (z <= -840)
-      if (MAPS[currentMapIdx].id === 'straight' && phys.z <= -840) {
-        if (raceActive) { finishRace(); return; }
-        resetCarPosition(); camHeading = phys.heading; showToast('END OF THE ROAD', 'BACK TO THE START');
+      if (onStraight()) {
+        if (raceActive && p1FinishTimeSec == null && phys.z <= S_FIN) { finishRace(); return; }
+        tunnelLoop(phys);
       }
       // Unified continuous spline-based lap counter (no mid-track checkpoints — pure Start/Finish line crossing!)
       if (MAPS[currentMapIdx].id !== 'straight') {
@@ -3567,7 +3687,7 @@
             }
             if (splitScreen && getP2Prog() > p1ProgNow) finishRank++;
             const rankReward = finishRank === 1 ? 45 : finishRank === 2 ? 25 : finishRank === 3 ? 12 : 5;
-            const timeBonus = finishRank === 1 ? (lapSec < 38 ? 15 : lapSec < 48 ? 8 : 0) : 0;
+            const timeBonus = finishRank === 1 ? (lapSec < roadLen / 62 ? 15 : lapSec < roadLen / 49 ? 8 : 0) : 0;
             const totalLapCoins = rankReward + timeBonus;
             if (bestLapMs === null || lapMs < bestLapMs) bestLapMs = lapMs;
             addCoins(totalLapCoins);
@@ -3712,7 +3832,8 @@
     }
 
     function updatePlayer2Physics(dt) {
-      if (!splitScreen || !player2Car || (raceActive && phys2.fin != null)) return;
+      if (!splitScreen || !player2Car) return;
+      if (raceActive && phys2.fin != null) { coastCar(phys2, dt, player2Car, player2Wheels); return; }
       const carSpec = CARS[Math.min(CARS.length - 1, currentCarIdx)];
       const fx = Math.sin(phys2.heading), fz = Math.cos(phys2.heading);
       const rx = Math.cos(phys2.heading), rz = -Math.sin(phys2.heading);
@@ -3743,15 +3864,11 @@
         phys2.steerAngle += (steerIn * 0.48 - phys2.steerAngle) * Math.min(1, dt * 11);
         const sf = Math.min(1, Math.abs(fwd) / 14);
         const ds = fwd >= -0.5 ? 1 : -1;
-        phys2.heading += steerIn * carSpec.turnRate * (keys2.drift ? 1.42 : 1.0) * sf * ds * dt;
+        phys2.heading += steerIn * carSpec.turnRate * (keys2.drift ? 1.42 : 1.0) * sf * highSpeedSteer(fwd) * ds * dt;
 
-        lat *= keys2.drift ? Math.pow(0.28, dt) : Math.pow(0.015, dt);
-        const nFx = Math.sin(phys2.heading), nFz = Math.cos(phys2.heading);
         const nRx = Math.cos(phys2.heading), nRz = -Math.sin(phys2.heading);
-        const sb = 1 - Math.exp(-dt * (keys2.drift ? 3.6 : 10.4));
-        phys2.vx += (nFx * fwd + nRx * lat - phys2.vx) * sb;
-        phys2.vz += (nFz * fwd + nRz * lat - phys2.vz) * sb;
-        phys2.drifting = Math.abs(phys2.vx * nRx + phys2.vz * nRz) > 5.5 && Math.abs(fwd) > 14;
+        holdLine(phys2, keys2.drift ? 1.7 : 8 * (WEATHER_MODES[currentWeatherIdx].rain ? 0.88 : 1), dt);
+        phys2.drifting = Math.abs(phys2.vx * nRx + phys2.vz * nRz) > 7 && Math.abs(fwd) > 14;
       } else {
         phys2.vy -= 26 * dt;
       }
@@ -3809,7 +3926,7 @@
       // P2 laps use the same start/finish line rule as P1
       if (raceActive && phys2.fin == null) {
         const sec = () => (performance.now() - raceTotalStartTime) / 1000, u2 = pr.sample.u;
-        if (MAPS[currentMapIdx].id === 'straight') { if (phys2.z <= -840) finishP2(sec()); }
+        if (MAPS[currentMapIdx].id === 'straight') { if (phys2.z <= S_FIN) finishP2(sec()); }
         else {
           if (u2 >= 0.20 && u2 < 0.52) phys2.sector = Math.max(phys2.sector, 1);
           if (u2 >= 0.46 && u2 < 0.78 && phys2.sector >= 1) phys2.sector = Math.max(phys2.sector, 2);
@@ -3821,6 +3938,7 @@
           phys2.prevU = u2;
         }
       }
+      if (onStraight()) tunnelLoop(phys2);
 
       player2Car.position.set(phys2.x, phys2.y + 0.045, phys2.z);
       const t2 = groundTilt(phys2.x, phys2.z, phys2.heading, tiltP1); player2Car.rotation.set(t2.p, phys2.heading, t2.r, 'YXZ');
@@ -3834,11 +3952,11 @@
     }
 
     function getP2Prog() {
-      if (MAPS[currentMapIdx].id === 'straight') return clamp((850 - phys2.z) / 1690, 0, 1.05);
+      if (MAPS[currentMapIdx].id === 'straight') return strProg(phys2.z);
       const u = nearestRoad(phys2.x, phys2.z).u; return phys2.laps + (phys2.sector === 0 && u > 0.78 ? 0 : u);
     }
     function finishP2(sec) {
-      phys2.fin = sec; phys2.vx = phys2.vz = phys2.speed = 0; phys2.nitroActive = false;
+      phys2.fin = sec; phys2.nitroActive = false;
       if (p1FinishTimeSec != null) finishRace(); else showToast('PLAYER 2 FINISHED!', `TIME ${sec.toFixed(1)}s • PLAYER 1 STILL RACING`);
     }
 
@@ -3892,35 +4010,36 @@
           let du = ai.netU + (ai.netSpd || 0) * Math.min(0.4, age + 0.05) - ai.u;
           if (!isStr) { if (du < -0.5) du += 1; if (du > 0.5) du -= 1; }
           const stepU = Math.abs(du) > 0.03 ? du : (ai.netSpd || 0) * dt + du * (1 - Math.exp(-dt * 6));
-          ai.u = isStr ? clamp(ai.u + stepU, 0, 0.99) : ((ai.u + stepU) % 1 + 1) % 1;
+          ai.u = isStr ? clamp(ai.u + stepU, 0, 1) : ((ai.u + stepU) % 1 + 1) % 1;
           ai.laps = ai.netLaps != null ? ai.netLaps : ai.laps;
           ai.speed = ai.netSpd || 0;
           ai.baseLaneOffset += ((ai.netLane != null ? ai.netLane : ai.baseLaneOffset) - ai.baseLaneOffset) * (1 - Math.exp(-dt * 8));
         } else {
           if (shouldStop) {
-            ai.speed = Math.max(0, ai.speed - dt * 0.012);
-            if (ai.finishTimeSec != null && ai.speed < 0.002) ai.mesh.visible = false;
+            ai.speed = Math.max(0, ai.speed - dt * 22 / roadLen);
+            if (ai.finishTimeSec != null && ai.speed * roadLen < 3) ai.mesh.visible = false;
           } else {
-            const tgt = ai.targetSpeed || 45 / roadLen;
-            ai.speed += Math.min((tgt - ai.speed) * Math.min(1, dt * 0.75), (ai.pull || 6) / roadLen * dt); // no rocket starts
+            // Look half a second ahead and brake for tight bends, like a real driver
+            const kAt = (m) => isStr ? 0 : Math.abs(roadFine[Math.floor(((ai.u + m / roadLen) % 1) * FINE) % FINE].k), bend = Math.max(kAt(0), kAt(ai.speed * roadLen * 0.6)), free = ai.targetSpeed || 45 / roadLen, tgt = Math.min(free, bend > 0.004 ? 1.28 / bend / roadLen : 9);
+            ai.speed += Math.max(-26 / roadLen * dt, Math.min((tgt - ai.speed) * Math.min(1, dt * (tgt < ai.speed ? 3 : 0.75)), (ai.pull || 6) / roadLen * dt)); // no rocket starts
           }
           // Overtake: look ahead, pick the free side, brake only when boxed in
-          const home = ai.homeLane != null ? ai.homeLane : 3.2; let want = home, near = 26, block = null;
+          const home = ai.homeLane != null ? ai.homeLane : 3.2; let want = home, near = 30, block = null, inWay = false;
           const gap = (o) => { let d = o.u - ai.u; if (!isStr) d = ((d + 1.5) % 1) - 0.5; return d * roadLen; };
           const freeAt = (l) => !traffic.some((o) => o.a !== ai && Math.abs(gap(o)) < 8 && Math.abs(o.lane - l) < 2.3);
           for (const o of traffic) {
             if (o.a === ai) continue; const d = gap(o), dl = Math.abs(o.lane - ai.baseLaneOffset);
-            if (d > 0 && d < near && dl < 2.5 && o.spd < ai.speed + 0.0015) { near = d; block = o; }
-            if (Math.abs(d) < 5 && dl < 2.2) { ai.baseLaneOffset += (ai.baseLaneOffset >= o.lane ? 1 : -1) * 3.2 * dt; if (d > 0) ai.speed = Math.min(ai.speed, Math.max(0, o.spd * 0.94)); }
+            if (d > -4 && d < near && (dl < 2.5 || Math.abs(o.lane - home) < 2.5) && o.spd < ai.speed + 3 / roadLen) { near = d; block = o; inWay = dl < 2.5 && d > 0; } // also when it only sits in my usual lane: do not turn back in too early
+            if (Math.abs(d) < 5 && dl < 2.2) { ai.baseLaneOffset += (ai.baseLaneOffset >= o.lane ? 1 : -1) * 3.2 * dt; if (d > 0) ai.speed = Math.min(ai.speed, Math.max(Math.abs(d) > 3.4 || dl > 1.2 ? 4 / roadLen : 0, o.spd * 0.94)); }
           }
           if (block) {
-            const a1 = clamp(block.lane + (block.lane > 0 ? -3.6 : 3.6), -6.4, 6.4), a2 = clamp(block.lane - (block.lane > 0 ? -3.6 : 3.6), -6.4, 6.4);
+            const a1 = clamp(block.lane + (block.lane > 0 ? -4 : 4), -7.3, 7.3), a2 = clamp(block.lane - (block.lane > 0 ? -4 : 4), -7.3, 7.3); // cars touch at 3.4 m, so pass at 4
             if (freeAt(a1)) want = a1; else if (Math.abs(a2 - block.lane) > 2.6 && freeAt(a2)) want = a2;
-            else { want = ai.baseLaneOffset; if (near < 10) ai.speed = Math.min(ai.speed, Math.max(0.002, block.spd * 0.97)); }
+            else { want = ai.baseLaneOffset; if (near < 10 && inWay) ai.speed = Math.min(ai.speed, Math.max(4 / roadLen, block.spd * 0.97)); }
           } else if (!freeAt(home)) want = ai.baseLaneOffset;
-          ai.baseLaneOffset = clamp(ai.baseLaneOffset + clamp(want - ai.baseLaneOffset, -4.5 * dt, 4.5 * dt), -7, 7);
+          ai.baseLaneOffset = clamp(ai.baseLaneOffset + clamp(want - ai.baseLaneOffset, -4.5 * dt, 4.5 * dt), -7.4, 7.4);
           const prevU = ai.u, stepU = ai.speed * dt;
-          if (isStr) ai.u = Math.min(0.97, ai.u + stepU);
+          if (isStr) { ai.u += stepU; if (ai.u * SLEN > SZ0 + 2470) ai.u = raceActive ? (SZ0 + 2470) / SLEN : ai.u - S_WRAP / SLEN; }
           else { ai.u = (ai.u + stepU) % 1; if (ai.u < prevU) ai.laps++; }
         }
         const p = roadAt(ai.u, ai.pt || (ai.pt = {})), rx = -p.tz, rz = p.tx;
@@ -3938,7 +4057,7 @@
         }
         // Record exact finish time in seconds if rival finishes first
         if (raceActive && !raceCountdownActive && !follow && ai.finishTimeSec == null) {
-          const aiWon = isStr ? (az <= -840) : (raceMode === 'laps' && ai.laps >= raceTargetLaps);
+          const aiWon = isStr ? (az <= S_FIN) : (raceMode === 'laps' && ai.laps >= raceTargetLaps);
           if (aiWon) {
             ai.finishTimeSec = Math.max(0.1, (performance.now() - raceTotalStartTime) / 1000);
             refreshFinishModalStandings();
@@ -3970,7 +4089,7 @@
           const sidePush = ((-nx) * rx + (-nz) * rz) >= 0 ? 1 : -1;
           const bv = ai.speed * roadLen, closing = -((phys.vx - p.tx * bv) * nx + (phys.vz - p.tz * bv) * nz), mine = -(phys.vx * nx + phys.vz * nz);
           if (closing > 0 && mine < closing * 0.5) { // the bot ran into me: it brakes, I only get a nudge
-            phys.vx += nx * closing * 0.4; phys.vz += nz * closing * 0.4; ai.speed = Math.min(ai.speed, hitSpd / roadLen * 0.95);
+            phys.vx += nx * closing * 0.4; phys.vz += nz * closing * 0.4; ai.speed = Math.min(ai.speed, Math.max(3, hitSpd * 0.95) / roadLen); ai.baseLaneOffset = clamp(ai.baseLaneOffset + sidePush * 0.12, -7.4, 7.4);
             if (ai.hitCooldown <= 0 && closing > 6) { ai.hitCooldown = 0.5; audio.sfx('smash'); damageCar(Math.min(12, Math.round(closing * 0.4)), (phys.x + ax) * 0.5, (phys.z + az) * 0.5); }
             continue;
           }
@@ -4098,8 +4217,16 @@
 
     // ==================== HUD RENDERING (throttled, so it never costs frames) ====================
     const SPEED_K = () => settings.units === 'mph' ? 2.23694 : 3.6;
-    let tachoFace = null, mapFace = null, hudTick = 0;
+    let tachoFace = null, mapFace = null, mapView = { x: 0, z: 0, s: 0.21 }, hudTick = 0;
+    // The car being watched after the finish, or null while I drive
+    function viewCar() {
+      const t = spectateTarget; if (!t || !t.mesh) return null;
+      const bot = aiCars.includes(t), speed = t.wrecked ? 0 : bot ? (t.speed || 0) * roadLen : t.spd || 0, g = gearAt(speed * 3.6);
+      return { t, bot, speed, gear: g.gear, rpm: g.rpm, nitro: t.nitro ? 60 : 0, hp: Math.round(t.hp ?? 100) };
+    }
+    let specRpm = 1100;
     function drawTachometer() {
+      const v = viewCar() || phys; if (v !== phys) { specRpm += (v.rpm - specRpm) * 0.3; v.rpm = specRpm; }
       const c = $('tacho-canvas'), ctx = c.getContext('2d'), w = c.width, h = c.height, cx = w / 2, cy = h / 2, r = w * 0.42, a0 = Math.PI * 0.76, a1 = Math.PI * 2.24;
       if (!tachoFace) {
         tachoFace = newCanvas(w, h); const f = tachoFace.getContext('2d');
@@ -4109,20 +4236,23 @@
         for (let i = 0; i <= 8; i++) { const a = mix(a0, a1, i / 8), q = r - 9; f.beginPath(); f.moveTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); f.lineTo(cx + Math.cos(a) * (q - 9), cy + Math.sin(a) * (q - 9)); f.lineWidth = 2; f.strokeStyle = i > 6 ? '#ff5468' : 'rgba(255,255,255,0.7)'; f.stroke(); }
       }
       ctx.clearRect(0, 0, w, h); ctx.drawImage(tachoFace, 0, 0);
-      const k = clamp((phys.rpm - 800) / 7700, 0, 1), a = mix(a0, a1, k);
+      const k = clamp((v.rpm - 800) / 7700, 0, 1), a = mix(a0, a1, k);
       ctx.beginPath(); ctx.arc(cx, cy, r, a0, a); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.strokeStyle = k > 0.86 ? '#ff2f4e' : '#f4f1ea'; ctx.stroke();
       ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (r + 6), cy + Math.sin(a) * (r + 6)); ctx.lineTo(cx + Math.cos(a) * (r - 22), cy + Math.sin(a) * (r - 22)); ctx.lineWidth = 4; ctx.strokeStyle = '#ff6b00'; ctx.stroke();
-      setText('speed-val', Math.round(phys.speed * SPEED_K())); setText('gear-val', phys.gear);
-      $('nitro-bar').style.transform = `scaleX(${(phys.nitro / 100).toFixed(3)})`;
+      setText('speed-val', Math.round(v.speed * SPEED_K())); setText('gear-val', v.gear);
+      $('nitro-bar').style.transform = `scaleX(${(v.nitro / 100).toFixed(3)})`;
     }
     function drawMinimap() {
-      const c = $('minimap'), ctx = c.getContext('2d'), w = c.width, h = c.height, S = MAPS[currentMapIdx].id === 'straight' ? 0.092 : 0.21, X = (x) => w / 2 + x * S, Z = (z) => h / 2 + z * S;
+      const c = $('minimap'), ctx = c.getContext('2d'), w = c.width, h = c.height;
+      if (!mapFace) { if (onStraight()) mapView = { x: 0, z: 0, s: 0.092 }; else { let a = 1e9, b = -1e9, d = 1e9, e = -1e9; roadSamples.forEach((q) => { a = Math.min(a, q.x); b = Math.max(b, q.x); d = Math.min(d, q.z); e = Math.max(e, q.z); }); mapView = { x: (a + b) / 2, z: (d + e) / 2, s: Math.min(0.24, (h - 52) / Math.max(b - a, e - d)) }; } }
+      const X = (x) => w / 2 + (x - mapView.x) * mapView.s, Z = (z) => h / 2 - (onStraight() ? 0 : 8) + (z - mapView.z) * mapView.s;
       if (!mapFace) {
         const isStrM = MAPS[currentMapIdx].id === 'straight';
-        const Sm = isStrM ? 0.092 : 0.21, Xm = (x) => w / 2 + x * Sm, Zm = (z) => h / 2 + z * Sm;
+        const Xm = X, Zm = Z;
         mapFace = newCanvas(w, h); const f = mapFace.getContext('2d'), path = (arr, close) => { f.beginPath(); arr.forEach((s, i) => i ? f.lineTo(Xm(s.x), Zm(s.z)) : f.moveTo(Xm(s.x), Zm(s.z))); if (close) f.closePath(); };
         f.lineJoin = 'round';
         path(roadSamples, !isStrM); f.strokeStyle = 'rgba(0,0,0,0.5)'; f.lineWidth = 9; f.stroke(); f.strokeStyle = 'rgba(255,255,255,0.86)'; f.lineWidth = 5; f.stroke();
+        const fl = isStrM ? { x: 0, z: S_FIN, tx: 0, tz: -1 } : roadSamples[0]; f.strokeStyle = '#ff3355'; f.lineWidth = 4; f.beginPath(); f.moveTo(X(fl.x) + fl.tz * 8, Z(fl.z) - fl.tx * 8); f.lineTo(X(fl.x) - fl.tz * 8, Z(fl.z) + fl.tx * 8); f.stroke();
         f.fillStyle = '#ffc24a'; speedTraps.forEach((t) => { f.beginPath(); f.arc(X(t.x), Z(t.z), 4, 0, 7); f.fill(); });
       }
       ctx.clearRect(0, 0, w, h); ctx.drawImage(mapFace, 0, 0);
@@ -4137,7 +4267,7 @@
     function getValidatedP1Prog() {
       if (p1FinalProg != null) return p1FinalProg;
       if (MAPS[currentMapIdx].id === 'straight') {
-        return clamp((850 - phys.z) / 1690, 0, 1.05);
+        return strProg(phys.z);
       }
       const effU = (p1MaxSector === 0 && p1TrackU > 0.78) ? 0 : p1TrackU;
       return player1Laps + effU;
@@ -4155,8 +4285,8 @@
     function raceField() {
       const isStr = MAPS[currentMapIdx].id === 'straight', list = [{ id: myPeerId, name: playerName, prog: getValidatedP1Prog(), fin: p1FinishTimeSec, isMe: true }];
       if (splitScreen) list.push({ id: 'p2', name: 'PLAYER 2', prog: getP2Prog(), fin: phys2.fin });
-      aiCars.forEach((ai, i) => list.push({ id: 'ai_' + i, name: ai.name || 'RIVAL_' + (i + 1), prog: isStr ? clamp((850 - ai.mesh.position.z) / 1690, 0, 1.05) : ai.laps + ai.u, fin: ai.finishTimeSec }));
-      Object.values(remotePlayers).forEach((rp) => list.push({ id: rp.id, name: rp.name, prog: isStr && rp.finishTimeSec == null ? clamp((850 - rp.z) / 1690, 0, 1.05) : rp.prog || 0, fin: rp.finishTimeSec, online: true }));
+      aiCars.forEach((ai, i) => list.push({ id: 'ai_' + i, name: ai.name || 'RIVAL_' + (i + 1), prog: isStr ? strProg(ai.mesh.position.z) : ai.laps + ai.u, fin: ai.finishTimeSec }));
+      Object.values(remotePlayers).forEach((rp) => list.push({ id: rp.id, name: rp.name, prog: isStr && rp.finishTimeSec == null ? strProg(rp.z) : rp.prog || 0, fin: rp.finishTimeSec, online: true }));
       serverStandings.forEach((sr) => {
         const r = list.find((x) => x.id === sr.id);
         if (r) { if (!r.isMe) { r.fin = sr.timeSec; r.prog = Math.max(r.prog, sr.prog || 0); } } else list.push({ id: sr.id, name: sr.name, prog: sr.prog || 0, fin: sr.timeSec });
@@ -4183,7 +4313,7 @@
       const isStr = MAPS[currentMapIdx].id === 'straight', totalSec = Math.max(0.1, (performance.now() - raceTotalStartTime) / 1000);
       if (p1FinishTimeSec == null) {
         p1FinalProg = getValidatedP1Prog(); p1FinishTimeSec = totalSec; lastLapCoins = bonusCoinsOverride || 0;
-        phys.vx = 0; phys.vz = 0; phys.speed = 0; phys.nitroActive = false; bankSkillChain();
+        phys.speed = Math.hypot(phys.vx, phys.vz); phys.nitroActive = false; playerFlames.forEach((f) => { f.visible = false; }); layRubber(false); $('speed-lines').style.opacity = $('speed-lines').__o = '0'; $('wrong-way-banner').classList.remove('show'); bankSkillChain();
         if (netMatch) { const p = { m: netMatch, id: myPeerId, name: playerName, timeSec: totalSec, prog: p1FinalProg, isBot: false }; if (activeRoom && activeRoom.local && amHost()) setTimeout(() => localFinish(p), 0); else sendNetPacket('RACER_FINISHED', p); }
         if (splitScreen && phys2.fin == null && !timedRace()) { showToast('PLAYER 1 FINISHED!', `TIME ${totalSec.toFixed(1)}s • PLAYER 2 STILL RACING`); return; }
       }
@@ -4229,10 +4359,13 @@
       let html = ''; for (let r = 0; r < Math.min(3, racers.length); r++) html += row(racers[r], r);
       if (p1Rank > 3) html += '<div style="border-top:1px dashed rgba(255,255,255,0.2);margin:2px 0;"></div>' + row(racers[p1Rank - 1], p1Rank - 1);
       if (html !== lbHtml) { lbHtml = html; $('leaderboard-rows').innerHTML = html; }
+      const w = viewCar(); document.body.classList.toggle('spectating', !!w); document.body.classList.toggle('racing', raceActive);
+      const wRank = w ? racers.findIndex((r) => r.id === (w.bot ? 'ai_' + aiCars.indexOf(w.t) : w.t.id)) + 1 : p1Rank;
+      if (w) setText('spectate-label', `${w.t.name} • ${getOrdinal(wRank)} • ${w.t.wrecked ? 'WRECKED' : `${Math.round(w.speed * SPEED_K())} ${settings.units === 'mph' ? 'MPH' : 'KM/H'}`} • HP ${w.hp}%`);
       if (raceActive) {
-        setText('race-pos', `${getOrdinal(p1Rank)} / ${racers.length}`);
+        setText('race-pos', `${getOrdinal(wRank)} / ${racers.length}`);
         if (isStr) {
-          setText('race-lap-label', 'FINISH'); setText('race-cp', `${Math.max(0, Math.round(phys.z - (-840)))}m`);
+          setText('race-lap-label', 'FINISH'); setText('race-cp', `${Math.max(0, Math.round(phys.z - S_FIN))}m`);
           setText('race-time-label', 'SPRINT TIME'); setText('race-time', formatTime(Math.max(0, performance.now() - raceStartTime)));
         } else if (raceMode === 'timed') {
           setText('race-lap-label', 'MODE'); setText('race-cp', `${Math.round(raceDurationSec / 60)} MIN`);
@@ -4277,14 +4410,14 @@
         p1FinalProg = null; phys2.fin = null; finishHtml = ''; raceTimeRemaining = raceDurationSec; raceTotalStartTime = performance.now() + 2750;
         const finM = $('finish-modal'); if (finM) finM.classList.remove('open');
         const specB = $('spectate-bar'); if (specB) specB.classList.remove('show');
-        const p1Pt = roadAt(0.0518), p1Rx = -p1Pt.tz, p1Rz = p1Pt.tx;
-        phys.x = p1Pt.x + p1Rx * (-3.2);
-        phys.z = p1Pt.z + p1Rz * (-3.2);
+        const p1Pt = roadAt(gridU(1)), p1Rx = -p1Pt.tz, p1Rz = p1Pt.tx;
+        phys.x = p1Pt.x + p1Rx * gridLane(2);
+        phys.z = p1Pt.z + p1Rz * gridLane(2);
         phys.y = getTerrainHeight(phys.x, phys.z);
         phys.heading = Math.atan2(p1Pt.tx, p1Pt.tz);
         if (splitScreen) {
-          phys2.x = p1Pt.x + p1Rx * 3.2;
-          phys2.z = p1Pt.z + p1Rz * 3.2;
+          phys2.x = p1Pt.x + p1Rx * gridLane(3);
+          phys2.z = p1Pt.z + p1Rz * gridLane(3);
           phys2.y = getTerrainHeight(phys2.x, phys2.z);
           phys2.heading = phys.heading;
           if (player2Car) { player2Car.position.set(phys2.x, phys2.y, phys2.z); player2Car.rotation.set(0, phys2.heading, 0); }
@@ -4296,11 +4429,10 @@
         aiCars.forEach((ai, i) => {
           const skipSlots = splitScreen ? (i < 2 ? i : i + 2) : (i < 2 ? i : i + 1);
           const row = Math.floor(skipSlots / 2);
-          const side = (skipSlots % 2 === 0) ? -1 : 1;
-          const uPos = Math.max(0.012, 0.056 - row * 0.0042);
+          const uPos = gridU(row);
           ai.u = uPos;
-          ai.laneOffset = side * 3.2;
-          ai.baseLaneOffset = side * 3.2; ai.homeLane = side * 3.2; ai.netSyncAt = 0;
+          ai.laneOffset = gridLane(skipSlots);
+          ai.baseLaneOffset = ai.laneOffset; ai.homeLane = ai.laneOffset * 0.85; ai.netSyncAt = 0;
           ai.knockbackLane = 0; ai.spinAngle = 0;
           ai.hp = 100; ai.wrecked = false; ai.respawnTimer = 0; ai.hitCooldown = 0;
           ai.mesh.visible = true;
@@ -4310,8 +4442,8 @@
           // Rivals are paced from the cars that are really racing, in metres per second, so every map feels the same
           const humans = netMatch && activeRoom ? activeRoom.members.filter((m) => m.racing).map((m) => CARS[clamp(m.carIdx || 0, 0, CARS.length - 1)].maxSpeed) : [CARS[currentCarIdx].maxSpeed];
           ai.pull = (netMatch && activeRoom ? 26 : CARS[currentCarIdx].accel) * ACC * 1.05;
-          const pace = humans.reduce((a, b) => a + b, 0) / humans.length * (MAPS[currentMapIdx].id === 'straight' ? 0.88 : 0.79);
-          ai.targetSpeed = pace * (1 + (Math.random() - 0.5) * 0.14) / roadLen;
+          const pace = humans.reduce((a, b) => a + b, 0) / humans.length * (MAPS[currentMapIdx].id === 'straight' ? 0.89 : 0.84);
+          ai.targetSpeed = pace * (1 + (Math.random() - 0.5) * 0.12) / roadLen;
           const p = roadAt(uPos), ax = p.x - p.tz * ai.laneOffset, az = p.z + p.tx * ai.laneOffset;
           ai.mesh.position.set(ax, getTerrainHeight(ax, az) + 0.045, az);
           ai.mesh.rotation.set(0, Math.atan2(p.tx, p.tz), 0);
@@ -4405,6 +4537,11 @@
       });
     }
 
+    // Small drawing of the track on its map card
+    function trackShape(m) {
+      const p = m.corners ? cornerPoints(m.corners, 14) : [[-40, 380], [-40, -380]], xs = p.map((q) => q[0]), zs = p.map((q) => q[1]), x0 = Math.min(...xs) - 40, z0 = Math.min(...zs) - 40, w = Math.max(...xs) - x0 + 40, h = Math.max(...zs) - z0 + 40;
+      return `<svg class="map-shape" viewBox="${x0 | 0} ${z0 | 0} ${w | 0} ${h | 0}" aria-hidden="true"><path d="M${p.map((q) => (q[0] | 0) + ' ' + (q[1] | 0)).join('L')}${m.corners ? 'Z' : ''}" fill="none" stroke="#fff" stroke-width="34" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+    }
     function renderMapsModal() {
       const grid = document.getElementById('map-grid');
       grid.innerHTML = '';
@@ -4412,7 +4549,7 @@
         const el = document.createElement('div');
         el.className = 'map-card' + (idx === currentMapIdx ? ' selected' : '');
         el.innerHTML = `
-          <div class="map-banner" style="background:${m.gradient}">${idx === currentMapIdx ? 'CURRENT MAP' : 'SELECT WORLD'}</div>
+          <div class="map-banner" style="background:${m.gradient}">${idx === currentMapIdx ? 'CURRENT MAP' : 'SELECT WORLD'}${trackShape(m)}</div>
           <div class="map-name">${m.name}</div>
           <div class="map-desc">${m.desc}</div>
         `;
@@ -4771,7 +4908,7 @@
       closeRoomLocally(quiet ? null : 'LEFT ROOM', 'BACK TO SOLO FESTIVAL');
     }
 
-    const gridSlot = (slot) => { const row = Math.floor(slot / 2), p = roadAt(Math.max(0.006, 0.056 - row * 0.0055)), lane = (slot % 2 === 0 ? -1 : 1) * 3.2; return { u: p.u, lane, x: p.x - p.tz * lane, z: p.z + p.tx * lane, h: Math.atan2(p.tx, p.tz) }; };
+    const gridSlot = (slot) => { const row = Math.floor(slot / 2), p = roadAt(gridU(row)), lane = gridLane(slot); return { u: p.u, lane, x: p.x - p.tz * lane, z: p.z + p.tx * lane, h: Math.atan2(p.tx, p.tz) }; };
     function buildRemoteMesh(rp) {
       if (rp.mesh) { if (rp.mesh.parent) rp.mesh.parent.remove(rp.mesh); disposeTree(rp.mesh); }
       const def = CARS[rp.carIdx], col = parseInt(rp.colorHex.replace('#', ''), 16);
@@ -5581,7 +5718,10 @@
         }
       } else {
         if (started) {
-          if (raceActive && p1FinishTimeSec != null) audio.update(1100, 0, 0, false); // finished: parked, race goes on around me
+          if (raceActive && p1FinishTimeSec != null) { // finished: roll out and stop, the race goes on around me
+            coastCar(phys, dt, playerCar, playerWheels); const v = viewCar() || phys, g = gearAt(v.speed * 3.6); phys.rpm = gearAt(phys.speed * 3.6).rpm; phys.gear = gearAt(phys.speed * 3.6).gear;
+            audio.update(g.rpm, Math.min(1, v.speed / 89), 0, false);
+          }
           else updatePhysics(dt);
           updatePlayer2Physics(dt);
           updateAICars(dt);
@@ -5616,7 +5756,7 @@
       const m = WEATHER_MODES[currentWeatherIdx];
       if (GFX.shadow) { // snap to whole shadow texels so edges do not shimmer
         const L2 = sunLight.shadow.camera, t = sunLight.userData.d * 2 / GFX.shadow; _sv.set(...m.sunPos).normalize();
-        const fx2 = phys.x + Math.sin(phys.heading) * 24, fz2 = phys.z + Math.cos(phys.heading) * 24, q = (v) => Math.round(v / (t * 8)) * t * 8; const tx = q(fx2), ty = q(phys.y), tz = q(fz2);
+        const fo = focusCar(), fx2 = fo.x + Math.sin(fo.heading) * 24, fz2 = fo.z + Math.cos(fo.heading) * 24, q = (v) => Math.round(v / (t * 8)) * t * 8; const tx = q(fx2), ty = q(fo.y), tz = q(fz2);
         sunLight.position.set(tx + _sv.x * 200, ty + _sv.y * 200, tz + _sv.z * 200); sunLight.target.position.set(tx, ty, tz);
       } else { sunLight.target.position.set(phys.x, phys.y, phys.z); sunLight.position.set(phys.x + m.sunPos[0], phys.y + m.sunPos[1], phys.z + m.sunPos[2]); }
       sunLight.target.updateMatrixWorld();
