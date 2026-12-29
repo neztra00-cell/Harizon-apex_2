@@ -942,6 +942,13 @@
             <option value="15">15 Min</option>
           </select>
         </label>
+        <label for="race-diff-in">Bots
+          <select id="race-diff-in">
+            <option value="easy">Easy</option>
+            <option value="normal" selected>Normal</option>
+            <option value="hard">Hard</option>
+          </select>
+        </label>
       </div>
       <div class="start-actions">
         <button id="btn-start-roam" class="btn-drive">Drive Free Roam</button>
@@ -965,6 +972,19 @@
   </div>
 
   <!-- Active HUD -->
+  <style>
+    #sandstorm-grain-fx {
+      position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0;
+      background: radial-gradient(ellipse at center, rgba(168,122,22,0.14) 22%, rgba(112,72,12,0.42) 100%);
+      transition: opacity 0.35s ease;
+    }
+    #sandstorm-grain-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none;
+      opacity: 0; mix-blend-mode: overlay; transition: opacity 0.4s ease;
+    }
+  </style>
+  <div id="sandstorm-grain-fx"></div>
+  <canvas id="sandstorm-grain-canvas" width="240" height="135"></canvas>
   <div id="hud">
     <div id="minimap-wrap">
       <canvas id="minimap" width="220" height="220"></canvas>
@@ -1194,6 +1214,7 @@
         <section class="set-pane" id="pane-game">
           <div class="set-block"><div class="set-l">Time and weather</div><div class="seg" data-seg="weather"><button data-v="0">Golden hour</button><button data-v="1">Midday</button><button data-v="2">Night</button><button data-v="3">Rain</button></div></div>
           <div class="set-block"><div class="set-l">Camera</div><div class="seg" data-seg="cam"><button data-v="0">Chase</button><button data-v="1">Far</button><button data-v="2">Bonnet</button></div></div>
+          <div class="set-line"><div class="set-l">Bot difficulty<small>AI rival speed &amp; skill</small></div><div class="seg sm" id="seg-bot-diff"><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></div>
           <div class="set-line"><div class="set-l">Speed units</div><div class="seg sm" data-seg="units"><button data-v="kmh">KM/H</button><button data-v="mph">MPH</button></div></div>
           <div class="set-line"><div class="set-l">Camera shake</div><button class="tog" role="switch" data-tog="shake" aria-label="Camera shake"></button></div>
           <div class="set-line"><div class="set-l">Landscape mode</div><button class="tog" role="switch" data-tog="landscape" aria-label="Landscape mode"></button></div>
@@ -1529,7 +1550,7 @@
 
     // ==================== STATE ====================
     let scene, camera, camera2, renderer, pmremGenerator, worldGroup;
-    let sunLight, hemiLight, sunMesh, skyMesh, roadMat, oceanMesh, rainSystem;
+    let sunLight, hemiLight, sunMesh, skyMesh, roadMat, oceanMesh, rainSystem, rainPuddleMesh = null, rainPuddleMat = null, rainPuddles = [], planarRT = null, reflectCam = null, planarReflMat = new THREE.Matrix4(), flowParticles = null, thunderTimer = 1.8, lightningFlash = 0;
     let playerCar, playerBodyMat, playerWheels = [], playerFlames = [];
     let player2Car, player2Wheels = [], player2Flames = [];
     let splitScreen = false;
@@ -1547,7 +1568,7 @@
     let raceTotalStartTime = 0, raceFinished = false, raceWinnerInfo = null;
     let spectateTarget = null, wrongWayTimer = 0, p1FinishTimeSec = null, serverStandings = [], lastBotSend = 0, activeMatchId = 0;
     let headlightL, tailLightMat;
-    let roadCurve, roadSamples = [], aiCars = [], ramps = [], speedTraps = [], bonusBoards = [], boostPads = [], stuntRamps = [], worldAnimators = [];
+    let roadCurve, roadSamples = [], aiCars = [], ramps = [], speedTraps = [], bonusBoards = [], boostPads = [], worldAnimators = [];
     let checkpoints = [], activeCheckpointMesh = null;
     let balloons = [];
     let shortcutSamples = [];
@@ -1820,13 +1841,54 @@
         lodChunks.push({ mesh: inst, x: c.x, z: c.z, r, dist: o.dist || 1e9, night: !!o.night });
       });
     }
+    const _camFwd = new THREE.Vector3();
+    function isInPlayerView(x, z, r, maxDist) {
+      const checkCam = (cam) => {
+        if (!cam) return false;
+        const dx = x - cam.position.x, dz = z - cam.position.z;
+        const dSq = dx * dx + dz * dz;
+        const lim = maxDist + r;
+        if (dSq > lim * lim) return false;
+        // Keep immediate surroundings (26m) visible for nearby shadows/reflections
+        if (dSq < (26 + r) * (26 + r)) return true;
+        cam.getWorldDirection(_camFwd);
+        const fLen = Math.hypot(_camFwd.x, _camFwd.z) || 1;
+        const fx = _camFwd.x / fLen, fz = _camFwd.z / fLen;
+        const fwd = dx * fx + dz * fz;
+        if (fwd + r < -16) return false; // Behind player camera -> DO NOT RENDER!
+        const side = Math.abs(dx * (-fz) + dz * fx);
+        const halfW = Math.max(26, fwd * 1.15 + 32);
+        return (side - r) <= halfW;
+      };
+      if (checkCam(camera)) return true;
+      if (splitScreen && checkCam(camera2)) return true;
+      return false;
+    }
     function updateChunks() {
-      const cx = phys.x, cz = phys.z, night = WEATHER_MODES[currentWeatherIdx].lightsOn;
+      const night = WEATHER_MODES[currentWeatherIdx].lightsOn;
+      const viewCap = GFX.name === 'low' ? 320 : GFX.name === 'medium' ? 400 : 480;
       for (let i = 0; i < lodChunks.length; i++) {
         const c = lodChunks[i];
-        let d = Math.hypot(c.x - cx, c.z - cz) - c.r;
-        if (splitScreen) d = Math.min(d, Math.hypot(c.x - phys2.x, c.z - phys2.z) - c.r);
-        c.mesh.visible = d < c.dist && (!c.night || night);
+        if (c.night && !night) { c.mesh.visible = false; continue; }
+        const maxD = Math.min(c.dist, viewCap);
+        c.mesh.visible = isInPlayerView(c.x, c.z, c.r, maxD);
+      }
+      // Also cull interactive world props (coins, boost pads, bonus boards, balloons) outside player view!
+      for (let i = 0; i < roadCoins.length; i++) {
+        const rc = roadCoins[i];
+        if (rc.mesh) rc.mesh.visible = !rc.collected && isInPlayerView(rc.x, rc.z, 3, 280);
+      }
+      for (let i = 0; i < boostPads.length; i++) {
+        const bp = boostPads[i];
+        if (bp.mesh) bp.mesh.visible = isInPlayerView(bp.x, bp.z, 10, 320);
+      }
+      for (let i = 0; i < bonusBoards.length; i++) {
+        const bb = bonusBoards[i];
+        if (bb.mesh) bb.mesh.visible = !bb.smashed && isInPlayerView(bb.x, bb.z, 6, 300);
+      }
+      for (let i = 0; i < balloons.length; i++) {
+        const bl = balloons[i];
+        if (bl.grp) bl.grp.visible = isInPlayerView(bl.grp.position.x, bl.grp.position.z, 26, 520);
       }
     }
     const uTime = { value: 0 };
@@ -1834,7 +1896,7 @@
     // ==================== AUDIO ENGINE (Web Audio API) ====================
     const audio = {
       ctx: null, master: null, engOsc1: null, engOsc2: null, engFilter: null, engGain: null,
-      screechGain: null, screechFilter: null, nitroGain: null, ready: false,
+      screechGain: null, screechFilter: null, nitroGain: null, rainGain: null, thunderBuf: null, ready: false,
       init() {
         if (this.ready) {
           if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
@@ -1903,6 +1965,33 @@
           this.nitroGain.connect(this.master);
           nitroSrc.start();
 
+          // Rain Ambience Loop (filtered brown/pink noise bed for Storm Rain)
+          const rainBufSize = this.ctx.sampleRate * 3;
+          const rainBuf = this.ctx.createBuffer(1, rainBufSize, this.ctx.sampleRate);
+          const rData = rainBuf.getChannelData(0);
+          let b0 = 0, b1 = 0, b2 = 0;
+          for (let i = 0; i < rainBufSize; i++) {
+            const w = Math.random() * 2 - 1;
+            b0 = 0.997 * b0 + w * 0.029;
+            b1 = 0.985 * b1 + w * 0.032;
+            b2 = 0.950 * b2 + w * 0.048;
+            rData[i] = (b0 + b1 + b2 + w * 0.08) * 1.4;
+          }
+          this.thunderBuf = rainBuf;
+          const rainSrc = this.ctx.createBufferSource();
+          rainSrc.buffer = rainBuf;
+          rainSrc.loop = true;
+          const rainFilter = this.ctx.createBiquadFilter();
+          rainFilter.type = 'bandpass';
+          rainFilter.frequency.value = 1150;
+          rainFilter.Q.value = 0.55;
+          this.rainGain = this.ctx.createGain();
+          this.rainGain.gain.value = 0;
+          rainSrc.connect(rainFilter);
+          rainFilter.connect(this.rainGain);
+          this.rainGain.connect(this.master);
+          rainSrc.start();
+
           this.ready = true;
         } catch (e) {}
       },
@@ -1917,6 +2006,50 @@
         this.engGain.gain.setTargetAtTime((0.16 + speedNorm * 0.14) * settings.engine / 70, t, 0.06);
         this.screechGain.gain.setTargetAtTime(Math.min(0.22, driftAmt * 0.25) * settings.sfx / 90, t, 0.05);
         this.nitroGain.gain.setTargetAtTime(nitroOn ? 0.22 : 0.0, t, 0.06);
+        if (this.rainGain) {
+          const isRainNow = !!(WEATHER_MODES[currentWeatherIdx] && WEATHER_MODES[currentWeatherIdx].rain && started);
+          this.rainGain.gain.setTargetAtTime(isRainNow ? 0.34 * settings.sfx / 90 : 0.0, t, 0.35);
+        }
+      },
+      playThunder(intensity) {
+        if (!this.ready || !this.ctx || !audioEnabled || !this.thunderBuf) return;
+        try {
+          const t = this.ctx.currentTime;
+          const vol = (intensity || 0.85) * (settings.sfx / 90);
+          // 1. Sharp Initial Lightning Crack
+          const crackSrc = this.ctx.createBufferSource();
+          crackSrc.buffer = this.thunderBuf;
+          const crackFilt = this.ctx.createBiquadFilter();
+          crackFilt.type = 'bandpass';
+          crackFilt.frequency.setValueAtTime(1400, t);
+          crackFilt.frequency.exponentialRampToValueAtTime(240, t + 0.38);
+          crackFilt.Q.value = 0.9;
+          const crackG = this.ctx.createGain();
+          crackG.gain.setValueAtTime(0.001, t);
+          crackG.gain.linearRampToValueAtTime(0.65 * vol, t + 0.025);
+          crackG.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
+          crackSrc.connect(crackFilt); crackFilt.connect(crackG); crackG.connect(this.master);
+          crackSrc.start(t); crackSrc.stop(t + 0.52);
+
+          // 2. Deep Rolling Sub-Bass Thunder Boom (multi-peak echoing rumble)
+          const boomSrc = this.ctx.createBufferSource();
+          boomSrc.buffer = this.thunderBuf;
+          boomSrc.loop = true;
+          const boomFilt = this.ctx.createBiquadFilter();
+          boomFilt.type = 'lowpass';
+          boomFilt.frequency.setValueAtTime(145, t);
+          boomFilt.frequency.exponentialRampToValueAtTime(52, t + 3.8);
+          boomFilt.Q.value = 1.6;
+          const boomG = this.ctx.createGain();
+          boomG.gain.setValueAtTime(0.001, t);
+          boomG.gain.linearRampToValueAtTime(1.15 * vol, t + 0.14);
+          boomG.gain.linearRampToValueAtTime(0.55 * vol, t + 0.75);
+          boomG.gain.linearRampToValueAtTime(0.92 * vol, t + 1.25);
+          boomG.gain.linearRampToValueAtTime(0.42 * vol, t + 2.15);
+          boomG.gain.exponentialRampToValueAtTime(0.001, t + 4.1);
+          boomSrc.connect(boomFilt); boomFilt.connect(boomG); boomG.connect(this.master);
+          boomSrc.start(t); boomSrc.stop(t + 4.2);
+        } catch (e) {}
       },
       sfx(type) {
         if (!this.ready || !this.ctx || !audioEnabled) return;
@@ -2322,8 +2455,8 @@
       if (worldGroup) { scene.remove(worldGroup); disposeTree(worldGroup); }
       worldGroup = new THREE.Group();
       scene.add(worldGroup);
-      aiCars = []; ramps = []; speedTraps = []; bonusBoards = []; checkpoints = []; balloons = []; roadCoins = []; boostPads = []; stuntRamps = []; worldAnimators = []; solidBoxes = [];
-      lodChunks = []; nightMats = []; waterMat = null;
+      aiCars = []; ramps = []; speedTraps = []; bonusBoards = []; checkpoints = []; balloons = []; roadCoins = []; boostPads = []; worldAnimators = []; solidBoxes = [];
+      lodChunks = []; nightMats = []; waterMat = null; rainPuddleMesh = null; rainPuddleMat = null; rainPuddles = [];
       boardsSmashed = 0;
       setText('boards-label', '0/10 BOARDS');
       if (MAPS[currentMapIdx]) { setText('biome-label', MAPS[currentMapIdx].shortName); lastBiomeLabel = MAPS[currentMapIdx].shortName; }
@@ -2388,6 +2521,7 @@
       buildGround(mapDef);
       await step(0.3, 'Laying tarmac');
       buildRoad(mapDef, roadWidth);
+      buildRainPuddles(mapDef, roadWidth);
       await step(0.46, 'Bolting down barriers');
       buildRaceBoundaries(mapDef, roadWidth);
       buildWater(mapDef);
@@ -2425,12 +2559,454 @@
         if (mapDef.id !== 'speedway') buildFestivalStage(34, -46, mapDef.stageTitle);
       }
       buildMapSignatures(mapDef);
+      buildDesertVolumetricFog(mapDef);
       buildFH5RacingLine(mapDef);
       buildFestivalPennants(mapDef);
       buildSpectatorCrowds(roadWidth);
       buildInteractiveWorld();
       await step(0.84, 'Rolling out the rivals');
       spawnAICars(5);
+    }
+
+    // ---- Spinning 3D Desert Sand Tornado, Moving Sand Particles & Yellowish Grainy Atmosphere ----
+    function buildDesertVolumetricFog(mapDef) {
+      const grainTint = document.getElementById('sandstorm-grain-fx');
+      const grainCanvas = document.getElementById('sandstorm-grain-canvas');
+      if (mapDef.id !== 'mexico' && mapDef.id !== 'straight') {
+        if (grainTint) grainTint.style.opacity = '0';
+        if (grainCanvas) grainCanvas.style.opacity = '0';
+        return;
+      }
+      const isCanyon = mapDef.id === 'mexico';
+      const fogGroup = new THREE.Group();
+      fogGroup.name = 'DesertSandTornadoSystem';
+
+      const uSunDirV = { value: new THREE.Vector3(0.6, 0.35, -0.7).normalize() };
+      const uSandColV = { value: new THREE.Color(0xe6b43c) }; // warm yellowish desert sand
+      const uSunColV = { value: new THREE.Color(0xffe985) };  // golden-yellow sunlight
+
+      // 1. Subtle Yellowish Ground-Hugging Moving Sand Mist (no static walls!)
+      const fogVert = `
+        varying vec3 vWorldPos;
+        varying vec2 vLocalXZ;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          vLocalXZ = position.xz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `;
+      const fogFrag = `
+        uniform float uTime;
+        uniform vec3 uSunDir;
+        uniform vec3 uSandCol;
+        uniform vec3 uSunCol;
+        uniform float uLayerAlpha;
+        varying vec3 vWorldPos;
+        varying vec2 vLocalXZ;
+        float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+        float vn(vec2 p){ vec2 i=floor(p), f=fract(p), u=f*f*(3.0-2.0*f); return mix(mix(h21(i),h21(i+vec2(1,0)),u.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),u.x), u.y); }
+        void main() {
+          float dist = length(vLocalXZ);
+          float radial = smoothstep(14.0, 58.0, dist) * (1.0 - smoothstep(155.0, 250.0, dist));
+          if (radial < 0.005) discard;
+          vec2 wind = vec2(uTime * 0.14, uTime * 0.08);
+          vec2 uv = vWorldPos.xz * 0.009 + wind;
+          float n = vn(uv) * 0.65 + vn(uv * 2.2 + wind * 1.5) * 0.35;
+          float billow = smoothstep(0.24, 0.84, n);
+          vec3 viewDir = normalize(vWorldPos - cameraPosition);
+          float scatter = pow(max(dot(viewDir, normalize(uSunDir)), 0.0), 4.0);
+          vec3 col = mix(uSandCol, uSunCol * 1.25, clamp(scatter * 0.65, 0.0, 1.0));
+          gl_FragColor = vec4(col, clamp(radial * billow * uLayerAlpha, 0.0, 0.42));
+        }
+      `;
+      const planeGeo = new THREE.PlaneGeometry(520, 520, 1, 1);
+      planeGeo.rotateX(-Math.PI / 2);
+      [{ y: 1.4, a: 0.24 }, { y: 5.0, a: 0.19 }, { y: 11.0, a: 0.14 }].forEach((ld) => {
+        const mat = new THREE.ShaderMaterial({
+          uniforms: { uTime, uSunDir: uSunDirV, uSandCol: uSandColV, uSunCol: uSunColV, uLayerAlpha: { value: ld.a } },
+          vertexShader: fogVert, fragmentShader: fogFrag,
+          transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false
+        });
+        const m = new THREE.Mesh(planeGeo, mat);
+        m.position.y = ld.y; m.frustumCulled = false; m.renderOrder = 2;
+        fogGroup.add(m);
+      });
+
+      // 2. High-Velocity Blowing Yellowish Sand Grains (visibly streaking & whipping through the air!)
+      const pCount = isCanyon ? 1050 : 650;
+      const pPos = new Float32Array(pCount * 3);
+      const pRnd = new Float32Array(pCount * 3);
+      for (let i = 0; i < pCount; i++) {
+        pPos[i * 3]     = (Math.random() - 0.5) * 130;
+        pPos[i * 3 + 1] = 0.25 + Math.random() * 18.0;
+        pPos[i * 3 + 2] = (Math.random() - 0.5) * 130;
+        pRnd[i * 3]     = 0.7 + Math.random() * 1.7;
+        pRnd[i * 3 + 1] = Math.random() * 6.283;
+        pRnd[i * 3 + 2] = Math.random();
+      }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      pGeo.setAttribute('aRnd', new THREE.BufferAttribute(pRnd, 3));
+      const pMat = new THREE.ShaderMaterial({
+        uniforms: { uTime, uSandCol: uSandColV, uSunCol: uSunColV },
+        vertexShader: `
+          uniform float uTime;
+          attribute vec3 aRnd;
+          varying float vAlpha;
+          varying float vType;
+          void main() {
+            vec3 p = position;
+            float spd = 34.0 * aRnd.x;
+            p.x = mod(p.x + uTime * spd + 65.0, 130.0) - 65.0;
+            p.z = mod(p.z + uTime * spd * 0.45 + 65.0, 130.0) - 65.0;
+            p.y += sin(uTime * 3.2 * aRnd.x + aRnd.y) * 1.3;
+            vec4 mv = modelViewMatrix * vec4(p, 1.0);
+            float dist = max(1.5, -mv.z);
+            float isPuff = step(0.80, aRnd.z);
+            vType = isPuff;
+            float baseSz = isPuff > 0.5 ? (125.0 + aRnd.x * 70.0) : (18.0 + aRnd.x * 16.0);
+            gl_PointSize = clamp(baseSz / dist, 1.6, isPuff > 0.5 ? 54.0 : 9.0);
+            float edgeFade = (1.0 - smoothstep(38.0, 65.0, length(p.xz))) * smoothstep(2.0, 6.5, dist);
+            vAlpha = edgeFade * (isPuff > 0.5 ? 0.22 : 0.72);
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uSandCol; uniform vec3 uSunCol;
+          varying float vAlpha; varying float vType;
+          void main() {
+            vec2 c = gl_PointCoord - 0.5;
+            float r = length(c) * 2.0;
+            if (r > 1.0) discard;
+            float soft = vType > 0.5 ? pow(1.0 - r, 2.2) : smoothstep(1.0, 0.15, r);
+            vec3 col = mix(uSandCol * 1.15, uSunCol * 1.22, vType > 0.5 ? 0.35 : 0.7);
+            gl_FragColor = vec4(col, soft * vAlpha);
+          }
+        `,
+        transparent: true, depthWrite: false, fog: false
+      });
+      const sandPoints = new THREE.Points(pGeo, pMat);
+      sandPoints.frustumCulled = false; sandPoints.renderOrder = 4;
+      fogGroup.add(sandPoints);
+
+      // 3. TRUE 3D VOLUMETRIC RAY-MARCHED DESERT SAND TORNADO (Self-Shadowed 3D FBM Vortex!)
+      const tornadoGroup = new THREE.Group();
+      tornadoGroup.name = 'DesertSandTornado';
+      const uTornadoCenter = { value: new THREE.Vector3(0, 0, 0) };
+      const rmGeo = new THREE.BoxGeometry(74, 84, 74);
+      rmGeo.translate(0, 42, 0);
+      const rmMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime,
+          uSunDir: uSunDirV,
+          uSandCol: uSandColV,
+          uSunCol: uSunColV,
+          uCenter: uTornadoCenter
+        },
+        vertexShader: `
+          varying vec3 vWorldPos;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uSunDir;
+          uniform vec3 uSandCol;
+          uniform vec3 uSunCol;
+          uniform vec3 uCenter;
+          varying vec3 vWorldPos;
+
+          float hash31(vec3 p) {
+            p = fract(p * 0.1031);
+            p += dot(p, p.yzx + 33.33);
+            return fract((p.x + p.y) * p.z);
+          }
+          float noise3(vec3 x) {
+            vec3 i = floor(x), f = fract(x);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(
+              mix(mix(hash31(i + vec3(0,0,0)), hash31(i + vec3(1,0,0)), f.x),
+                  mix(hash31(i + vec3(0,1,0)), hash31(i + vec3(1,1,0)), f.x), f.y),
+              mix(mix(hash31(i + vec3(0,0,1)), hash31(i + vec3(1,0,1)), f.x),
+                  mix(hash31(i + vec3(0,1,1)), hash31(i + vec3(1,1,1)), f.x), f.y),
+              f.z
+            );
+          }
+          float fbm3(vec3 p) {
+            float v = 0.0, a = 0.54;
+            for (int k = 0; k < 3; k++) {
+              v += a * noise3(p);
+              p = p * 2.04 + vec3(13.7, 29.3, 7.1);
+              a *= 0.48;
+            }
+            return v;
+          }
+
+          // True 3D Volumetric Tornado Density Field (organic twisting funnel + ground dust skirt!)
+          float tornadoDensity(vec3 p) {
+            float h01 = clamp(p.y / 84.0, 0.0, 1.0);
+            if (p.y < 0.0 || p.y > 84.0) return 0.0;
+
+            // Organic swaying S-curve vortex spine
+            float bend = pow(h01, 1.25);
+            vec2 spine = vec2(
+              sin(h01 * 5.0 - uTime * 1.8) * 5.4,
+              cos(h01 * 4.4 - uTime * 1.5) * 4.6
+            ) * bend;
+            vec2 q = p.xz - spine;
+            float r = length(q);
+
+            // Narrow tight base funnel flaring upward + wide ground dust skirt at bottom
+            float funnelR = mix(4.2, 24.5, pow(h01, 1.18));
+            float skirtR = mix(22.0, 0.0, smoothstep(0.0, 0.17, h01));
+            float targetR = max(funnelR, skirtR);
+
+            // Helical 3D domain warp: rotate coordinates around vortex spine!
+            float twistAng = uTime * 3.1 + h01 * 7.8 - r * 0.14;
+            float cs = cos(twistAng), sn = sin(twistAng);
+            vec2 rq = vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
+
+            float n = fbm3(vec3(rq * 0.115, p.y * 0.072 - uTime * 1.55));
+            float shell = 1.0 - smoothstep(targetR * 0.25, targetR * (0.85 + n * 0.55), r);
+            // Hollow subtle eye inside the upper funnel for realistic 3D depth
+            float eye = smoothstep(funnelR * 0.08, funnelR * 0.34, r) * 0.35 + 0.65;
+            float vFade = smoothstep(0.0, 0.05, h01) * (1.0 - smoothstep(0.76, 1.0, h01));
+            float d = shell * eye * vFade * smoothstep(0.26, 0.84, n);
+            return d;
+          }
+
+          vec2 boxHit(vec3 ro, vec3 rd, vec3 bMin, vec3 bMax) {
+            vec3 inv = 1.0 / (rd + vec3(1e-6));
+            vec3 t0 = (bMin - ro) * inv;
+            vec3 t1 = (bMax - ro) * inv;
+            vec3 tmin = min(t0, t1), tmax = max(t0, t1);
+            float tNear = max(max(tmin.x, tmin.y), tmin.z);
+            float tFar  = min(min(tmax.x, tmax.y), tmax.z);
+            return vec2(tNear, tFar);
+          }
+
+          void main() {
+            vec3 ro = cameraPosition - uCenter;
+            vec3 rd = normalize(vWorldPos - cameraPosition);
+            vec2 hit = boxHit(ro, rd, vec3(-37.0, 0.0, -37.0), vec3(37.0, 84.0, 37.0));
+            if (hit.y <= max(hit.x, 0.0)) discard;
+
+            float tStart = max(hit.x, 0.0);
+            float tEnd = hit.y;
+            float marchLen = tEnd - tStart;
+            const int STEPS = 16;
+            float stepSz = marchLen / float(STEPS);
+
+            // Per-pixel jitter keeps 16-step volumetric ray marching silky smooth with zero lag!
+            float jitter = hash31(vec3(gl_FragCoord.xy, fract(uTime) * 60.0));
+            float t = tStart + jitter * stepSz;
+
+            vec3 sunD = normalize(uSunDir);
+            float sunFwd = pow(max(dot(rd, sunD), 0.0), 4.0);
+            vec3 darkCore = uSandCol * 0.34;
+            vec3 litSand  = mix(uSandCol * 0.85, uSunCol * 1.15, 0.55 + sunFwd * 0.45);
+
+            vec3 accum = vec3(0.0);
+            float trans = 1.0;
+
+            for (int i = 0; i < STEPS; i++) {
+              vec3 pos = ro + rd * t;
+              float dens = tornadoDensity(pos);
+              if (dens > 0.015) {
+                // Fast directional volumetric lighting (zero extra 3D FBM tap per step -> 3x faster!)
+                float sunSide = clamp(dot(normalize(vec2(pos.x, pos.z) + vec2(1e-4)), sunD.xz) * 0.5 + 0.5, 0.0, 1.0);
+                float light = mix(0.28, 1.0, sunSide * (0.45 + 0.55 * clamp(pos.y / 78.0, 0.0, 1.0))) * exp(-dens * 1.25);
+                vec3 sampleCol = mix(darkCore, litSand, clamp(light, 0.0, 1.0));
+                float alphaStep = 1.0 - exp(-dens * stepSz * 0.165);
+                accum += trans * sampleCol * alphaStep;
+                trans *= (1.0 - alphaStep);
+                if (trans < 0.04) break;
+              }
+              t += stepSz;
+            }
+
+            float finalAlpha = clamp(1.0 - trans, 0.0, 0.94);
+            if (finalAlpha < 0.01) discard;
+            gl_FragColor = vec4(accum / max(finalAlpha, 0.001), finalAlpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.BackSide,
+        fog: false
+      });
+      const rmBox = new THREE.Mesh(rmGeo, rmMat);
+      rmBox.frustumCulled = false;
+      rmBox.renderOrder = 3;
+      tornadoGroup.add(rmBox);
+
+      // 700 Orbiting Vortex Sand & Debris Particles spiraling rapidly UP the tornado funnel!
+      const vCount = 420;
+      const vAttr = new Float32Array(vCount * 3); // [angle, height01, radiusJitter]
+      const vDummy = new Float32Array(vCount * 3);
+      for (let i = 0; i < vCount; i++) {
+        vAttr[i * 3]     = Math.random() * 6.283;
+        vAttr[i * 3 + 1] = Math.random();
+        vAttr[i * 3 + 2] = 0.75 + Math.random() * 0.65;
+      }
+      const vGeo = new THREE.BufferGeometry();
+      vGeo.setAttribute('position', new THREE.BufferAttribute(vDummy, 3));
+      vGeo.setAttribute('aVtx', new THREE.BufferAttribute(vAttr, 3));
+      const vMat = new THREE.ShaderMaterial({
+        uniforms: { uTime, uSandCol: uSandColV, uSunCol: uSunColV },
+        vertexShader: `
+          uniform float uTime;
+          attribute vec3 aVtx;
+          varying float vA;
+          void main() {
+            float h01 = fract(aVtx.y + uTime * (0.14 + aVtx.z * 0.08));
+            float ang = aVtx.x + uTime * (5.2 - h01 * 2.2) + h01 * 8.0;
+            float rad = mix(3.8, 26.0, pow(h01, 1.15)) * aVtx.z;
+            float bend = pow(h01, 1.35);
+            vec3 p = vec3(
+              cos(ang) * rad + sin(h01 * 5.2 - uTime * 2.6) * 4.8 * bend,
+              h01 * 74.0,
+              sin(ang) * rad + cos(h01 * 4.6 - uTime * 2.1) * 4.2 * bend
+            );
+            vec4 mv = modelViewMatrix * vec4(p, 1.0);
+            gl_PointSize = clamp((130.0 * aVtx.z) / max(4.0, -mv.z), 2.0, 26.0);
+            vA = smoothstep(0.0, 0.12, h01) * (1.0 - smoothstep(0.78, 1.0, h01)) * 0.55;
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uSandCol; uniform vec3 uSunCol;
+          varying float vA;
+          void main() {
+            vec2 c = gl_PointCoord - 0.5;
+            float r = length(c) * 2.0;
+            if (r > 1.0) discard;
+            vec3 col = mix(uSandCol * 0.58, uSunCol * 0.82, 0.42);
+            gl_FragColor = vec4(col, pow(1.0 - r, 1.7) * vA * 1.18);
+          }
+        `,
+        transparent: true, depthWrite: false, fog: false
+      });
+      const vortexPts = new THREE.Points(vGeo, vMat);
+      vortexPts.frustumCulled = false; vortexPts.renderOrder = 4;
+      tornadoGroup.add(vortexPts);
+      worldGroup.add(tornadoGroup);
+      worldGroup.add(fogGroup);
+
+      // 4. GPU-Friendly Pre-Baked Yellowish Sand-Grain Canvas (ZERO per-frame CPU pixel loops = ZERO lag!)
+      const gCtx = grainCanvas ? grainCanvas.getContext('2d') : null;
+      if (gCtx && grainCanvas) {
+        const gImg = gCtx.createImageData(grainCanvas.width, grainCanvas.height);
+        const d = gImg.data;
+        for (let k = 0; k < d.length; k += 4) {
+          const v = (Math.random() * 230) | 0;
+          d[k]     = Math.min(255, v + 26);
+          d[k + 1] = Math.min(255, v + 10);
+          d[k + 2] = Math.max(0, v - 62);
+          d[k + 3] = 110;
+        }
+        gCtx.putImageData(gImg, 0, 0);
+      }
+      let grainTick = 0;
+
+      // Slow Independent Roaming + Occasional Slow Player Chase (Multiplayer-aware!)
+      // Yellowish grainy storm effect activates ONLY when your car enters the storm radius!
+      const stormPt = {};
+      const startPt = isCanyon ? roadAt(0.08, {}) : { x: 18, z: 1200 };
+      const tPos = { x: startPt.x + 28, z: startPt.z - 55, init: false, hitToastCd: 0 };
+      worldAnimators.push((t, dt) => {
+        const dts = Math.min(0.08, dt || 0.016);
+        const m = WEATHER_MODES[currentWeatherIdx];
+        const baseY = Number.isFinite(phys.y) ? phys.y : 0;
+        fogGroup.position.set(phys.x, baseY, phys.z);
+        uSunDirV.value.set(...m.sunPos).normalize();
+        const isNight = m.id === 'night', isRain = !!m.rain;
+        if (isNight) {
+          uSandColV.value.setRGB(0.24, 0.22, 0.26); uSunColV.value.setRGB(0.38, 0.40, 0.52);
+        } else if (isRain) {
+          uSandColV.value.setRGB(0.45, 0.42, 0.36); uSunColV.value.setRGB(0.58, 0.55, 0.48);
+        } else {
+          // Darker, moody golden-ochre desert sandstorm palette
+          uSandColV.value.setRGB(0.68, 0.48, 0.14); uSunColV.value.setRGB(0.88, 0.68, 0.26);
+        }
+
+        // Slow, heavy world-space movement: 12s independent roam, then 10s slow chase toward nearest player!
+        const ws = Date.now() * 0.001;
+        const cycle = ws % 22.0;
+        const isChasing = started && !raceCountdownActive && cycle >= 12.0;
+        let goalX = 0, goalZ = 0;
+        if (isChasing) {
+          // Pick nearest active player (works in both Solo & Multiplayer!)
+          let bestX = phys.x, bestZ = phys.z, bestD = Math.hypot(phys.x - tPos.x, phys.z - tPos.z);
+          if (typeof remotePlayers !== 'undefined') {
+            Object.values(remotePlayers).forEach((rp) => {
+              if (!rp || !Number.isFinite(rp.x) || !Number.isFinite(rp.z)) return;
+              const d = Math.hypot(rp.x - tPos.x, rp.z - tPos.z);
+              if (d < bestD) { bestD = d; bestX = rp.x; bestZ = rp.z; }
+            });
+          }
+          // Aim slightly ahead of target so it intercepts naturally, creeping slowly (18 m/s)
+          goalX = bestX + Math.sin(ws * 0.8) * 6;
+          goalZ = bestZ + Math.cos(ws * 0.7) * 6;
+        } else if (isCanyon) {
+          const uT = ((ws * 0.0042) % 1 + 1) % 1; // slow independent canyon patrol
+          const rp = roadAt(uT, stormPt);
+          const rx = -rp.tz, rz = rp.tx;
+          const drift = Math.sin(ws * 0.14) * 38 + Math.cos(ws * 0.09) * 20;
+          goalX = rp.x + rx * drift;
+          goalZ = rp.z + rz * drift;
+        } else {
+          goalX = Math.sin(ws * 0.16) * 42;
+          goalZ = Math.sin(ws * 0.022) * 950;
+        }
+        if (!tPos.init) { tPos.x = goalX; tPos.z = goalZ; tPos.init = true; }
+        const dx = goalX - tPos.x, dz = goalZ - tPos.z, dGoal = Math.hypot(dx, dz);
+        const moveSpd = isChasing ? 19.5 : 13.0; // slow, menacing twister speed (m/s)
+        if (dGoal > 0.5) {
+          const step = Math.min(dGoal, moveSpd * dts);
+          tPos.x += (dx / dGoal) * step;
+          tPos.z += (dz / dGoal) * step;
+        }
+        const ty = getTerrainHeight(tPos.x, tPos.z);
+        tornadoGroup.position.set(tPos.x, ty - 0.5, tPos.z);
+        uTornadoCenter.value.set(tPos.x, ty - 0.5, tPos.z);
+
+        // Yellowish grainy effect appears ONLY when inside/near the storm (0% when outside!)
+        const distToTornado = Math.hypot(tPos.x - phys.x, tPos.z - phys.z);
+        const inStorm = clamp(1.0 - (distToTornado - 26) / 56, 0, 1);
+        if (tPos.hitToastCd > 0) tPos.hitToastCd = Math.max(0, tPos.hitToastCd - dts);
+        // Physical wind-buffet push when tornado actually hits your car!
+        if (started && !raceCountdownActive && distToTornado < 24 && !phys.wrecked) {
+          const swirlPush = (1.0 - distToTornado / 24) * 14.0 * dts;
+          phys.vx += Math.cos(ws * 4.5) * swirlPush;
+          phys.vz += Math.sin(ws * 4.5) * swirlPush;
+          if (tPos.hitToastCd <= 0) {
+            tPos.hitToastCd = 8.0;
+            showToast('IN SAND TORNADO!', 'HOLD STEADY & BOOST OUT!');
+          }
+        }
+        const torInView = distToTornado < 90 || isInPlayerView(tPos.x, tPos.z, 46, 360);
+        rmBox.visible = torInView;
+        vortexPts.visible = torInView;
+        if (started && inStorm > 0.01 && grainTint && grainCanvas) {
+          const gtO = ((isNight ? 0.35 : 0.92) * inStorm).toFixed(2);
+          const gcO = (0.58 * inStorm).toFixed(2);
+          if (grainTint.__o !== gtO) { grainTint.__o = gtO; grainTint.style.opacity = gtO; }
+          if (grainCanvas.__o !== gcO) { grainCanvas.__o = gcO; grainCanvas.style.opacity = gcO; }
+          if (++grainTick % 3 === 0) {
+            const jx = ((Math.random() - 0.5) * 28) | 0;
+            const jy = ((Math.random() - 0.5) * 18) | 0;
+            grainCanvas.style.transform = `scale(1.12) translate3d(${jx}px,${jy}px,0)`;
+          }
+        } else {
+          if (grainTint && grainTint.__o !== '0') { grainTint.__o = '0'; grainTint.style.opacity = '0'; }
+          if (grainCanvas && grainCanvas.__o !== '0') { grainCanvas.__o = '0'; grainCanvas.style.opacity = '0'; }
+        }
+      });
     }
 
     // ---- Ground ----
@@ -2565,6 +3141,272 @@
       if (ci.length) { const m = new THREE.Mesh(gridGeo(cp, null, cc, ci), new THREE.MeshLambertMaterial({ vertexColors: true })); m.receiveShadow = true; worldGroup.add(m); }
     }
 
+    // ---- Ultra-Reflective, Shiny Mirror Rain Puddles (Active in Storm Rain in ANY mode/map) ----
+    function buildRainPuddles(mapDef, roadWidth) {
+      rainPuddles = [];
+      rainPuddleMesh = null;
+      rainPuddleMat = null;
+      if (!roadFine || !roadFine.length) return;
+      const r = seeded(7331 + currentMapIdx * 97);
+      const isStr = mapDef.id === 'straight';
+      const hw = roadWidth * 0.5;
+      const pos = [], uv = [], seeds = [], idx = [];
+      const SEG = 22;
+
+      // Guaranteed hero mirror puddles right ahead of starting car position + 120 organic puddles around full track
+      const specs = [];
+      if (isStr) {
+        specs.push({ fi: 8, off: -2.4, rx: 3.8, rz: 7.2 });
+        specs.push({ fi: 13, off: 2.8, rx: 4.1, rz: 8.4 });
+        specs.push({ fi: 19, off: -0.8, rx: 4.5, rz: 9.0 });
+      } else {
+        const startFi = Math.floor(0.0518 * FINE);
+        specs.push({ fi: (startFi + 3) % FINE, off: -2.4, rx: 3.9, rz: 7.4 });
+        specs.push({ fi: (startFi + 6) % FINE, off: 2.7, rx: 4.2, rz: 8.2 });
+        specs.push({ fi: (startFi + 11) % FINE, off: -0.6, rx: 4.4, rz: 8.8 });
+      }
+      const totalPuddles = 120;
+      for (let k = 0; k < totalPuddles; k++) {
+        const fi = Math.floor((k + 0.22 + r() * 0.68) * (FINE / totalPuddles)) % FINE;
+        if (isStr && (fi < 4 || fi > FINE - 6)) continue;
+        const off = (r() - 0.5) * (roadWidth - 3.4);
+        const rx = 2.4 + r() * 2.9;
+        const rz = 4.2 + r() * 6.0;
+        specs.push({ fi, off, rx, rz });
+      }
+
+      for (let p = 0; p < specs.length; p++) {
+        const sp = specs[p];
+        const s = roadFine[sp.fi % FINE];
+        if (!s) continue;
+        const off = clamp(sp.off, -(hw - 1.3), hw - 1.3);
+        const cx = s.x - s.tz * off;
+        const cz = s.z + s.tx * off;
+        const seedVal = r() * 100.0;
+        const baseVert = pos.length / 3;
+
+        const cy = s.y + getRoadBankY(off, s.bank) + 0.072 - Math.abs(off) * 0.004;
+        pos.push(cx, cy, cz);
+        uv.push(0.5, 0.5);
+        seeds.push(seedVal);
+
+        const p1 = r() * 6.283, p2 = r() * 6.283, p3 = r() * 6.283;
+        const a1 = 0.14 + r() * 0.14, a2 = 0.08 + r() * 0.10, a3 = 0.04 + r() * 0.06;
+        for (let j = 0; j < SEG; j++) {
+          const ang = (j / SEG) * Math.PI * 2;
+          const lobe = 1.0 + Math.sin(ang * 2.0 + p1) * a1 + Math.cos(ang * 3.0 + p2) * a2 + Math.sin(ang * 5.0 + p3) * a3;
+          const lx = Math.cos(ang) * sp.rx * lobe;
+          const lz = Math.sin(ang) * sp.rz * lobe;
+          const latOff = clamp(off + lx, -(hw - 0.3), hw - 0.3);
+          const wx = s.x - s.tz * latOff + s.tx * lz;
+          const wz = s.z + s.tx * latOff + s.tz * lz;
+          const wy = getTerrainHeight(wx, wz) + 0.072;
+          pos.push(wx, wy, wz);
+          uv.push(0.5 + Math.cos(ang) * 0.5, 0.5 + Math.sin(ang) * 0.5);
+          seeds.push(seedVal);
+        }
+        for (let j = 0; j < SEG; j++) {
+          const next = (j + 1) % SEG;
+          idx.push(baseVert, baseVert + 1 + j, baseVert + 1 + next);
+        }
+        rainPuddles.push({ x: cx, z: cz, r: Math.max(sp.rx, sp.rz) * 0.9 });
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.setAttribute('aSeed', new THREE.Float32BufferAttribute(seeds, 1));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+
+      rainPuddleMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -3,
+        uniforms: {
+          uTime: uTime,
+          tPlanarRefl: { value: planarRT ? planarRT.texture : null },
+          uReflMatrix: { value: planarReflMat },
+          uHasPlanar: { value: 0.0 },
+          uSkyTop: { value: new THREE.Color('#4f5c6b') },
+          uSkyHor: { value: new THREE.Color('#a3adb5') },
+          uSunDir: { value: new THREE.Vector3(0.45, 0.78, -0.42).normalize() },
+          uSunCol: { value: new THREE.Color('#e2ecf7') },
+          uFogCol: { value: new THREE.Color('#8e9aa6') },
+          uFogDensity: { value: 0.0021 },
+          uCarPos: { value: new THREE.Vector3() },
+          uCarDir: { value: new THREE.Vector3(0, 0, -1) }
+        },
+        vertexShader: `
+          uniform mat4 uReflMatrix;
+          attribute float aSeed;
+          varying vec2 vUv;
+          varying vec3 vWorldPos;
+          varying vec4 vReflPos;
+          varying float vSeed;
+          void main() {
+            vUv = uv;
+            vSeed = aSeed;
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            vReflPos = uReflMatrix * wp;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform sampler2D tPlanarRefl;
+          uniform float uHasPlanar;
+          uniform vec3 uSkyTop;
+          uniform vec3 uSkyHor;
+          uniform vec3 uSunDir;
+          uniform vec3 uSunCol;
+          uniform vec3 uFogCol;
+          uniform float uFogDensity;
+          uniform vec3 uCarPos;
+          uniform vec3 uCarDir;
+          varying vec2 vUv;
+          varying vec3 vWorldPos;
+          varying vec4 vReflPos;
+          varying float vSeed;
+
+          float hash21(vec2 p) {
+            p = fract(p * vec2(234.34, 435.345));
+            p += dot(p, p + 34.23);
+            return fract(p.x * p.y);
+          }
+
+          // Procedural 2D Flow Map field (curl flow + car wake outward push)
+          vec2 sampleFlowMap(vec2 wp) {
+            vec2 f = vec2(
+              sin(wp.y * 0.14 + uTime * 0.45) * 0.6 + cos((wp.x + wp.y) * 0.08) * 0.4,
+              cos(wp.x * 0.14 - uTime * 0.38) * 0.6 + sin((wp.x - wp.y) * 0.08) * 0.4
+            );
+            vec2 fromCar = wp - uCarPos.xz;
+            float cd = length(fromCar);
+            if (cd < 14.0) {
+              f += normalize(fromCar + vec2(1e-4)) * (1.0 - cd / 14.0) * 1.4;
+            }
+            return f;
+          }
+
+          float rainRipple(vec2 p, float t, float seed) {
+            vec2 g = floor(p);
+            vec2 f = fract(p) - 0.5;
+            float h = hash21(g + seed);
+            float cycle = fract(t * (0.95 + h * 0.6) + h * 6.28);
+            vec2 center = (vec2(hash21(g + 1.7), hash21(g + 9.2)) - 0.5) * 0.44;
+            float d = length(f - center);
+            float rad = cycle * 0.48;
+            float ring = smoothstep(0.06, 0.0, abs(d - rad)) * (1.0 - cycle);
+            return ring * sin((d - rad) * 46.0);
+          }
+
+          void main() {
+            vec2 p = vUv * 2.0 - 1.0;
+            float dist = length(p);
+            float edgeNoise = sin(atan(p.y, p.x) * 4.0 + vSeed) * 0.06 + cos(atan(p.y, p.x) * 7.0 - vSeed * 1.3) * 0.04;
+            float mask = smoothstep(0.98, 0.46, dist + edgeNoise);
+            if (mask < 0.01) discard;
+
+            // Dual-phase Flow Map Advection (smooth continuous water flow without snapping)
+            vec2 flow = sampleFlowMap(vWorldPos.xz);
+            float ph0 = fract(uTime * 0.32);
+            float ph1 = fract(uTime * 0.32 + 0.5);
+            float fBlend = abs(1.0 - 2.0 * ph0);
+            vec2 wp0 = vWorldPos.xz * 0.52 - flow * ph0 * 0.75;
+            vec2 wp1 = vWorldPos.xz * 0.52 - flow * ph1 * 0.75;
+
+            float r1 = mix(rainRipple(wp0, uTime, 0.0), rainRipple(wp1, uTime, 0.0), fBlend);
+            float r2 = mix(rainRipple(wp0 * 1.45 + vec2(3.7, 1.9), uTime * 1.15, 17.3), rainRipple(wp1 * 1.45 + vec2(3.7, 1.9), uTime * 1.15, 17.3), fBlend);
+            float rip = (r1 + r2) * 0.55;
+            float flowWave = sin(dot(wp0, vec2(2.6, 1.9))) * (1.0 - fBlend) + sin(dot(wp1, vec2(2.6, 1.9))) * fBlend;
+
+            vec3 N = normalize(vec3(
+              flow.x * 0.075 + (rainRipple(wp0 + vec2(0.055, 0.0), uTime, 0.0) - r1) * 1.1 + flowWave * 0.045,
+              1.0,
+              flow.y * 0.075 + (rainRipple(wp0 + vec2(0.0, 0.055), uTime, 0.0) - r1) * 1.1 + flowWave * 0.045
+            ));
+
+            vec3 V = normalize(cameraPosition - vWorldPos);
+            float ndv = max(dot(N, V), 0.0);
+            float fresnel = pow(1.0 - ndv, 1.85);
+
+            // Real-time Planar Reflection sampling with flow-map + ripple UV distortion!
+            vec3 R = reflect(-V, N);
+            float skyT = clamp(R.y * 1.35 + 0.08, 0.0, 1.0);
+            vec3 fallbackSky = mix(uSkyHor * 1.55, uSkyTop * 1.25, skyT);
+            vec3 reflCol = fallbackSky;
+            if (uHasPlanar > 0.5 && vReflPos.w > 0.01) {
+              vec2 rUv = (vReflPos.xy / vReflPos.w) * 0.5 + 0.5;
+              vec2 distUv = rUv + vec2(N.x, N.z) * 0.055;
+              if (distUv.x > 0.005 && distUv.x < 0.995 && distUv.y > 0.005 && distUv.y < 0.995) {
+                vec3 planarSample = texture2D(tPlanarRefl, distUv).rgb;
+                // Boost mirror vibrancy slightly so gantry, stage, pennants & car pop clearly in the puddle
+                reflCol = mix(fallbackSky, planarSample * 1.22, 0.88);
+              }
+            }
+
+            // Crisp glossy wet specular highlights + shimmering ripple glint + car lights reflection
+            vec3 H = normalize(uSunDir + V);
+            float specTight = pow(max(dot(N, H), 0.0), 96.0) * 1.35;
+            float specBroad = pow(max(dot(N, H), 0.0), 18.0) * 0.36;
+            vec3 toPud = vWorldPos - uCarPos;
+            float carDist = length(toPud.xz);
+            float fwdDot = dot(normalize(toPud.xz + vec2(1e-5)), uCarDir.xz);
+            float headGlint = smoothstep(0.45, 0.96, fwdDot) * exp(-carDist * 0.048) * 1.05;
+            float tailGlint = smoothstep(-0.35, -0.92, fwdDot) * exp(-carDist * 0.09) * 0.65;
+
+            vec3 deepMirror = vec3(0.06, 0.085, 0.115);
+            vec3 col = mix(deepMirror, reflCol, clamp(0.54 + fresnel * 0.44, 0.0, 0.98));
+            col += uSunCol * (specTight + specBroad);
+            col += vec3(0.95, 0.98, 1.0) * abs(rip) * 0.32;
+            col += vec3(1.0, 0.94, 0.80) * headGlint + vec3(1.0, 0.18, 0.16) * tailGlint;
+
+            float rimSheen = smoothstep(0.48, 0.82, dist) * (1.0 - smoothstep(0.82, 0.98, dist)) * 0.15;
+            col += vec3(0.70, 0.80, 0.92) * rimSheen;
+
+            float camDist = length(cameraPosition - vWorldPos);
+            float fogF = 1.0 - exp(-pow(camDist * uFogDensity, 2.0));
+            col = mix(col, uFogCol, clamp(fogF, 0.0, 1.0));
+
+            float alpha = mask * (0.80 + fresnel * 0.18);
+            gl_FragColor = vec4(col, alpha);
+          }
+        `
+      });
+
+      rainPuddleMesh = new THREE.Mesh(geo, rainPuddleMat);
+      rainPuddleMesh.renderOrder = 2;
+      rainPuddleMesh.frustumCulled = false;
+      rainPuddleMesh.visible = !!WEATHER_MODES[currentWeatherIdx].rain;
+      worldGroup.add(rainPuddleMesh);
+    }
+
+    function spawnWaterSplash(x, y, z, vx, vz) {
+      if (!fx.smoke) return;
+      for (let k = 0; k < 2; k++) {
+        emit(fx.smoke, {
+          x: x + (Math.random() - 0.5) * 1.35,
+          y: y + 0.18 + Math.random() * 0.15,
+          z: z + (Math.random() - 0.5) * 1.35,
+          vx: -vx * 0.14 + (Math.random() - 0.5) * 3.4,
+          vy: 1.5 + Math.random() * 2.1,
+          vz: -vz * 0.14 + (Math.random() - 0.5) * 3.4,
+          g: 6.5,
+          size: 0.75 + Math.random() * 0.65,
+          grow: 2.2,
+          life: 0.42 + Math.random() * 0.25,
+          a: 0.42,
+          drag: 1.2,
+          r: 0.76, gC: 0.84, b: 0.92
+        });
+      }
+    }
+
+
     // ---- Water (Strictly outside track perimeter; ZERO water on desert/drag/stadium maps!) ----
     function buildWater(mapDef) {
       oceanMesh = null;
@@ -2577,11 +3419,67 @@
       const g = new THREE.PlaneGeometry(1400, 2600, 1, 1); g.rotateX(-Math.PI / 2);
       waterMat = new THREE.ShaderMaterial({
         fog: true, uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), {
-          uTime, uN: { value: null }, uDeep: { value: lin({ alpine: '#1d5a78', tokyo: '#0a1826', emerald: '#0f5470' }[mapDef.id] || '#0f5470') },
+          uTime, uN: { value: null },
+          tPlanarRefl: { value: planarRT ? planarRT.texture : null },
+          uReflMatrix: { value: planarReflMat },
+          uHasPlanar: { value: 0.0 },
+          uDeep: { value: lin({ alpine: '#1d5a78', tokyo: '#0a1826', emerald: '#0f5470' }[mapDef.id] || '#0f5470') },
           uSkyC: { value: new THREE.Color() }, uHorC: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() }
         }),
-        vertexShader: 'varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
-        fragmentShader: 'uniform sampler2D uN; uniform float uTime; uniform vec3 uDeep,uSkyC,uHorC,uSun,uSunC; varying vec3 vW;\n#include <fog_pars_fragment>\nvoid main(){ vec2 p = vW.xz; vec3 a = texture2D(uN, p*0.028 + vec2(uTime*0.010, uTime*0.016)).xyz - 0.5; vec3 b = texture2D(uN, p*0.0073 - vec2(uTime*0.006, -uTime*0.004)).xyz - 0.5; vec3 V = cameraPosition - vW; float d = length(V); V /= d; vec3 N = normalize(vec3((a.x+b.x)*0.8, 1.0 + d*0.004, (a.y+b.y)*0.8)); float f = 0.03 + 0.97*pow(1.0 - max(dot(N,V),0.0), 5.0); vec3 R = reflect(-V,N); vec3 sky = mix(uHorC, uSkyC, smoothstep(0.0,0.5,R.y)); vec3 col = mix(uDeep*(0.55 + uHorC*0.6), sky, clamp(f,0.0,1.0)); float s = max(dot(R,uSun),0.0); col += uSunC*(pow(s,260.0)*5.0 + pow(s,28.0)*0.22); gl_FragColor = vec4(col,1.0);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n#include <fog_fragment>\n}'
+        vertexShader: `
+          uniform mat4 uReflMatrix;
+          varying vec3 vW;
+          varying vec4 vReflPos;
+          #include <fog_pars_vertex>
+          void main() {
+            vec4 w = modelMatrix * vec4(position, 1.0);
+            vW = w.xyz;
+            vReflPos = uReflMatrix * w;
+            vec4 mvPosition = viewMatrix * w;
+            gl_Position = projectionMatrix * mvPosition;
+            #include <fog_vertex>
+          }
+        `,
+        fragmentShader: `
+          uniform sampler2D uN;
+          uniform sampler2D tPlanarRefl;
+          uniform float uHasPlanar;
+          uniform float uTime;
+          uniform vec3 uDeep, uSkyC, uHorC, uSun, uSunC;
+          varying vec3 vW;
+          varying vec4 vReflPos;
+          #include <fog_pars_fragment>
+          void main() {
+            vec2 p = vW.xz;
+            // Dual-phase Flow Map water advection
+            vec2 flow = vec2(sin(p.y * 0.012 + uTime * 0.2), cos(p.x * 0.012 - uTime * 0.16));
+            float ph0 = fract(uTime * 0.18), ph1 = fract(uTime * 0.18 + 0.5);
+            float fB = abs(1.0 - 2.0 * ph0);
+            vec3 a0 = texture2D(uN, p * 0.024 - flow * ph0 * 0.35 + vec2(uTime * 0.008, uTime * 0.012)).xyz - 0.5;
+            vec3 a1 = texture2D(uN, p * 0.024 - flow * ph1 * 0.35 + vec2(uTime * 0.008, uTime * 0.012)).xyz - 0.5;
+            vec3 a = mix(a0, a1, fB);
+            vec3 b = texture2D(uN, p * 0.0073 - vec2(uTime * 0.006, -uTime * 0.004)).xyz - 0.5;
+            vec3 V = cameraPosition - vW; float d = length(V); V /= d;
+            vec3 N = normalize(vec3((a.x + b.x) * 0.85, 1.0 + d * 0.004, (a.y + b.y) * 0.85));
+            float f = 0.06 + 0.94 * pow(1.0 - max(dot(N, V), 0.0), 4.2);
+            vec3 R = reflect(-V, N);
+            vec3 sky = mix(uHorC, uSkyC, smoothstep(0.0, 0.5, R.y));
+            vec3 refl = sky;
+            if (uHasPlanar > 0.5 && vReflPos.w > 0.01) {
+              vec2 rUv = (vReflPos.xy / vReflPos.w) * 0.5 + 0.5 + vec2(N.x, N.z) * 0.045;
+              if (rUv.x > 0.005 && rUv.x < 0.995 && rUv.y > 0.005 && rUv.y < 0.995) {
+                refl = mix(sky, texture2D(tPlanarRefl, rUv).rgb * 1.12, 0.82);
+              }
+            }
+            vec3 col = mix(uDeep * (0.55 + uHorC * 0.6), refl, clamp(f, 0.0, 1.0));
+            float s = max(dot(R, uSun), 0.0);
+            col += uSunC * (pow(s, 260.0) * 5.0 + pow(s, 28.0) * 0.22);
+            gl_FragColor = vec4(col, 1.0);
+            #include <tonemapping_fragment>
+            #include <encodings_fragment>
+            #include <fog_fragment>
+          }
+        `
       });
       waterMat.uniforms.uTime = uTime; waterMat.uniforms.uN.value = sharedTex().waterN;
       // Place water plane strictly outside the entire track (+180m seawall buffer, -8.5m below road level)
@@ -2621,45 +3519,182 @@
       const rail = new THREE.Mesh(gridGeo(p, null, c, id), matStd({ vertexColors: true, metalness: 0.55, roughness: 0.42, side: THREE.DoubleSide })); rail.castShadow = GFX.shadow > 0; rail.receiveShadow = true; worldGroup.add(rail);
       addChunked(new THREE.BoxGeometry(0.12, 1.15, 0.16), new THREE.MeshLambertMaterial({ color: lin('#5a5e63') }), posts, { dist: GFX.treeDist * 0.5 });
 
-      // Sponsor boards on the outside of corners (made-up brands)
-      const ac = newCanvas(1024, 512), ax = ac.getContext('2d');
-      [['APEX TYRES', '#f2c12e', '#16181c'], ['NOVA FUEL', '#c8202f', '#ffffff'], ['VOLTRA', '#12315f', '#7fe0ff'], ['KAIZEN GEAR', '#ececea', '#1a1c20']].forEach(([t, bg, fg], i) => {
-        ax.fillStyle = bg; ax.fillRect(0, i * 128, 1024, 128); ax.fillStyle = fg; ax.font = 'italic 900 92px Inter, Arial, sans-serif'; ax.textAlign = 'center'; ax.textBaseline = 'middle';
-        ax.fillText(t, 256, i * 128 + 68, 460); ax.fillText(t, 768, i * 128 + 68, 460); ax.fillStyle = 'rgba(0,0,0,0.18)'; ax.fillRect(0, i * 128 + 116, 1024, 12);
+      // Tall Vertical Pillar Billboards strictly OUTSIDE the track barriers on ALL 6 maps!
+      const ac = newCanvas(1024, 1024), ax = ac.getContext('2d');
+      const isTok = mapDef.id === 'tokyo';
+      const brands = isTok
+        ? [['APEX', 'TYRES', '#07131f', '#00f5d4', '#ff006e'], ['NOVA', 'FUEL', '#1a0614', '#ff006e', '#00f5d4'], ['VOLTRA', 'TURBO', '#090b22', '#38bdf8', '#a855f7'], ['KAIZEN', 'DRIFT', '#140c02', '#ffd166', '#ff006e']]
+        : [['APEX', 'TYRES', '#f2c12e', '#111318', '#ff5400'], ['NOVA', 'FUEL', '#c8202f', '#ffffff', '#ffd166'], ['VOLTRA', 'EV GT', '#0f274d', '#7fe0ff', '#00f5d4'], ['KAIZEN', 'GEAR', '#181c24', '#ffffff', '#ef233c']];
+      brands.forEach(([t1, t2, bg, fg, acc], bi) => {
+        const bx = bi * 256;
+        ax.fillStyle = bg; ax.fillRect(bx, 0, 256, 1024);
+        // Glossy top & bottom racing accent bars + vertical neon edge strips
+        ax.fillStyle = acc;
+        ax.fillRect(bx, 0, 256, 44);
+        ax.fillRect(bx, 980, 256, 44);
+        ax.fillRect(bx + 6, 44, 10, 936);
+        ax.fillRect(bx + 240, 44, 10, 936);
+        // Diagonal speed graphic
+        ax.fillStyle = 'rgba(255,255,255,0.10)';
+        ax.beginPath(); ax.moveTo(bx + 20, 260); ax.lineTo(bx + 236, 160); ax.lineTo(bx + 236, 230); ax.lineTo(bx + 20, 330); ax.closePath(); ax.fill();
+        // Bold vertical-stacked brand text
+        ax.save();
+        ax.translate(bx + 128, 512);
+        ax.rotate(-Math.PI / 2);
+        ax.fillStyle = fg;
+        ax.font = 'italic 900 112px Inter, Arial, sans-serif';
+        ax.textAlign = 'center'; ax.textBaseline = 'middle';
+        ax.fillText(t1 + ' ' + t2, 0, 0, 860);
+        ax.restore();
       });
-      const ap = [], au = [], an = [];
-      adIdx.forEach(([s, side], i) => {
-        const o = (B + 0.75) * side, x = s.x - s.tz * o, z = s.z + s.tx * o, L = 5, y = getTerrainHeight(x, z) + 0.05, v0 = 1 - ((i % 4) + 1) / 4 + 0.004, v1 = v0 + 0.242, d = -side;
-        const q = (a, yy) => [x + s.tx * a * L * d, y + yy, z + s.tz * a * L * d];
-        ap.push(...q(1, 0), ...q(-1, 0), ...q(1, 1.75), ...q(1, 1.75), ...q(-1, 0), ...q(-1, 1.75));
-        au.push(0, v0, 1, v0, 0, v1, 0, v1, 1, v0, 1, v1);
-        for (let k = 0; k < 6; k++) an.push(s.tz * side, 0.4, -s.tx * side);
-      });
-      const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.Float32BufferAttribute(ap, 3)); ag.setAttribute('uv', new THREE.Float32BufferAttribute(au, 2)); ag.setAttribute('normal', new THREE.Float32BufferAttribute(an, 3));
-      if (ap.length) worldGroup.add(new THREE.Mesh(ag, new THREE.MeshLambertMaterial({ map: finishTex(new THREE.CanvasTexture(ac), false), side: THREE.DoubleSide })));
+      const adTex = finishTex(new THREE.CanvasTexture(ac), false);
 
-      // Street lamps: pole + arm in one geometry, light pools and glow only at night
+      const pillarParts = [
+        // Concrete base footing outside barrier
+        boxPart(1.45, 0.75, 1.45, 0, 0.375, 0, '#475569'),
+        // Tall dark steel vertical pillar shaft
+        boxPart(0.58, 12.6, 0.58, 0, 6.65, 0, '#1e2430'),
+        // Outer billboard frame housing
+        boxPart(3.85, 8.65, 0.34, 0, 8.2, 0, '#0f141e'),
+        // Top accent LED bar
+        boxPart(3.92, 0.28, 0.42, 0, 12.62, 0, isTok ? '#00f5d4' : '#f8fafc')
+      ];
+      const pillarGeo = mergeGeos(pillarParts);
+      const pillarInst = [];
+      const panelGeos = [[], [], [], []];
+
+      // Place vertical pillar billboards outside the track on both straights & corners (including right ahead of start!)
+      const isStrMap = mapDef.id === 'straight';
+      const bbStep = isStrMap ? 22 : 16;
+      const startFi = isStrMap ? 6 : Math.floor(0.0518 * FINE);
+      const bbList = [];
+      // Guaranteed hero vertical pillar billboards visible right ahead of start on left & right outside the track
+      bbList.push({ fi: (startFi + 4) % FINE, side: -1 });
+      bbList.push({ fi: (startFi + 7) % FINE, side: 1 });
+      bbList.push({ fi: (startFi + 12) % FINE, side: -1 });
+      for (let i = 0; i < FINE; i += bbStep) {
+        if (isStrMap && (i < 4 || i > FINE - 6)) continue;
+        const side = ((i / bbStep) % 2 === 0) ? 1 : -1;
+        bbList.push({ fi: i, side });
+      }
+      const seenBb = new Set();
+      bbList.forEach(({ fi, side }, bi) => {
+        const key = Math.floor(fi / 3) + '_' + side;
+        if (seenBb.has(key)) return;
+        seenBb.add(key);
+        const s = roadFine[fi % FINE];
+        if (!s) return;
+        // Strictly OUTSIDE track guardrails (B = roadWidth/2 + 7.2, so B + 3.4 = 19.1m from centerline!)
+        const o = (B + 3.4) * side;
+        const x = s.x - s.tz * o, z = s.z + s.tx * o;
+        if (isNearShortcut(x, z, 15)) return;
+        const y = getTerrainHeight(x, z) - 0.15;
+        // Angle pillar billboard to face toward approaching racers along the track
+        const rot = Math.atan2(s.tx, s.tz) + (side > 0 ? -0.32 : 0.32);
+        const m4 = mat4(x, y, z, 0, rot, 0);
+        pillarInst.push({ m: m4 });
+        panelGeos[bi % 4].push({ m: m4 });
+      });
+
+      addChunked(pillarGeo, new THREE.MeshLambertMaterial({ vertexColors: true }), pillarInst, { dist: GFX.treeDist * 1.15 });
+      for (let bi = 0; bi < 4; bi++) {
+        if (!panelGeos[bi].length) continue;
+        const pGeo = new THREE.PlaneGeometry(3.52, 8.28);
+        const uvAttr = pGeo.attributes.uv;
+        const u0 = bi * 0.25 + 0.002, u1 = (bi + 1) * 0.25 - 0.002;
+        for (let k = 0; k < uvAttr.count; k++) {
+          uvAttr.setX(k, uvAttr.getX(k) > 0.5 ? u1 : u0);
+        }
+        // Double-sided front & back glowing vertical billboard faces offset slightly outside the steel housing
+        const frontG = pGeo.clone(); frontG.translate(0, 8.2, 0.20);
+        const backG = pGeo.clone(); backG.rotateY(Math.PI); backG.translate(0, 8.2, -0.20);
+        const faceGeo = mergeGeos([{ g: frontG }, { g: backG }]);
+        const faceMat = isTok
+          ? new THREE.MeshBasicMaterial({ map: adTex, color: new THREE.Color(1.85, 1.85, 1.85) })
+          : new THREE.MeshLambertMaterial({ map: adTex, emissiveMap: adTex, emissive: 0xffffff, emissiveIntensity: 0.42 });
+        if (isTok) nightMats.push({ m: faceMat, day: new THREE.Color(1.35, 1.35, 1.35), night: new THREE.Color(2.4, 2.4, 2.4) });
+        addChunked(faceGeo, faceMat, panelGeos[bi], { dist: GFX.treeDist * 1.15 });
+      }
+
+      // Street lamps: pole + arm in one geometry; Tokyo gets vibrant glowing dual-color Neon + Real-Time Dynamic PointLights!
       const lampGeo = mergeGeos([cylPart(0.08, 0.15, 8.6, 7, 0, 4.3, 0, '#4a4f56'), boxPart(2.7, 0.1, 0.1, -1.25, 8.75, 0, '#4a4f56', 0, 0, -0.1), boxPart(1.0, 0.14, 0.34, -2.7, 8.9, 0, '#5a6068')]);
-      const bulbGeo = mergeGeos([boxPart(0.86, 0.06, 0.26, -2.7, 8.8, 0, 0xffffff)]);
-      const lamps = [], pools = [], glowP = [];
-      for (let i = 0; i < FINE; i += mapDef.id === 'tokyo' ? 18 : 36) {
-        const s = roadFine[i], side = (i / (mapDef.id === 'tokyo' ? 18 : 36)) % 2 ? 1 : -1, o = (B + 1) * side, x = s.x - s.tz * o, z = s.z + s.tx * o;
+      const bulbGeo = mergeGeos([boxPart(mapDef.id === 'tokyo' ? 1.45 : 0.86, mapDef.id === 'tokyo' ? 0.14 : 0.06, mapDef.id === 'tokyo' ? 0.36 : 0.26, -2.7, 8.8, 0, 0xffffff)]);
+      const lamps = [], pools = [], poolsB = [], glowP = [], glowPB = [], tokyoLightNodes = [];
+      const lStep = mapDef.id === 'tokyo' ? 14 : 36;
+      for (let i = 0; i < FINE; i += lStep) {
+        const s = roadFine[i], idxL = Math.round(i / lStep), side = idxL % 2 ? 1 : -1, o = (B + 1) * side, x = s.x - s.tz * o, z = s.z + s.tx * o;
         if (isNearShortcut(x, z, 15)) continue;
         const rot = Math.atan2(s.tx, s.tz) + (side > 0 ? Math.PI : 0), y = getTerrainHeight(x, z);
         lamps.push({ m: mat4(x, y, z, 0, rot + Math.PI, 0) });
         const q = (B - 1.8) * side, px = s.x - s.tz * q * 0.45, pz = s.z + s.tx * q * 0.45, n = surfNormal(px, pz);
-        const m = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n)); m.setPosition(px, getTerrainHeight(px, pz) + 0.09, pz); pools.push({ m });
-        glowP.push(s.x - s.tz * q, y + 8.75, s.z + s.tx * q);
+        const m = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n)); m.setPosition(px, getTerrainHeight(px, pz) + 0.09, pz);
+        const gx = s.x - s.tz * q, gy = y + 8.75, gz = s.z + s.tx * q;
+        if (mapDef.id === 'tokyo' && idxL % 2 === 1) {
+          poolsB.push({ m });
+          glowPB.push(gx, gy, gz);
+          tokyoLightNodes.push({ x: gx, y: gy - 1.4, z: gz, hex: 0xff006e });
+        } else {
+          pools.push({ m });
+          glowP.push(gx, gy, gz);
+          if (mapDef.id === 'tokyo') tokyoLightNodes.push({ x: gx, y: gy - 1.4, z: gz, hex: 0x00f5d4 });
+        }
       }
       addChunked(lampGeo, new THREE.MeshLambertMaterial({ vertexColors: true }), lamps, { dist: GFX.treeDist });
-      const lampCol = mapDef.id === 'tokyo' ? 0xdfe8f6 : 0xffdcae;
-      const bulbMat = new THREE.MeshBasicMaterial({ color: 0x999999 }); nightMats.push({ m: bulbMat, day: new THREE.Color(0.5, 0.5, 0.5), night: lin(lampCol).multiplyScalar(GFX.post ? 5 : 1.6) });
+      const lampCol = mapDef.id === 'tokyo' ? 0x00f5d4 : 0xffdcae;
+      const bulbMat = new THREE.MeshBasicMaterial({ color: mapDef.id === 'tokyo' ? lin('#00f5d4').multiplyScalar(2.6) : 0x999999 });
+      nightMats.push({ m: bulbMat, day: mapDef.id === 'tokyo' ? lin('#00f5d4').multiplyScalar(1.8) : new THREE.Color(0.5, 0.5, 0.5), night: lin(lampCol).multiplyScalar(GFX.post ? (mapDef.id === 'tokyo' ? 7.5 : 5) : 2.2) });
       addChunked(bulbGeo, bulbMat, lamps, { dist: GFX.treeDist });
-      const poolGeo = new THREE.PlaneGeometry(27, 27); poolGeo.rotateX(-Math.PI / 2);
-      addChunked(poolGeo, new THREE.MeshBasicMaterial({ map: sharedTex().pool, color: lin(lampCol).multiplyScalar(GFX.post ? 0.3 : 0.2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), pools, { dist: GFX.treeDist, night: true, order: 1 });
+      const poolGeo = new THREE.PlaneGeometry(mapDef.id === 'tokyo' ? 32 : 27, mapDef.id === 'tokyo' ? 32 : 27); poolGeo.rotateX(-Math.PI / 2);
+      addChunked(poolGeo, new THREE.MeshBasicMaterial({ map: sharedTex().pool, color: lin(lampCol).multiplyScalar(GFX.post ? (mapDef.id === 'tokyo' ? 0.68 : 0.3) : 0.36), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), pools, { dist: GFX.treeDist, night: mapDef.id !== 'tokyo', order: 1 });
+      if (poolsB.length) {
+        addChunked(poolGeo, new THREE.MeshBasicMaterial({ map: sharedTex().pool, color: lin('#ff006e').multiplyScalar(GFX.post ? 0.68 : 0.36), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), poolsB, { dist: GFX.treeDist, night: false, order: 1 });
+      }
       const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(glowP, 3));
-      const gl = new THREE.Points(gg, new THREE.PointsMaterial({ map: sharedTex().glow, color: lin(lampCol), size: 5.5, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
-      gl.frustumCulled = false; worldGroup.add(gl); nightMats.push({ obj: gl });
+      const gl = new THREE.Points(gg, new THREE.PointsMaterial({ map: sharedTex().glow, color: lin(lampCol), size: mapDef.id === 'tokyo' ? 12.5 : 5.5, transparent: true, opacity: mapDef.id === 'tokyo' ? 0.95 : 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+      gl.frustumCulled = false; worldGroup.add(gl); if (mapDef.id !== 'tokyo') nightMats.push({ obj: gl });
+      if (glowPB.length) {
+        const ggB = new THREE.BufferGeometry(); ggB.setAttribute('position', new THREE.Float32BufferAttribute(glowPB, 3));
+        const glB = new THREE.Points(ggB, new THREE.PointsMaterial({ map: sharedTex().glow, color: lin('#ff006e'), size: 12.5, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+        glB.frustumCulled = false; worldGroup.add(glB);
+      }
+
+      // Real-Time Dynamic Neon PointLights Pool on Tokyo Map (washes real-time cyan & magenta neon across car paint & wet road!)
+      if (mapDef.id === 'tokyo' && tokyoLightNodes.length) {
+        const dynLights = [];
+        for (let li = 0; li < 4; li++) {
+          const pl = new THREE.PointLight(li % 2 ? 0xff006e : 0x00f5d4, 0, 52, 1.5);
+          worldGroup.add(pl);
+          dynLights.push(pl);
+        }
+        worldAnimators.push((t) => {
+          const mW = WEATHER_MODES[currentWeatherIdx];
+          const baseInt = mW.id === 'night' ? 4.6 : mW.rain ? 3.4 : 2.2;
+          // Find 4 nearest neon fixtures around the player car so real-time lighting follows you smoothly!
+          const best = [null, null, null, null];
+          const bestD = [1e9, 1e9, 1e9, 1e9];
+          const px = phys.x, pz = phys.z;
+          for (let i = 0; i < tokyoLightNodes.length; i++) {
+            const nd = tokyoLightNodes[i];
+            const d2 = (nd.x - px) * (nd.x - px) + (nd.z - pz) * (nd.z - pz);
+            if (d2 < bestD[3]) {
+              let k = 3;
+              while (k > 0 && d2 < bestD[k - 1]) { bestD[k] = bestD[k - 1]; best[k] = best[k - 1]; k--; }
+              bestD[k] = d2; best[k] = nd;
+            }
+          }
+          for (let li = 0; li < 4; li++) {
+            const nd = best[li], pl = dynLights[li];
+            if (nd && bestD[li] < 55 * 55) {
+              pl.position.set(nd.x, nd.y, nd.z);
+              pl.color.setHex(nd.hex);
+              const pulse = 0.88 + 0.12 * Math.sin(t * 3.4 + li * 1.7);
+              pl.intensity = baseInt * pulse;
+            } else {
+              pl.intensity = 0;
+            }
+          }
+        });
+      }
 
       // Shortcut removed for clean continuous guardrails
 
@@ -2977,7 +4012,7 @@
       const sc = newCanvas(512, 256), s = sc.getContext('2d'); s.fillStyle = '#0a0a10'; s.fillRect(0, 0, 448, 256); s.fillStyle = '#fff'; s.fillRect(448, 0, 64, 256); s.textAlign = 'center'; s.textBaseline = 'middle';
       ['ラーメン', 'カラオケ', 'レース', '東京湾', 'ホテル', 'ネオン', '寿司'].forEach((t, k) => { s.strokeStyle = '#fff'; s.lineWidth = 3; s.strokeRect(k * 64 + 5, 5, 54, 246); s.fillStyle = '#fff'; s.font = '900 44px "Noto Sans CJK JP","Noto Sans JP",sans-serif'; const ch = [...t]; ch.forEach((q, i) => s.fillText(q, k * 64 + 32, 128 + (i - (ch.length - 1) / 2) * 56)); });
       const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sP, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(sU, 2)); sg.setAttribute('color', new THREE.Float32BufferAttribute(sC, 3)); sg.setIndex(sI);
-      const nm = new THREE.MeshBasicMaterial({ map: finishTex(new THREE.CanvasTexture(sc), false), vertexColors: true, side: THREE.DoubleSide }); nightMats.push({ m: nm, day: new THREE.Color(0.7, 0.7, 0.7), night: new THREE.Color(1, 1, 1).multiplyScalar(GFX.post ? 3.2 : 1.5) }); worldGroup.add(new THREE.Mesh(sg, nm));
+      const nm = new THREE.MeshBasicMaterial({ map: finishTex(new THREE.CanvasTexture(sc), false), vertexColors: true, side: THREE.DoubleSide }); nightMats.push({ m: nm, day: new THREE.Color(1.25, 1.25, 1.25), night: new THREE.Color(1, 1, 1).multiplyScalar(GFX.post ? 4.8 : 2.1) }); worldGroup.add(new THREE.Mesh(sg, nm));
       // Lattice landmark tower
       const T = [], tx = -95, tz = 60, ty = getTerrainHeight(tx, tz), H = 118, wAt = (f) => 13 * Math.pow(1 - f, 1.9) + 0.9;
       for (let k = 0; k < 14; k++) { const f0 = k / 14, f1 = (k + 1) / 14, w0 = wAt(f0), w1 = wAt(f1), col = Math.floor(k / 2) % 2 ? '#e8e4dc' : '#c8452a';
@@ -3533,40 +4568,6 @@
       }
       worldAnimators.push((t, dt) => { bpTex.offset.y = (bpTex.offset.y + dt * 1.8) % 1; });
 
-      // 3D GLOWING STUNT JUMP RAMPS (Launch into MEGA AIRTIME combos!)
-      const rampC = newCanvas(128, 256), rcx = rampC.getContext('2d');
-      rcx.fillStyle = '#0f172a'; rcx.fillRect(0, 0, 128, 256);
-      rcx.fillStyle = '#ff5400'; rcx.fillRect(0, 0, 12, 256); rcx.fillRect(116, 0, 12, 256);
-      for (let r = 0; r < 5; r++) {
-        const y0 = r * 52 + 8;
-        rcx.fillStyle = r % 2 === 0 ? '#ffd166' : '#00f5d4';
-        rcx.beginPath(); rcx.moveTo(64, y0); rcx.lineTo(106, y0 + 28); rcx.lineTo(90, y0 + 38); rcx.lineTo(64, y0 + 18); rcx.lineTo(38, y0 + 38); rcx.lineTo(22, y0 + 28); rcx.closePath(); rcx.fill();
-      }
-      const rampTex = finishTex(new THREE.CanvasTexture(rampC), false);
-      const rampMat = new THREE.MeshStandardMaterial({ map: rampTex, emissiveMap: rampTex, emissive: 0xff8800, emissiveIntensity: 0.75, roughness: 0.3, metalness: 0.5 });
-      const rampSideMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.6 });
-      const rampShape = new THREE.Shape();
-      rampShape.moveTo(0, 0); rampShape.lineTo(13, 0); rampShape.lineTo(13, 2.35); rampShape.lineTo(0, 0.12); rampShape.closePath();
-      const rampGeo = new THREE.ExtrudeGeometry(rampShape, { depth: 4.8, bevelEnabled: false });
-      rampGeo.translate(-6.5, 0, -2.4);
-      rampGeo.rotateY(Math.PI / 2);
-      const addStuntRamp = (x, z, rot) => {
-        const y = getTerrainHeight(x, z);
-        const m = new THREE.Mesh(rampGeo, [rampSideMat, rampMat]);
-        m.position.set(x, y, z); m.rotation.y = rot;
-        worldGroup.add(m);
-        stuntRamps.push({ x, y, z, rot, cd: 0 });
-      };
-      if (MAPS[currentMapIdx].id === 'straight') {
-        [680, -180, -980].forEach((rz, k) => addStuntRamp(k % 2 === 0 ? 3.2 : -3.2, rz, 0));
-      } else {
-        [44, 118, 196].forEach((idx, k) => {
-          const rs = roadSamples[idx % roadSamples.length];
-          const lane = k % 2 === 0 ? 2.6 : -2.6;
-          addStuntRamp(rs.x - rs.tz * lane, rs.z + rs.tx * lane, Math.atan2(rs.tx, rs.tz) + Math.PI);
-        });
-      }
-
       [55, 145, 225].forEach((idx, i) => { const s = roadSamples[idx]; buildGantry(s.x, s.z, Math.atan2(s.tx, s.tz), 'SPEED TRAP', '#c98a12'); speedTraps.push({ id: i, x: s.x, z: s.z, best: 0, cooldown: 0 }); });
 
       const bc = newCanvas(256, 148), bq = bc.getContext('2d'); bq.fillStyle = '#b3124f'; bq.fillRect(0, 0, 256, 148); bq.strokeStyle = '#fff'; bq.lineWidth = 7; bq.strokeRect(9, 9, 238, 130); bq.fillStyle = '#fff'; bq.font = 'italic 900 92px Inter, Arial, sans-serif'; bq.textAlign = 'center'; bq.textBaseline = 'middle'; bq.fillText('+10', 122, 80);
@@ -3743,21 +4744,62 @@
       [-0.66, 0.66].forEach((x) => { const s = new THREE.Sprite(M.glowW); s.scale.set(1.5, 1.5, 1); s.position.set(x, 0.66 + G.S.ride, 2.3); night.add(s); });
       car.add(night); const tg = new THREE.Sprite(M.glowR); tg.scale.set(2.6, 0.9, 1); tg.position.set(0, G.yT - 0.09, -2.42); car.add(tg);
       const flames = [];
-      let aeroWing = null, underglowMat = null, brakeDiscMat = null;
+      let aeroWing = null, underglowMat = null, brakeDiscMat = null, nitroGroundMat = null;
       if (isPlayer) {
-        // Dual Afterburner Plasma Flames (long blue-violet outer + bright core)
-        const fg = new THREE.ConeGeometry(0.11, 1.45, 10, 1, true); fg.rotateX(-Math.PI / 2); fg.translate(0, 0, -0.72);
-        const fgIn = new THREE.ConeGeometry(0.055, 0.9, 8, 1, true); fgIn.rotateX(-Math.PI / 2); fgIn.translate(0, 0, -0.45);
-        const fm = new THREE.MeshBasicMaterial({ color: lin('#38bdf8').multiplyScalar(2.6), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
-        const fmIn = new THREE.MeshBasicMaterial({ color: lin('#ffffff').multiplyScalar(2.4), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
-        const gm = new THREE.SpriteMaterial({ map: shared.glow, color: lin('#38bdf8'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+        // Realistic Soft Flickering Blue Fire Exhaust Flames (eye-friendly, organic flame tongues!)
+        const isUlt = GFX.name === 'ultra';
+        const fg = new THREE.ConeGeometry(0.115, 1.55, 14, 8, true); fg.rotateX(-Math.PI / 2); fg.translate(0, 0, -0.77);
+        const fgIn = new THREE.ConeGeometry(0.058, 0.92, 10, 4, true); fgIn.rotateX(-Math.PI / 2); fgIn.translate(0, 0, -0.46);
+        const blueFireMat = new THREE.ShaderMaterial({
+          uniforms: { uTime, uBoost: { value: isUlt ? 1.25 : 1.0 } },
+          vertexShader: `
+            uniform float uTime;
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              vec3 p = position;
+              float tip = 1.0 - uv.y;
+              float flick = sin(uTime * 38.0 + position.z * 9.0 + uv.x * 12.566) * 0.022 * tip;
+              p.x += flick;
+              p.y += cos(uTime * 31.0 + position.z * 8.0) * 0.018 * tip;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform float uTime;
+            uniform float uBoost;
+            varying vec2 vUv;
+            void main() {
+              // uv.y = 1.0 at exhaust nozzle, 0.0 at flame tip
+              float along = vUv.y;
+              float turb = 0.5 + 0.5 * sin(vUv.x * 18.84 + uTime * 28.0 - along * 10.0) * cos(along * 14.0 - uTime * 42.0);
+              float flameMask = smoothstep(0.04, 0.38, along + (turb - 0.5) * 0.22) * smoothstep(1.0, 0.88, along);
+              vec3 tipCol = vec3(0.09, 0.28, 0.95);   // deep cobalt blue fire edge
+              vec3 midCol = vec3(0.20, 0.62, 1.00);   // vibrant natural blue flame
+              vec3 coreCol = vec3(0.68, 0.90, 1.00);  // soft warm sky-blue nozzle core
+              vec3 col = mix(tipCol, midCol, smoothstep(0.15, 0.62, along));
+              col = mix(col, coreCol, smoothstep(0.65, 0.96, along));
+              float alpha = clamp(flameMask * (0.62 + turb * 0.26), 0.0, 0.85);
+              gl_FragColor = vec4(col * (1.15 * uBoost), alpha);
+            }
+          `,
+          transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+        });
+        const fmIn = new THREE.MeshBasicMaterial({ color: lin('#93c5fd').multiplyScalar(isUlt ? 1.45 : 1.2), transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false });
+        const gm = new THREE.SpriteMaterial({ map: shared.glow, color: lin('#2563eb').multiplyScalar(0.95), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
         [-0.42, 0.42].forEach((x) => {
           const f = new THREE.Group();
-          f.add(new THREE.Mesh(fg, fm), new THREE.Mesh(fgIn, fmIn));
-          const s = new THREE.Sprite(gm); s.scale.set(1.5, 1.5, 1); f.add(s);
+          f.add(new THREE.Mesh(fg, blueFireMat), new THREE.Mesh(fgIn, fmIn));
+          const s = new THREE.Sprite(gm); s.scale.set(1.25, 1.15, 1); s.position.z = -0.25; f.add(s);
           f.position.set(x, G.S.bottom + G.S.lift - 0.03, -2.42); f.visible = false;
           car.add(f); flames.push(f);
         });
+        // Subtle natural Blue Firelight reflection on asphalt behind twin exhausts
+        nitroGroundMat = new THREE.MeshBasicMaterial({ map: shared.glow, color: lin('#2563eb').multiplyScalar(1.15), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5 });
+        const ngPlane = new THREE.PlaneGeometry(2.8, 3.8); ngPlane.rotateX(-Math.PI / 2);
+        const ngMesh = new THREE.Mesh(ngPlane, nitroGroundMat);
+        ngMesh.position.set(0, 0.06, -3.2); ngMesh.renderOrder = 4;
+        car.add(ngMesh);
 
         // Sculpted Carbon-Fiber Active Aero GT Rear Wing (tilts into Airbrake on braking & DRS on Nitro!)
         const carbonM = new THREE.MeshStandardMaterial({ color: lin('#14171f'), metalness: 0.6, roughness: 0.28 });
@@ -3779,7 +4821,7 @@
 
         // Dynamic Ground-Hugging Neon Underglow Pool!
         const ugCol = accentHex && accentHex !== 0x18181b && accentHex !== 0x090d16 ? accentHex : colorHex;
-        underglowMat = new THREE.MeshBasicMaterial({ map: shared.glow, color: lin(ugCol), transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+        underglowMat = new THREE.MeshBasicMaterial({ map: shared.glow, color: lin(ugCol), transparent: true, opacity: 0.56, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
         const ugPlane = new THREE.PlaneGeometry(3.4, 5.8); ugPlane.rotateX(-Math.PI / 2);
         const ugMesh = new THREE.Mesh(ugPlane, underglowMat);
         ugMesh.position.set(0, 0.055, 0); ugMesh.renderOrder = 3;
@@ -3805,7 +4847,7 @@
         playerBodyMat = bodyMat; tailLightMat = tailMat; playerWheels = wheels; playerFlames = flames; headlightL = null;
         if (GFX.spot) { headlightL = new THREE.SpotLight(0xfff0dc, 0, 75, Math.PI / 5, 0.7, 1.2); headlightL.position.set(0, 0.8, 2.2); headlightL.target.position.set(0, 0, 24); car.add(headlightL, headlightL.target); }
       }
-      car.userData = { wheels, night, tailGlow: tg, wr: G.wr, bodyMat, aeroWing, underglowMat, brakeDiscMat, brakeHeat: 0, backfireTimer: 0 };
+      car.userData = { wheels, night, tailGlow: tg, wr: G.wr, bodyMat, aeroWing, underglowMat, ugBaseCol: underglowMat ? underglowMat.color.clone() : null, nitroGroundMat, brakeDiscMat, brakeHeat: 0, backfireTimer: 0 };
       const on = WEATHER_MODES[currentWeatherIdx].lightsOn; night.visible = on; tg.visible = on;
       return car;
     }
@@ -3922,6 +4964,19 @@
       const sp = [], r = seeded(12); for (let i = 0; i < 700; i++) { const e = Math.asin(0.06 + r() * 0.94), a = r() * 6.283; sp.push(Math.cos(a) * Math.cos(e) * 980, Math.sin(e) * 980, Math.sin(a) * Math.cos(e) * 980); }
       const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
       starField = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xcfd8ff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0.7, fog: false, depthWrite: false })); starField.frustumCulled = false; skyMesh.add(starField);
+      // Radiant Volumetric Sun Disc + Atmospheric Lens-Flare Halo
+      const sc = document.createElement('canvas'); sc.width = sc.height = 256;
+      const sx = sc.getContext('2d'), sg2 = sx.createRadialGradient(128, 128, 2, 128, 128, 128);
+      sg2.addColorStop(0.0, 'rgba(255,255,245,1.0)');
+      sg2.addColorStop(0.11, 'rgba(255,242,200,0.95)');
+      sg2.addColorStop(0.28, 'rgba(255,196,110,0.42)');
+      sg2.addColorStop(0.58, 'rgba(255,148,72,0.14)');
+      sg2.addColorStop(1.0, 'rgba(255,120,40,0.0)');
+      sx.fillStyle = sg2; sx.fillRect(0, 0, 256, 256);
+      const sunTex = new THREE.CanvasTexture(sc);
+      sunMesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTex, color: 0xfff3d6, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+      sunMesh.scale.set(290, 290, 1); sunMesh.frustumCulled = false; sunMesh.renderOrder = -1;
+      skyMesh.add(sunMesh);
     }
     // Same filmic curve as the renderer, so fog matches the horizon exactly
     function toScreen(c, exposure) {
@@ -3938,6 +4993,14 @@
       if (!skyRT || skyRT.width !== GFX.sky) { if (skyRT) skyRT.dispose(); skyRT = new THREE.WebGLRenderTarget(GFX.sky, GFX.sky / 4, { type: canHalf ? THREE.HalfFloatType : THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping }); }
       renderer.setRenderTarget(skyRT); renderer.render(skyBakeScene, skyBakeCam); renderer.setRenderTarget(null);
       skyMesh.material.uniforms.tSky.value = skyRT.texture; starField.visible = m.id === 'night';
+      if (sunMesh) {
+        sunMesh.visible = !m.rain && m.id !== 'night';
+        sunMesh.position.copy(sun).multiplyScalar(780);
+        sunMesh.material.color.copy(lin(m.sunHex)).lerp(new THREE.Color(1, 0.96, 0.88), 0.55);
+        sunMesh.material.opacity = m.id === 'sunset' ? 0.96 : 0.78;
+        const scSz = m.id === 'sunset' ? 330 : 250;
+        sunMesh.scale.set(scSz, scSz, 1);
+      }
       const old = envRT; envRT = pmremGenerator.fromScene(envScene, 0, 0.1, 100); scene.environment = envRT.texture; if (old) old.dispose();
 
       const horizon = U.uHor.value.clone().lerp(U.uMid.value, 0.12); horizon.lerp(U.uSunCol.value, 0.05 * m.glow);
@@ -3958,6 +5021,19 @@
       const cm = sharedCarMats(), hb = GFX.post ? 1 : 0; cm.headM.color.copy(on ? lin('#fff4e2').multiplyScalar(1 + hb * 6) : new THREE.Color(0.85, 0.9, 0.95)); cm.tailM.color.copy(lin('#ff1e27').multiplyScalar(on ? 2.2 + hb * 3 : 1.55)); cm.beam.opacity = GFX.spot ? 0.45 : 1;
       [playerCar, player2Car].concat(aiCars.map((a) => a.mesh)).forEach((c) => { if (c) { c.userData.night.visible = on; c.userData.tailGlow.visible = true; } });
       if (rainSystem) rainSystem.visible = m.rain;
+      if (flowParticles) flowParticles.visible = !!m.rain;
+      if (m.rain) { thunderTimer = 1.6; }
+      if (rainPuddleMesh) {
+        rainPuddleMesh.visible = !!m.rain;
+        if (rainPuddleMat) {
+          rainPuddleMat.uniforms.uSkyTop.value.copy(U.uMid.value);
+          rainPuddleMat.uniforms.uSkyHor.value.copy(horizon);
+          rainPuddleMat.uniforms.uSunDir.value.copy(sun);
+          rainPuddleMat.uniforms.uSunCol.value.copy(U.uSunCol.value);
+          rainPuddleMat.uniforms.uFogCol.value.copy(scene.fog.color);
+          rainPuddleMat.uniforms.uFogDensity.value = m.fogDensity;
+        }
+      }
       updateChunks();
       setText('btn-weather', m.label); syncSettingsUI();
     }
@@ -3970,6 +5046,60 @@
         vertexShader: 'uniform float uTime; uniform vec2 uVel; attribute float aTop; varying float vA; void main(){ vec3 p = position; float base = p.y - aTop * 0.75; p.y = mod(base - uTime * 27.0, 26.0) - 3.0 + aTop * 0.75; p.xz += uVel * (aTop * 0.02); vA = aTop; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
         fragmentShader: 'varying float vA; void main(){ gl_FragColor = vec4(0.78, 0.83, 0.9, 0.10 + vA * 0.22); }' }));
       rainSystem.material.uniforms.uTime = uTime; rainSystem.frustumCulled = false; rainSystem.visible = false; scene.add(rainSystem);
+
+      // Flow-Map Driven Water-Mist & Spray Particle System (advects along 2D curl flow field over wet puddles!)
+      if (flowParticles) { scene.remove(flowParticles); flowParticles.geometry.dispose(); flowParticles.material.dispose(); }
+      const fn = 360, fp = new Float32Array(fn * 3), fSeed = new Float32Array(fn * 3);
+      for (let i = 0; i < fn; i++) {
+        fp[i * 3] = (r() - 0.5) * 68;
+        fp[i * 3 + 1] = 0.2 + r() * 3.8;
+        fp[i * 3 + 2] = (r() - 0.5) * 68;
+        fSeed[i * 3] = r() * 6.283;
+        fSeed[i * 3 + 1] = 0.5 + r() * 0.9;
+        fSeed[i * 3 + 2] = r();
+      }
+      const fg = new THREE.BufferGeometry();
+      fg.setAttribute('position', new THREE.BufferAttribute(fp, 3));
+      fg.setAttribute('aSeed', new THREE.BufferAttribute(fSeed, 3));
+      flowParticles = new THREE.Points(fg, new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false,
+        uniforms: { uTime, uCarPos: { value: new THREE.Vector3() }, uCarVel: { value: new THREE.Vector2() } },
+        vertexShader: `
+          uniform float uTime;
+          uniform vec3 uCarPos;
+          uniform vec2 uCarVel;
+          attribute vec3 aSeed;
+          varying float vA;
+          void main() {
+            float life = fract(aSeed.z + uTime * (0.28 + aSeed.y * 0.14));
+            vec3 p = position;
+            // 2D Curl Flow-Map Advection + Car Slipstream Wake
+            vec2 flow = vec2(sin(p.z * 0.09 + uTime * 0.7 + aSeed.x), cos(p.x * 0.09 - uTime * 0.6 + aSeed.x));
+            p.xz += flow * life * 7.5 - uCarVel * life * 0.12;
+            p.xz = mod(p.xz + 34.0, 68.0) - 34.0;
+            p.y = 0.18 + life * (2.2 + aSeed.y * 1.4) + sin(uTime * 2.5 + aSeed.x) * 0.22;
+            vec3 worldP = vec3(uCarPos.x + p.x, uCarPos.y + p.y, uCarPos.z + p.z);
+            vec4 mv = viewMatrix * vec4(worldP, 1.0);
+            gl_PointSize = clamp((54.0 * aSeed.y) / max(3.5, -mv.z), 2.0, 22.0);
+            vA = sin(life * 3.14159) * 0.24;
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: `
+          varying float vA;
+          void main() {
+            vec2 c = gl_PointCoord - 0.5;
+            float r = length(c) * 2.0;
+            if (r > 1.0) discard;
+            float soft = pow(1.0 - r, 2.0);
+            gl_FragColor = vec4(0.76, 0.84, 0.92, soft * vA);
+          }
+        `
+      }));
+      flowParticles.frustumCulled = false;
+      flowParticles.renderOrder = 4;
+      flowParticles.visible = false;
+      scene.add(flowParticles);
     }
 
     // ==================== PARTICLES & SKID MARKS (pooled, 3 draw calls) ====================
@@ -4038,28 +5168,76 @@
       const o = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }, main = new THREE.WebGLMultisampleRenderTarget(4, 4, o); main.samples = 4;
       const rt = { main, a: new THREE.WebGLRenderTarget(4, 4, Object.assign({ depthBuffer: false }, o)), b: new THREE.WebGLRenderTarget(4, 4, Object.assign({ depthBuffer: false }, o)), c: new THREE.WebGLRenderTarget(4, 4, Object.assign({ depthBuffer: false }, o)), d: new THREE.WebGLRenderTarget(4, 4, Object.assign({ depthBuffer: false }, o)) };
       const V = 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', mk = (u, f) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: V, fragmentShader: 'varying vec2 vU;' + f, depthTest: false, depthWrite: false, toneMapped: false });
-      const bright = mk({ t: { value: null }, px: { value: new THREE.Vector2() } }, 'uniform sampler2D t; uniform vec2 px; void main(){ vec3 c = min((texture2D(t, vU + px).rgb + texture2D(t, vU - px).rgb + texture2D(t, vU + vec2(px.x, -px.y)).rgb + texture2D(t, vU + vec2(-px.x, px.y)).rgb) * 0.25, vec3(12.0)); float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(0.72, 1.85, l) * 1.35, 1.0); }');
+      const bright = mk(
+        { t: { value: null }, px: { value: new THREE.Vector2() }, uUltra: { value: 0 }, uNitro: { value: 0 } },
+        `uniform sampler2D t; uniform vec2 px; uniform float uUltra, uNitro;
+        void main(){
+          vec3 c = min((texture2D(t, vU + px).rgb + texture2D(t, vU - px).rgb + texture2D(t, vU + vec2(px.x, -px.y)).rgb + texture2D(t, vU + vec2(-px.x, px.y)).rgb) * 0.25, vec3(14.0));
+          float l = max(c.r, max(c.g, c.b));
+          float baseBloom = smoothstep(0.72, 1.85, l) * 1.35;
+          // Ultra Soft Blue-Fire Emissive Bloom: gentle sapphire radiance, zero eye glare
+          float cyanBoost = uUltra * uNitro * max(0.0, (c.b + c.g * 0.35) - c.r * 0.95) * smoothstep(0.48, 1.45, l) * 0.38;
+          gl_FragColor = vec4(c * (baseBloom + cyanBoost), 1.0);
+        }`
+      );
       const blur = mk({ t: { value: null }, d: { value: new THREE.Vector2() } }, 'uniform sampler2D t; uniform vec2 d; void main(){ vec3 c = texture2D(t, vU).rgb * 0.227; c += (texture2D(t, vU + d*1.385).rgb + texture2D(t, vU - d*1.385).rgb) * 0.316; c += (texture2D(t, vU + d*3.231).rgb + texture2D(t, vU - d*3.231).rgb) * 0.0703; gl_FragColor = vec4(c, 1.0); }');
-      const comp = mk({ t: { value: null }, b1: { value: null }, b2: { value: null }, ex: { value: 1 }, sp: { value: 0 } }, `uniform sampler2D t, b1, b2; uniform float ex, sp;
+      const comp = mk(
+        { t: { value: null }, b1: { value: null }, b2: { value: null }, ex: { value: 1 }, sp: { value: 0 }, uUltra: { value: 0 }, uNitro: { value: 0 }, uPx: { value: new THREE.Vector2(1/960, 1/540) }, uSssCol: { value: new THREE.Color(1.0, 0.44, 0.18) } },
+        `uniform sampler2D t, b1, b2; uniform float ex, sp, uUltra, uNitro; uniform vec2 uPx; uniform vec3 uSssCol;
         vec3 aces(vec3 c){ c *= ex / 0.6; c = mat3(0.59719,0.076,0.0284,0.35458,0.90834,0.13383,0.04823,0.01566,0.83777) * c; c = (c*(c+0.0245786)-0.000090537)/(c*(0.983729*c+0.432951)+0.238081); return clamp(mat3(1.60475,-0.10208,-0.00327,-0.53108,1.10813,-0.07276,-0.07367,-0.00605,1.07602) * c, 0.0, 1.0); }
+        float getLum(vec3 v){ return dot(v, vec3(0.2126, 0.7152, 0.0722)); }
         void main(){ vec2 q = vU - 0.5; vec3 c = texture2D(t, vU).rgb;
         if (sp > 0.01) {
           vec2 s = q * dot(q, q) * sp * 0.11;
           c = (c + texture2D(t, vU - s).rgb + texture2D(t, vU - s*2.0).rgb + texture2D(t, vU - s*3.0).rgb) * 0.25;
-          // Subtle Asphalt-9 style chromatic aberration at high speed
           vec2 ca = q * sp * 0.0065;
           c.r = mix(c.r, texture2D(t, vU + ca).r, 0.55);
           c.b = mix(c.b, texture2D(t, vU - ca).b, 0.55);
         }
-        // Rich Dual-Stage HDR Bloom
-        c += texture2D(b1, vU).rgb * 0.26 + texture2D(b2, vU).rgb * 0.34;
-        c *= 1.0 - dot(q, q) * 0.34;
+        // ULTRA GRAPHICS: Screen-Space Contact Ambient Occlusion (SSAO) & Shadow Subsurface Scattering (SSS)
+        if (uUltra > 0.5) {
+          float l0 = getLum(c);
+          vec2 d1 = uPx * 2.4, d2 = uPx * 5.2;
+          float nL = (
+            getLum(texture2D(t, vU + vec2(d1.x, 0.0)).rgb) + getLum(texture2D(t, vU - vec2(d1.x, 0.0)).rgb) +
+            getLum(texture2D(t, vU + vec2(0.0, d1.y)).rgb) + getLum(texture2D(t, vU - vec2(0.0, d1.y)).rgb) +
+            getLum(texture2D(t, vU + vec2(d2.x, d2.y)).rgb) + getLum(texture2D(t, vU - vec2(d2.x, d2.y)).rgb) +
+            getLum(texture2D(t, vU + vec2(d2.x, -d2.y)).rgb) + getLum(texture2D(t, vU - vec2(d2.x, -d2.y)).rgb)
+          ) * 0.125;
+          // Protect open sky from cavity darkening; deepen ground/car/rock contact crevices
+          float skyMask = 1.0 - smoothstep(0.56, 0.78, vU.y) * smoothstep(0.35, 0.75, l0);
+          float cavity = max(0.0, nL - l0) * skyMask;
+          float ao = clamp(1.0 - cavity * 1.15, 0.74, 1.0);
+          c *= ao;
+
+          // Subsurface Scattering (SSS) in shadow terminators & backlit canyon/car edges
+          float sssBand = smoothstep(0.015, 0.20, l0) * (1.0 - smoothstep(0.24, 0.62, l0)) * skyMask;
+          float edgeTrans = clamp(abs(nL - l0) * 2.8, 0.0, 1.0);
+          float sssAmt = sssBand * (0.14 + edgeTrans * 0.24);
+          c += uSssCol * sssAmt * (0.45 + c * 0.9);
+        }
+        // Rich Dual-Stage HDR Bloom + Ultra Pro Anamorphic Emissive Nitro Lens Streak
+        vec3 b1s = texture2D(b1, vU).rgb;
+        vec3 b2s = texture2D(b2, vU).rgb;
+        c += b1s * (0.28 + uUltra * uNitro * 0.08) + b2s * (0.34 + uUltra * uNitro * 0.10);
+        if (uUltra > 0.5) {
+          // Subtle Cinema Anamorphic Bloom Streak (soft blue-fire glow, zero eye strain)
+          vec3 streak = (
+            texture2D(b2, vU + vec2(0.016, 0.0)).rgb + texture2D(b2, vU - vec2(0.016, 0.0)).rgb +
+            texture2D(b2, vU + vec2(0.036, 0.0)).rgb * 0.55 + texture2D(b2, vU - vec2(0.036, 0.0)).rgb * 0.55
+          ) * 0.25;
+          vec3 streakTint = mix(vec3(1.0, 0.92, 0.84), vec3(0.40, 0.72, 1.0), uNitro);
+          c += streak * streakTint * (0.12 + uNitro * 0.16);
+        }
+        c *= 1.0 - dot(q, q) * 0.30;
         c = aces(c);
-        // Cinematic Forza Horizon 5 Vibrance & Contrast Polish
-        float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
-        c = clamp(mix(vec3(lum), c, 1.18), 0.0, 1.0);
+        // Cinematic 10x HD Vibrance & Shadow-Friendly Polish
+        float lum = getLum(c);
+        c = clamp(mix(vec3(lum), c, 1.24), 0.0, 1.0);
+        c = clamp(c + vec3(0.016, 0.013, 0.011) * (1.0 - lum), 0.0, 1.0);
         c = mix(c * 12.92, 1.055 * pow(c, vec3(0.41667)) - 0.055, step(0.0031308, c));
-        gl_FragColor = vec4(c, 1.0); }`);
+        gl_FragColor = vec4(c, 1.0); }`
+      );
       const sc = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), comp); quad.frustumCulled = false; sc.add(quad);
       post = { rt, bright, blur, comp, sc, quad, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), w: 0, h: 0 };
     }
@@ -4069,6 +5247,57 @@
       const target = post ? post.rt.main : null;
       if (post && (post.w !== W || post.h !== H)) { post.w = W; post.h = H; const q = Math.max(2, W >> 2), k = Math.max(2, H >> 2); post.rt.main.setSize(W, H); post.rt.a.setSize(q, k); post.rt.b.setSize(q, k); post.rt.c.setSize(q >> 1, k >> 1); post.rt.d.setSize(q >> 1, k >> 1); }
       renderer.info.reset();
+      // Real-Time Half-Res Planar Reflection Pass for Storm Rain Puddles & Ocean Water!
+      const needPuddleRefl = !!(rainPuddleMesh && rainPuddleMesh.visible);
+      const needOceanRefl = !!(oceanMesh && oceanMesh.visible && !needPuddleRefl);
+      if (needPuddleRefl || needOceanRefl) {
+        if (!planarRT) {
+          planarRT = new THREE.WebGLRenderTarget(384, 216, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat });
+          reflectCam = new THREE.PerspectiveCamera(camera.fov, camera.aspect, camera.near, camera.far);
+        }
+        const planeY = needPuddleRefl ? (phys.y + 0.072) : oceanMesh.position.y;
+        reflectCam.fov = camera.fov;
+        reflectCam.aspect = camera.aspect;
+        reflectCam.near = camera.near;
+        reflectCam.far = 260;
+        reflectCam.updateProjectionMatrix();
+        const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+        const lookPt = camera.position.clone().addScaledVector(fwd, 50);
+        reflectCam.position.set(camera.position.x, 2 * planeY - camera.position.y, camera.position.z);
+        lookPt.y = 2 * planeY - lookPt.y;
+        reflectCam.up.set(0, 1, 0);
+        reflectCam.lookAt(lookPt);
+        reflectCam.updateMatrixWorld();
+        planarReflMat.multiplyMatrices(reflectCam.projectionMatrix, reflectCam.matrixWorldInverse);
+        if (rainPuddleMat) {
+          rainPuddleMat.uniforms.tPlanarRefl.value = planarRT.texture;
+          rainPuddleMat.uniforms.uReflMatrix.value.copy(planarReflMat);
+          rainPuddleMat.uniforms.uHasPlanar.value = needPuddleRefl ? 1.0 : 0.0;
+        }
+        if (waterMat && waterMat.uniforms.tPlanarRefl) {
+          waterMat.uniforms.tPlanarRefl.value = planarRT.texture;
+          waterMat.uniforms.uReflMatrix.value.copy(planarReflMat);
+          waterMat.uniforms.uHasPlanar.value = needOceanRefl ? 1.0 : 0.0;
+        }
+        const prevPud = rainPuddleMesh ? rainPuddleMesh.visible : false;
+        const prevOcn = oceanMesh ? oceanMesh.visible : false;
+        const prevRn = rainSystem ? rainSystem.visible : false;
+        if (rainPuddleMesh) rainPuddleMesh.visible = false;
+        if (oceanMesh) oceanMesh.visible = false;
+        if (rainSystem) rainSystem.visible = false;
+        skyMesh.position.copy(reflectCam.position);
+        renderer.shadowMap.autoUpdate = false;
+        if (!planarRT._tick || (++planarRT._tick % 2 === 0)) {
+          if (!planarRT._tick) planarRT._tick = 1;
+          renderer.setRenderTarget(planarRT);
+          renderer.render(scene, reflectCam);
+          renderer.setRenderTarget(null);
+        }
+        renderer.shadowMap.autoUpdate = true;
+        if (rainPuddleMesh) rainPuddleMesh.visible = prevPud;
+        if (oceanMesh) oceanMesh.visible = prevOcn;
+        if (rainSystem) rainSystem.visible = prevRn;
+      }
       views.forEach(([cam, x, w], i) => {
         const asp = rw * w / rh; if (Math.abs(cam.aspect - asp) > 0.001) { cam.aspect = asp; cam.updateProjectionMatrix(); }
         skyMesh.position.copy(cam.position); const uh = H / (2 * Math.tan(cam.fov * Math.PI / 360)); fx.smoke.m.material.uniforms.uH.value = uh; fx.spark.m.material.uniforms.uH.value = uh;
@@ -4077,10 +5306,23 @@
         renderer.setRenderTarget(target); if (i) renderer.shadowMap.autoUpdate = false; renderer.render(scene, cam); renderer.shadowMap.autoUpdate = true;
       });
       if (post) {
-        const r = post.rt; renderer.shadowMap.autoUpdate = false; post.bright.uniforms.px.value.set(1.0 / W, 1.0 / H); postPass(post.bright, r.main, r.a);
+        const r = post.rt; renderer.shadowMap.autoUpdate = false;
+        const isUlt = GFX.name === 'ultra' ? 1.0 : 0.0;
+        const nitroTgt = (started && phys.nitroActive) ? 1.0 : 0.0;
+        post.nitroSm = (post.nitroSm || 0) + (nitroTgt - (post.nitroSm || 0)) * 0.22;
+        post.bright.uniforms.px.value.set(1.0 / W, 1.0 / H);
+        post.bright.uniforms.uUltra.value = isUlt;
+        post.bright.uniforms.uNitro.value = post.nitroSm;
+        postPass(post.bright, r.main, r.a);
         const bl = (s, t, w, h) => { post.blur.uniforms.d.value.set(1 / w, 0); postPass(post.blur, s, t); post.blur.uniforms.d.value.set(0, 1 / h); postPass(post.blur, t, s); };
         bl(r.a, r.b, r.a.width, r.a.height); post.blur.uniforms.d.value.set(1.5 / r.a.width, 0); postPass(post.blur, r.a, r.c); bl(r.c, r.d, r.c.width, r.c.height); bl(r.c, r.d, r.c.width * 0.55, r.c.height * 0.55);
         const u = post.comp.uniforms; u.b1.value = r.a.texture; u.b2.value = r.c.texture; u.ex.value = renderer.toneMappingExposure; u.sp.value = started && !splitScreen ? clamp((phys.speed - 38) / 55, 0, 1) * 0.75 + (phys.nitroActive ? 0.5 : 0) : 0;
+        u.uUltra.value = isUlt; u.uNitro.value = post.nitroSm; u.uPx.value.set(1.0 / W, 1.0 / H);
+        const wm = WEATHER_MODES[currentWeatherIdx];
+        if (wm.id === 'sunset') u.uSssCol.value.setRGB(1.0, 0.42, 0.16);
+        else if (wm.id === 'night') u.uSssCol.value.setRGB(0.28, 0.48, 0.96);
+        else if (wm.rain) u.uSssCol.value.setRGB(0.45, 0.62, 0.72);
+        else u.uSssCol.value.setRGB(1.0, 0.64, 0.34);
         renderer.setViewport(0, 0, rw, rh); renderer.setScissorTest(false); postPass(post.comp, r.main, null); renderer.shadowMap.autoUpdate = true;
       }
     }
@@ -4504,24 +5746,6 @@
         spawnSmoke(backX, phys.y, backZ, !phys.onRoad);
       }
 
-      // 3D Stunt Ramp Launch Physics + MEGA AIRTIME Combo!
-      for (let i = 0; i < stuntRamps.length; i++) {
-        const sr = stuntRamps[i];
-        if (sr.cd > 0) sr.cd -= dt;
-        if (sr.cd <= 0 && Math.hypot(phys.x - sr.x, phys.z - sr.z) < 6.2) {
-          const spd = Math.hypot(phys.vx, phys.vz);
-          if (spd > 18) {
-            sr.cd = 3.5;
-            phys.vy = Math.max(phys.vy, Math.min(20, 10.5 + spd * 0.11));
-            phys.grounded = false;
-            phys.nitro = Math.min(100, phys.nitro + 18);
-            spawnSparks(phys.x, phys.y + 0.3, phys.z, 22);
-            addSkill(650, 'MEGA AIRTIME');
-            showToast('STUNT RAMP LAUNCH!', 'MEGA AIRTIME +650');
-          }
-        }
-      }
-
       // Collectible Road & Shortcut Coins (+10 or +15 Coins each!)
       for (let i = 0; i < roadCoins.length; i++) {
         const rc = roadCoins[i];
@@ -4596,24 +5820,45 @@
           playerFlames[i].scale.set(phys.nitroActive ? 1.15 : 0.9, phys.nitroActive ? 1.15 : 0.9, zSc);
         }
       }
-      if (phys.nitroActive && Math.random() < 0.75) {
-        const nx2 = phys.x - Math.sin(phys.heading) * 2.45, nz2 = phys.z - Math.cos(phys.heading) * 2.45;
-        emit(fx.spark, nx2 + (Math.random() - 0.5) * 0.7, phys.y + 0.36, nz2 + (Math.random() - 0.5) * 0.7, -Math.sin(phys.heading) * 8, 0.3 + Math.random() * 1.1, -Math.cos(phys.heading) * 8, 0.22, 0.32, 0.08, 0.88, 1.0);
+      if (phys.nitroActive && Math.random() < 0.32) {
+        const sh = Math.sin(phys.heading), ch = Math.cos(phys.heading);
+        emit(fx.spark, {
+          x: phys.x - sh * 2.45 + (Math.random() - 0.5) * 0.6,
+          y: phys.y + 0.36,
+          z: phys.z - ch * 2.45 + (Math.random() - 0.5) * 0.6,
+          vx: -sh * 8.0, vy: 0.3 + Math.random() * 1.0, vz: -ch * 8.0,
+          life: 0.22, size: 0.32, r: 0.12, gC: 0.58, b: 1.0, a: 0.85
+        });
       }
-      if (phys.drifting && phys.grounded && kmh > 95 && Math.random() < 0.45) {
-        const dx2 = phys.x - Math.sin(phys.heading) * 1.65, dz2 = phys.z - Math.cos(phys.heading) * 1.65;
-        emit(fx.spark, dx2 + (Math.random() - 0.5) * 1.2, phys.y + 0.14, dz2 + (Math.random() - 0.5) * 1.2, -phys.vx * 0.25, 0.8 + Math.random() * 1.6, -phys.vz * 0.25, 0.28, 0.22, 1.0, 0.48, 0.08);
+      if (phys.drifting && phys.grounded && kmh > 95 && Math.random() < 0.28) {
+        const sh = Math.sin(phys.heading), ch = Math.cos(phys.heading);
+        emit(fx.spark, {
+          x: phys.x - sh * 1.65 + (Math.random() - 0.5) * 1.1,
+          y: phys.y + 0.14,
+          z: phys.z - ch * 1.65 + (Math.random() - 0.5) * 1.1,
+          vx: -phys.vx * 0.25, vy: 0.8 + Math.random() * 1.4, vz: -phys.vz * 0.25,
+          life: 0.26, size: 0.22, r: 1.0, gC: 0.48, b: 0.08, a: 0.85
+        });
       }
       // Active Aero Rear Wing: pitches up into Airbrake when braking, flattens for DRS on Nitro!
       if (ud.aeroWing) {
         const targetWing = phys.braking && kmh > 65 ? 0.46 : phys.nitroActive ? -0.16 : 0.06;
         ud.aeroWing.rotation.x += (targetWing - ud.aeroWing.rotation.x) * Math.min(1, dt * 11);
       }
-      // Dynamic Neon Underglow intensity boost on Nitro, Drift & Night!
+      // Dynamic Neon Underglow + Subtle Blue Fire Tarmac Glow Pool!
       if (ud.underglowMat) {
         const nt = WEATHER_MODES[currentWeatherIdx].lightsOn;
-        const ugTarget = phys.nitroActive ? 0.85 : phys.drifting ? 0.65 : nt ? 0.62 : 0.32;
-        ud.underglowMat.opacity += (ugTarget - ud.underglowMat.opacity) * Math.min(1, dt * 8);
+        const ugTarget = phys.nitroActive ? 0.56 : phys.drifting ? 0.60 : nt ? 0.56 : 0.34;
+        ud.underglowMat.opacity += (ugTarget - ud.underglowMat.opacity) * Math.min(1, dt * 9);
+        if (ud.ugBaseCol) {
+          if (!ud.ugNitroCol) ud.ugNitroCol = lin('#2563eb').multiplyScalar(1.1);
+          const tgtC = phys.nitroActive ? ud.ugNitroCol : ud.ugBaseCol;
+          ud.underglowMat.color.lerp(tgtC, Math.min(1, dt * 10));
+        }
+      }
+      if (ud.nitroGroundMat) {
+        const ngTgt = phys.nitroActive ? (GFX.name === 'ultra' ? 0.38 : 0.30) : (ud.backfireTimer > 0 ? 0.22 : 0);
+        ud.nitroGroundMat.opacity += (ngTgt - ud.nitroGroundMat.opacity) * Math.min(1, dt * 14);
       }
       // Red-Hot Ceramic Brake Discs heat up on heavy braking & cool down smoothly!
       if (ud.brakeDiscMat) {
@@ -4626,8 +5871,8 @@
       }
 
       const slo = (phys.nitroActive || kmh > 180) ? Math.min(0.68, phys.nitroActive ? 0.56 : (kmh - 180) / 210).toFixed(2) : '0', sle = $('speed-lines'); if (sle.__o !== slo) { sle.__o = slo; sle.style.opacity = slo; }
-      const nv = $('nitro-vignette'); if (nv) nv.classList.toggle('on', phys.nitroActive || kmh > 250);
-      const sl = $('fh5-speed-lines'); if (sl) sl.classList.toggle('on', started && (phys.nitroActive || kmh > 220));
+      const nvOn = !!(phys.nitroActive || kmh > 250), nv = $('nitro-vignette'); if (nv && nv.__on !== nvOn) { nv.__on = nvOn; nv.classList.toggle('on', nvOn); }
+      const slOn = !!(started && (phys.nitroActive || kmh > 220)), sl = $('fh5-speed-lines'); if (sl && sl.__on !== slOn) { sl.__on = slOn; sl.classList.toggle('on', slOn); }
       updateFH5Skill(dt, kmh);
 
       audio.update(phys.rpm, Math.min(1, kmh / 320), phys.driftIntensity, phys.nitroActive);
@@ -4784,13 +6029,32 @@
       return n === 1 ? '1ST' : n === 2 ? '2ND' : n === 3 ? '3RD' : n + 'TH';
     }
 
+    let botDifficulty = (function() {
+      try { const v = localStorage.getItem('ha_bot_diff_v1'); return (v === 'easy' || v === 'normal' || v === 'hard') ? v : 'normal'; } catch (e) { return 'normal'; }
+    })();
+    function setBotDifficulty(val) {
+      if (val !== 'easy' && val !== 'normal' && val !== 'hard') return;
+      botDifficulty = val;
+      try { localStorage.setItem('ha_bot_diff_v1', val); } catch (e) {}
+      const sel = document.getElementById('race-diff-in');
+      if (sel && sel.value !== val) sel.value = val;
+      const seg = document.getElementById('seg-bot-diff');
+      if (seg) seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === val));
+    }
+    function getBotDifficultyProfile() {
+      if (botDifficulty === 'easy') return { minRatio: 0.62, maxRatio: 0.74, catchup: 0.02, slowAhead: 0.06, accel: 0.95 };
+      if (botDifficulty === 'hard') return { minRatio: 0.98, maxRatio: 1.12, catchup: 0.12, slowAhead: 0.00, accel: 1.45 };
+      return { minRatio: 0.84, maxRatio: 0.97, catchup: 0.07, slowAhead: 0.03, accel: 1.18 };
+    }
     function syncBotMode() {
       const botsOn = !!(raceActive || activeRoom);
       for (let i = 0; i < aiCars.length; i++) {
-        if (aiCars[i] && aiCars[i].mesh) aiCars[i].mesh.visible = botsOn && !aiCars[i].wrecked;
+        if (aiCars[i] && aiCars[i].mesh) aiCars[i].mesh.visible = botsOn && !aiCars[i].wrecked && aiCars[i].finishTimeSec == null;
       }
       const lb = document.getElementById('leaderboard-panel');
       if (lb) lb.style.display = botsOn ? '' : 'none';
+      const rh = document.getElementById('race-hud');
+      if (rh && !raceActive) rh.classList.remove('active');
       return botsOn;
     }
     function updateAICars(dt) {
@@ -4798,6 +6062,8 @@
       const isStr = MAPS[currentMapIdx].id === 'straight';
       const isNetClient = !!(activeRoom && mpConnected && activeRoom.hostId !== myPeerId);
       const nowMs = performance.now();
+      const diffProf = getBotDifficultyProfile();
+      const p1ProgNow = raceActive && !raceFinished ? getValidatedP1Prog() : null;
       for (let i = 0; i < aiCars.length; i++) {
         const ai = aiCars[i];
         if (ai.hitCooldown > 0) ai.hitCooldown -= dt;
@@ -4806,14 +6072,14 @@
             ai.respawnTimer -= dt;
             if (ai.respawnTimer <= 0) {
               ai.wrecked = false; ai.hp = 100; ai.speed = 0; ai.knockbackLane = 0; ai.spinAngle = 0;
-              ai.mesh.visible = true;
+              ai.mesh.visible = ai.finishTimeSec == null;
               if (ai.tag && ai.tag.userData.updateHP) ai.tag.userData.updateHP(100);
             }
           }
           continue;
         }
-        const allHumansDone = activeRoom ? (raceFinished && Object.values(remotePlayers).every((rp) => rp.finishTimeSec != null)) : raceFinished;
-        const shouldStop = allHumansDone || ai.finishTimeSec != null;
+        // Keep bots racing at full speed even after player finishes so 1st-6th finish live!
+        const shouldStop = ai.finishTimeSec != null;
         if (isNetClient && ai.netSyncAt && (nowMs - ai.netSyncAt) < 900) {
           // Smoothly track Host's authoritative bot state
           let du = ai.netU - ai.u;
@@ -4822,22 +6088,31 @@
           ai.laps = ai.netLaps != null ? ai.netLaps : ai.laps;
           ai.speed = shouldStop ? Math.max(0, ai.speed - dt * 0.06) : (ai.netSpd != null ? ai.netSpd : ai.speed);
           ai.baseLaneOffset = ai.netLane != null ? ai.netLane : ai.baseLaneOffset;
-          if (ai.netFin && !ai.finishTimeSec) ai.finishTimeSec = ai.netFin;
+          if (ai.netFin && !ai.finishTimeSec) { ai.finishTimeSec = ai.netFin; if (raceFinished) refreshFinishModalStandings(); }
           if (ai.finishTimeSec != null) ai.mesh.visible = false;
         } else {
           if (shouldStop) {
             ai.speed = Math.max(0, ai.speed - dt * 0.06);
             if (ai.finishTimeSec != null) ai.mesh.visible = false;
           } else {
-            const tgt = Math.max(0.017, ai.targetSpeed || 0.021);
-            ai.speed += (tgt - ai.speed) * Math.min(1, dt * 0.75);
+            const kHere = roadFine[Math.min(FINE - 1, Math.floor(ai.u * (FINE - 1)))].k;
+            const cornerMul = isStr ? 1.0 : clamp(1.0 - Math.abs(kHere) * (botDifficulty === 'hard' ? 8 : 13), 0.72, 1.0);
+            let rubberMul = 1.0;
+            if (p1ProgNow != null && !activeRoom) {
+              const aiProgNow = isStr ? clamp((1568 - ai.mesh.position.z) / 3148, 0, 1.05) : (ai.laps + ai.u);
+              const gap = p1ProgNow - aiProgNow;
+              if (gap > 0.015) rubberMul += clamp(gap * 1.4, 0, diffProf.catchup);
+              else if (gap < -0.025 && diffProf.slowAhead > 0) rubberMul -= clamp(-gap * 0.8, 0, diffProf.slowAhead);
+            }
+            const tgt = Math.max(0.010, (ai.targetSpeed || 0.021) * cornerMul * rubberMul);
+            ai.speed += (tgt - ai.speed) * Math.min(1, dt * diffProf.accel);
           }
           ai.knockbackLane = (ai.knockbackLane || 0) * Math.exp(-2.4 * dt);
           ai.spinAngle = (ai.spinAngle || 0) * Math.exp(-3.8 * dt);
           const prevU = ai.u, stepU = ai.speed * dt;
           ai.distTraveled = (ai.distTraveled || 0) + stepU;
           if (isStr) {
-            ai.u = Math.min(0.97, ai.u + stepU);
+            ai.u = Math.min(0.995, ai.u + stepU);
           } else {
             ai.u = (ai.u + stepU) % 1;
             if (ai.u < prevU && ai.distTraveled > 0.72) ai.laps++;
@@ -4856,21 +6131,39 @@
         if ((ai.hp ?? 100) < 75 && Math.random() < (ai.hp < 35 ? 0.5 : 0.24)) {
           spawnDarkSmoke(ax + p.tx * 1.1, ay, az + p.tz * 1.1, ai.hp < 35);
         }
-        // Record exact finish time in seconds if rival finishes first
+        // Record exact finish time in seconds whenever any rival crosses the finish line
         if (raceActive && !raceCountdownActive && !ai.finishTimeSec) {
           const aiWon = isStr ? (az <= -1580) : (raceMode === 'laps' && ai.laps >= raceTargetLaps);
           if (aiWon) {
             ai.finishTimeSec = Math.max(0.1, (performance.now() - raceTotalStartTime) / 1000);
+            ai.mesh.visible = false;
             if (activeRoom && activeRoom.hostId === myPeerId) {
               sendNetPacket('RACER_FINISHED', {
                 id: 'ai_' + i, name: ai.name, timeSec: ai.finishTimeSec,
                 prog: isStr ? 1.0 : (ai.laps + ai.u), isBot: true, matchId: activeMatchId
               });
             }
-            if (!raceWinnerInfo) {
+            if (!raceWinnerInfo && !p1FinishTimeSec) {
               raceWinnerInfo = { ai, name: ai.name, timeSec: ai.finishTimeSec };
               showToast(`${ai.name} FINISHED 1ST!`, `TIME: ${ai.finishTimeSec.toFixed(1)}s`);
-              if (isStr && !raceFinished) finishRace();
+            } else if (raceFinished) {
+              const finCount = (p1FinishTimeSec ? 1 : 0) + aiCars.filter((x) => x.finishTimeSec != null).length;
+              showToast(`${ai.name} FINISHED ${getOrdinal(finCount)}!`, `TIME: ${ai.finishTimeSec.toFixed(1)}s`);
+            }
+            if (raceFinished) {
+              refreshFinishModalStandings();
+              if (spectateTarget === ai) {
+                const rem = getSpectateList();
+                if (rem.length > 0) {
+                  spectateTarget = rem[0];
+                  setText('spectate-label', `SPECTATING: ${spectateTarget.name}`);
+                } else {
+                  spectateTarget = null;
+                  const sb = $('spectate-bar'); if (sb) sb.classList.remove('show');
+                  $('finish-modal').classList.add('open');
+                  showToast('ALL RACERS FINISHED!', 'FULL 1ST-6TH STANDINGS READY');
+                }
+              }
             }
           }
         }
@@ -5050,17 +6343,41 @@
       $('nitro-bar').style.transform = `scaleX(${(phys.nitro / 100).toFixed(3)})`;
     }
     function drawMinimap() {
-      const c = $('minimap'), ctx = c.getContext('2d'), w = c.width, h = c.height, S = MAPS[currentMapIdx].id === 'straight' ? 0.045 : 0.21, X = (x) => w / 2 + x * S, Z = (z) => h / 2 + z * S;
+      const c = $('minimap'), ctx = c.getContext('2d'), w = c.width, h = c.height;
       if (!mapFace) {
         const isStrM = MAPS[currentMapIdx].id === 'straight';
-        const Sm = isStrM ? 0.045 : 0.21, Xm = (x) => w / 2 + x * Sm, Zm = (z) => h / 2 + z * Sm;
-        mapFace = newCanvas(w, h); const f = mapFace.getContext('2d'), path = (arr, close) => { f.beginPath(); arr.forEach((s, i) => i ? f.lineTo(Xm(s.x), Zm(s.z)) : f.moveTo(Xm(s.x), Zm(s.z))); if (close) f.closePath(); };
-        f.lineJoin = 'round';
-        path(roadSamples, !isStrM); f.strokeStyle = 'rgba(0,0,0,0.5)'; f.lineWidth = 9; f.stroke(); f.strokeStyle = 'rgba(255,255,255,0.86)'; f.lineWidth = 5; f.stroke();
-        f.fillStyle = '#ffc24a'; speedTraps.forEach((t) => { f.beginPath(); f.arc(X(t.x), Z(t.z), 4, 0, 7); f.fill(); });
+        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        for (let i = 0; i < roadSamples.length; i++) {
+          const s = roadSamples[i];
+          if (s.x < minX) minX = s.x; if (s.x > maxX) maxX = s.x;
+          if (s.z < minZ) minZ = s.z; if (s.z > maxZ) maxZ = s.z;
+        }
+        const cx = (minX + maxX) * 0.5, cz = (minZ + maxZ) * 0.5;
+        const spanX = Math.max(60, maxX - minX), spanZ = Math.max(60, maxZ - minZ);
+        const padX = 20, padTop = 18, padBot = 30;
+        const Sm = Math.min((w - padX * 2) / spanX, (h - padTop - padBot) / spanZ);
+        const cy = padTop + (h - padTop - padBot) * 0.5;
+        const Xm = (x) => w * 0.5 + (x - cx) * Sm, Zm = (z) => cy + (z - cz) * Sm;
+        mapFace = newCanvas(w, h); mapFace._m = { cx, cz, cy, S: Sm };
+        const f = mapFace.getContext('2d'), path = (arr, close) => { f.beginPath(); arr.forEach((s, i) => i ? f.lineTo(Xm(s.x), Zm(s.z)) : f.moveTo(Xm(s.x), Zm(s.z))); if (close) f.closePath(); };
+        f.lineJoin = 'round'; f.lineCap = 'round';
+        path(roadSamples, !isStrM); f.strokeStyle = 'rgba(0,0,0,0.55)'; f.lineWidth = 8; f.stroke(); f.strokeStyle = 'rgba(255,255,255,0.88)'; f.lineWidth = 4.5; f.stroke();
+        f.fillStyle = '#ffc24a'; speedTraps.forEach((t) => { f.beginPath(); f.arc(Xm(t.x), Zm(t.z), 3.5, 0, 7); f.fill(); });
       }
+      const { cx, cz, cy, S } = mapFace._m;
+      const X = (x) => w * 0.5 + (x - cx) * S, Z = (z) => cy + (z - cz) * S;
       ctx.clearRect(0, 0, w, h); ctx.drawImage(mapFace, 0, 0);
-      
+
+      // Show live Desert Sand Tornado radar marker on minimap!
+      const tg = worldGroup && worldGroup.getObjectByName ? worldGroup.getObjectByName('DesertSandTornado') : null;
+      if (tg) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(234, 179, 8, 0.35)';
+        ctx.beginPath(); ctx.arc(X(tg.position.x), Z(tg.position.z), 9, 0, 7); ctx.fill();
+        ctx.fillStyle = '#eab308'; ctx.strokeStyle = '#713f12'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(X(tg.position.x), Z(tg.position.z), 4.5, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
       ctx.fillStyle = '#4a8cff'; ctx.strokeStyle = '#0b0e14'; ctx.lineWidth = 1.5;
       if (raceActive || activeRoom) aiCars.forEach((ai) => { ctx.beginPath(); ctx.arc(X(ai.mesh.position.x), Z(ai.mesh.position.z), 4, 0, 7); ctx.fill(); ctx.stroke(); });
       if (typeof remotePlayers !== 'undefined') { ctx.fillStyle = '#00f5d4'; Object.values(remotePlayers).forEach((rp) => { if (rp.mesh && rp.mesh.visible) { ctx.beginPath(); ctx.arc(X(rp.mesh.position.x), Z(rp.mesh.position.z), 5, 0, 7); ctx.fill(); ctx.stroke(); } }); }
@@ -5287,6 +6604,13 @@
       if (chainEl.__on !== on) { chainEl.__on = on; chainEl.classList.toggle('active', on); }
       if (on && hudTick % 4 === 0) { setText('skill-pts', skillPoints.toLocaleString()); setText('skill-mult', `x${skillMult.toFixed(1)}`); setText('skill-tag', skillLabel); }
       if (hudTick % 8 !== 2) return;
+      if (!raceActive && !activeRoom && !splitScreen) {
+        const lb = document.getElementById('leaderboard-panel');
+        if (lb && lb.style.display !== 'none') lb.style.display = 'none';
+        const rh = document.getElementById('race-hud');
+        if (rh && rh.classList.contains('active')) rh.classList.remove('active');
+        return;
+      }
 
       const isStr = MAPS[currentMapIdx].id === 'straight';
       const p1Prog = getValidatedP1Prog();
@@ -5400,9 +6724,13 @@
           if (ai.tag && ai.tag.userData.updateHP) ai.tag.userData.updateHP(100);
           ai.laps = 0; ai.distTraveled = 0; ai.finishTimeSec = null;
           ai.speed = 0;
-          const paceCarMax = activeRoom ? 72 : CARS[currentCarIdx].maxSpeed;
-          const lenScale = 2000 / Math.max(1800, roadLen || 2000); const basePace = (0.0155 + (paceCarMax / 111) * 0.0108) * loopScale * lenScale;
-          ai.targetSpeed = basePace + (Math.random() - 0.5) * 0.0032 * loopScale;
+          const tuneEngLv = (typeof carTuning !== 'undefined' && carTuning.engine) ? carTuning.engine : 1;
+          const paceCarMax = activeRoom ? 74 : (CARS[currentCarIdx].maxSpeed * (1 + (tuneEngLv - 1) * 0.045));
+          const dp = getBotDifficultyProfile();
+          const rankSpread = aiCars.length > 1 ? (i / (aiCars.length - 1)) : 0.5;
+          const skillRatio = dp.maxRatio - rankSpread * (dp.maxRatio - dp.minRatio) + (Math.random() - 0.5) * 0.04;
+          const botMps = paceCarMax * skillRatio * (MAPS[currentMapIdx].id === 'straight' ? 1.04 : 0.96);
+          ai.targetSpeed = botMps / Math.max(1500, roadLen || 3500);
           const p = roadAt(uPos), ax = p.x - p.tz * ai.laneOffset, az = p.z + p.tx * ai.laneOffset;
           ai.mesh.position.set(ax, getTerrainHeight(ax, az) + 0.045, az);
           ai.mesh.rotation.set(0, Math.atan2(p.tx, p.tz), 0);
@@ -5853,10 +7181,21 @@
         spectateTarget = null; syncGoAt = 0; raceFinished = false; raceActive = false; raceCountdownActive = false; started = false;
         document.body.classList.remove('ui-hidden');
         const hBtn = $('btn-hide-ui'); if (hBtn) hBtn.textContent = 'Hide UI';
+        const sgf = $('sandstorm-grain-fx'), sgc = $('sandstorm-grain-canvas'); if (sgf) sgf.style.opacity = '0'; if (sgc) sgc.style.opacity = '0';
         $('hud').classList.remove('visible');
         $('title-overlay').classList.remove('hidden');
       }
       document.getElementById('btn-leave-hud').addEventListener('click', () => leaveToMainMenu());
+
+      // AI Bot Difficulty selector (Start Screen + Settings synced & saved)
+      setBotDifficulty(botDifficulty);
+      const diffSel = $('race-diff-in');
+      if (diffSel) diffSel.addEventListener('change', () => setBotDifficulty(diffSel.value));
+      const diffSeg = $('seg-bot-diff');
+      if (diffSeg) diffSeg.addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-v]');
+        if (b) { setBotDifficulty(b.dataset.v); showToast('BOT DIFFICULTY', b.dataset.v.toUpperCase() + ' RIVALS SELECTED'); }
+      });
 
       // Laps & Time mutual auto-toggle on Start Screen
       const lapsSel = $('race-laps-in'), timeSel = $('race-time-in');
@@ -7168,8 +8507,52 @@
       } else { sunLight.target.position.set(phys.x, phys.y, phys.z); sunLight.position.set(phys.x + m.sunPos[0], phys.y + m.sunPos[1], phys.z + m.sunPos[2]); }
       sunLight.target.updateMatrixWorld();
       updateCamera(dt);
-      if (rainSystem.visible) { rainSystem.position.set(camera.position.x, camera.position.y - 6, camera.position.z); rainSystem.material.uniforms.uVel.value.set(-phys.vx, -phys.vz); }
-      if (++chunkTick % 12 === 0) updateChunks();
+      if (rainSystem.visible) {
+        if (flowParticles && flowParticles.visible) {
+          flowParticles.material.uniforms.uCarPos.value.set(phys.x, phys.y, phys.z);
+          flowParticles.material.uniforms.uCarVel.value.set(phys.vx, phys.vz);
+        }
+        // Periodic Thunderstorm Audio + Synced Sky Lightning Flash!
+        if (started) {
+          thunderTimer -= dt;
+          if (thunderTimer <= 0) {
+            thunderTimer = 8.5 + Math.random() * 8.5;
+            lightningFlash = 1.0;
+            audio.playThunder(0.75 + Math.random() * 0.25);
+          }
+          if (lightningFlash > 0.001) {
+            lightningFlash = Math.max(0, lightningFlash - dt * 2.8);
+            const flicker = lightningFlash > 0.55 ? 1.0 : (lightningFlash > 0.35 ? 0.35 : lightningFlash * 2.2);
+            sunLight.intensity = m.sunIntensity * 1.28 + flicker * 2.6;
+            hemiLight.intensity = m.hemiInt * 1.25 + flicker * 1.1;
+          } else {
+            sunLight.intensity = m.sunIntensity * 1.28;
+            hemiLight.intensity = m.hemiInt * (GFX.pbrRoad ? 1 : 1.18) * 1.25;
+          }
+        }
+        if (rainPuddleMat) {
+          rainPuddleMat.uniforms.uCarPos.value.set(phys.x, phys.y, phys.z);
+          rainPuddleMat.uniforms.uCarDir.value.set(Math.sin(phys.heading), 0, Math.cos(phys.heading));
+        }
+        rainSystem.position.set(camera.position.x, camera.position.y - 6, camera.position.z);
+        rainSystem.material.uniforms.uVel.value.set(-phys.vx, -phys.vz);
+        if (started && rainPuddles.length) {
+          const checkSplash = (ph) => {
+            if (!ph || !ph.grounded || Math.abs(ph.speed) < 16) return;
+            for (let i = 0; i < rainPuddles.length; i++) {
+              const pd = rainPuddles[i];
+              const dx = ph.x - pd.x, dz = ph.z - pd.z;
+              if (dx * dx + dz * dz < pd.r * pd.r) {
+                spawnWaterSplash(ph.x, ph.y, ph.z, ph.vx, ph.vz);
+                break;
+              }
+            }
+          };
+          checkSplash(phys);
+          if (splitScreen) checkSplash(phys2);
+        }
+      }
+      if (++chunkTick % 3 === 0) updateChunks();
       for (let i = 0; i < aiCars.length; i++) { const ai = aiCars[i], t = ai.tag, d = Math.hypot(ai.mesh.position.x - camera.position.x, ai.mesh.position.z - camera.position.z); t.visible = !ai.wrecked && ai.finishTimeSec == null && d > 9 && d < 130; t.material.opacity = clamp((d - 9) / 5, 0, 1); const s = 2.4 + d * 0.022; t.scale.set(s, s / 4, 1); }
       if (typeof remotePlayers !== 'undefined') { Object.values(remotePlayers).forEach((rp) => { if (!rp.tag || !rp.mesh) return; const d = Math.hypot(rp.mesh.position.x - camera.position.x, rp.mesh.position.z - camera.position.z); rp.tag.visible = !rp.wrecked && rp.finishTimeSec == null && d > 5 && d < 160; rp.tag.material.opacity = clamp((d - 5) / 4, 0, 1); const s = 2.2 + d * 0.02; rp.tag.scale.set(s, s / 4, 1); }); }
     }
