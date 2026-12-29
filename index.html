@@ -2441,10 +2441,10 @@
     function buildGround(mapDef) {
       const tex = createTerrainTexture(mapDef.id), pal = groundPalette(mapDef.id), col = new THREE.Color();
       groundMaterial = new THREE.MeshLambertMaterial({ map: tex, vertexColors: true });
-      const size = 2600, segs = GFX.terr, V = segs + 1, P = new Float32Array(V * V * 3), N = new Float32Array(V * V * 3), U = new Float32Array(V * V * 2), C = new Float32Array(V * V * 3), idx = [];
+      const size = mapDef.id === 'straight' ? 4200 : 3000, segs = GFX.terr, V = segs + 1, P = new Float32Array(V * V * 3), N = new Float32Array(V * V * 3), U = new Float32Array(V * V * 2), C = new Float32Array(V * V * 3), idx = [];
       for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) {
         const k = j * V + i, x = -size / 2 + i * size / segs, z = -size / 2 + j * size / segs;
-        const inner = Math.abs(x) < 1100 && Math.abs(z) < 1100, rd = inner ? nearestRoad(x, z).d : 99;
+        const inner = Math.abs(x) < 1850 && Math.abs(z) < 1850, rd = inner ? nearestRoad(x, z).d : 99;
         const h = inner ? getTerrainHeight(x, z) : getRawTerrainHeight(x, z);
         let nx, ny, nz;
         if (inner) { const n = surfNormal(x, z); nx = n.x; ny = n.y; nz = n.z; }
@@ -2891,15 +2891,15 @@
     }
     function buildMountains(id) {
       const seg = GFX.name === 'low' ? 170 : 300, rows = 13, P = [], hm = ({ mexico: 115, alpine: 260, emerald: 120, tokyo: 62, straight: 95, speedway: 55 }[id] || 80), sd = currentMapIdx * 31 + 11;
-      const innerR = id === 'straight' ? 1320 : 1080;
-      const outerR = id === 'straight' ? 1620 : 1420;
+      const innerR = id === 'straight' ? 2150 : 1380;
+      const outerR = id === 'straight' ? 2550 : 1780;
       const hasBay = (id === 'alpine' || id === 'tokyo' || id === 'emerald');
       for (let j = 0; j < rows; j++) for (let i = 0; i <= seg; i++) {
         const a = (i / seg) * 6.28318, f = j / (rows - 1), rad = mix(innerR, outerR, f), x = Math.cos(a) * rad, z = Math.sin(a) * rad, env = Math.sin(Math.PI * Math.min(1, f * 1.15 + 0.02));
         const sea = hasBay ? sstep(1040, 1220, x) : 0, s = id === 'mexico' ? 0.0065 : 0.0085; let h = ridged(x * s + sd, z * s + sd, 5) * env;
         if (id === 'mexico' || id === 'straight') { h = Math.max(0, h - 0.2) * 1.3; const q = 0.3; h = mix(h, (Math.floor(h / q) + sstep(0.55, 0.85, (h / q) % 1)) * q, 0.75); }
         if (id === 'emerald' || id === 'tokyo') h = fbm(x * 0.008 + sd, z * 0.008 + sd, 4) * env * 0.95;
-        P.push(x, h * hm * (1 - sea * 0.85) - 5 - sea * 6 * (1 - f), z);
+        if (id === 'straight' && Math.abs(x) < 160) h = 0; P.push(x, h * hm * (1 - sea * 0.85) - 5 - sea * 6 * (1 - f), z);
       }
       const m = meshFromGrid(P, seg, rows, true, id); worldGroup.add(m);
     }
