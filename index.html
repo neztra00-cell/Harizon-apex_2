@@ -200,7 +200,7 @@
     .race-stat-label { font-size: 9px; font-weight: 800; letter-spacing: 0.14em; color: rgba(255,255,255,0.65); text-transform: uppercase; }
     .race-stat-val { font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--fh-cyan); }
 
-    #skill-chain {
+    #skill-chain { display: none !important;
       display: flex; flex-direction: column; align-items: center;
       opacity: 0; transform: translateY(-8px) scale(0.95);
       transition: opacity 0.2s ease, transform 0.2s ease;
@@ -250,6 +250,26 @@
     #damage-flash.hit { opacity: 1; }
     #nitro-vignette { position: fixed; inset: 0; pointer-events: none; z-index: 9; opacity: 0; transition: opacity 0.18s ease; background: radial-gradient(ellipse at center, transparent 54%, rgba(0,245,212,0.22) 86%, rgba(255,0,110,0.34) 100%); }
     #nitro-vignette.on { opacity: 1; }
+    /* FORZA HORIZON 5: High-Speed Radial Speed Lines */
+    #fh5-speed-lines { position: fixed; inset: 0; pointer-events: none; z-index: 8; opacity: 0; transition: opacity 0.2s ease;
+      background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,0.0) 0deg 6deg, rgba(0,245,212,0.08) 6.5deg 7.5deg, rgba(255,255,255,0.0) 8deg 14deg);
+      -webkit-mask-image: radial-gradient(ellipse at center, transparent 52%, black 92%);
+      mask-image: radial-gradient(ellipse at center, transparent 52%, black 92%); }
+    #fh5-speed-lines.on { opacity: 1; }
+    /* FORZA HORIZON 5: Live Skill Chain & Combo HUD */
+    #fh5-skill-hud { position: fixed; top: 40px; left: 50%; transform: translateX(-50%) scale(0.92); pointer-events: none; z-index: 26;
+      opacity: 0; transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22,1,0.36,1); text-align: center; min-width: 168px; max-width: 240px; }
+    #fh5-skill-hud.show { opacity: 1; transform: translateX(-50%) scale(1); }
+    #fh5-skill-hud.banked .fh5-sk-box { border-color: #22c55e; box-shadow: 0 0 18px rgba(34,197,94,0.45); }
+    #fh5-skill-hud.broken .fh5-sk-box { border-color: #ef4444; box-shadow: 0 0 18px rgba(239,68,68,0.55); }
+    .fh5-sk-box { background: linear-gradient(135deg, rgba(15,23,42,0.84), rgba(30,27,75,0.78)); border: 1.5px solid rgba(255,209,102,0.75);
+      border-radius: 11px; padding: 4px 13px 6px; box-shadow: 0 6px 18px rgba(0,0,0,0.42), 0 0 14px rgba(255,107,0,0.18); backdrop-filter: blur(8px); }
+    .fh5-sk-title { font-size: 9.5px; font-weight: 900; letter-spacing: 1.5px; color: #ffd166; text-transform: uppercase; text-shadow: 0 0 8px rgba(255,209,102,0.55); }
+    .fh5-sk-row { display: flex; align-items: baseline; justify-content: center; gap: 6px; margin-top: 1px; }
+    .fh5-sk-pts { font-size: 17px; font-weight: 900; font-style: italic; color: #ffffff; letter-spacing: 0.4px; }
+    .fh5-sk-mult { font-size: 12px; font-weight: 900; font-style: italic; color: #00f5d4; background: rgba(0,245,212,0.16); padding: 0px 6px; border-radius: 5px; border: 1px solid rgba(0,245,212,0.45); }
+    .fh5-sk-bar { height: 2.5px; width: 100%; background: rgba(255,255,255,0.16); border-radius: 3px; margin-top: 4px; overflow: hidden; }
+    .fh5-sk-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff006e, #ffd166, #00f5d4); transform-origin: left; transition: transform 0.08s linear; }
     .hp-bar-wrap {
       position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%);
       width: 118px; height: 11px; border-radius: 6px;
@@ -272,20 +292,21 @@
       100% { transform: scale(1.0); opacity: 1; }
     }
 
-    /* Event Toast */
+    /* Event Toast — Compact Top Pill (never blocks driving view) */
     #event-toast {
-      position: absolute; top: 102px; left: 50%; transform: translateX(-50%) scale(0.92);
-      padding: 10px 24px; border-radius: 14px;
-      background: rgba(12, 14, 24, 0.88);
+      position: fixed; top: 8px; left: 50%; transform: translateX(-50%) scale(0.92);
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 4px 13px; border-radius: 999px; max-width: 72vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      background: rgba(12, 14, 24, 0.86);
       border: 1.5px solid var(--fh-gold);
-      box-shadow: 0 12px 32px rgba(0,0,0,0.55);
-      text-align: center; opacity: 0; pointer-events: none;
-      transition: opacity 0.22s ease, transform 0.22s ease;
-      backdrop-filter: blur(12px);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+      text-align: center; opacity: 0; pointer-events: none; z-index: 28;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      backdrop-filter: blur(10px);
     }
     #event-toast.show { opacity: 1; transform: translateX(-50%) scale(1); }
-    #toast-title { font-size: 11px; font-weight: 900; letter-spacing: 0.2em; color: var(--fh-gold); text-transform: uppercase; }
-    #toast-value { font-size: 22px; font-weight: 900; font-style: italic; margin-top: 2px; }
+    #toast-title { font-size: 10px; font-weight: 900; letter-spacing: 0.12em; color: var(--fh-gold); text-transform: uppercase; }
+    #toast-value { font-size: 12px; font-weight: 900; font-style: italic; color: #ffffff; margin-top: 0; }
 
     /* Top Right: Toolbar & Score/Coins Pill */
     #top-right {
@@ -470,11 +491,18 @@
     .paint-btn:hover { transform: scale(1.12); border-color: #fff; }
 
     /* Map Selector Cards */
-    .map-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .map-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+      gap: 12px;
+      padding-bottom: 6px;
+    }
     .map-card {
-      padding: 16px; border-radius: 16px; cursor: pointer;
-      background: rgba(255,255,255,0.05); border: 1.5px solid rgba(255,255,255,0.14);
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 10px; border-radius: 14px; cursor: pointer;
+      background: rgba(15,23,42,0.72); border: 1.5px solid rgba(255,255,255,0.14);
       transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+      overflow: hidden;
     }
     .map-card:hover { background: rgba(255,255,255,0.1); transform: translateY(-2px); }
     .map-card.selected { border-color: var(--fh-cyan); background: rgba(0, 245, 212, 0.12); }
@@ -830,6 +858,17 @@
   <div id="speed-lines"></div>
   <div id="damage-flash"></div>
   <div id="nitro-vignette"></div>
+  <div id="fh5-speed-lines"></div>
+  <div id="fh5-skill-hud">
+    <div class="fh5-sk-box">
+      <div class="fh5-sk-title" id="fh5-sk-title">ULTIMATE DRIFT</div>
+      <div class="fh5-sk-row">
+        <span class="fh5-sk-pts" id="fh5-sk-pts">0</span>
+        <span class="fh5-sk-mult" id="fh5-sk-mult">&times;1.0</span>
+      </div>
+      <div class="fh5-sk-bar"><div class="fh5-sk-fill" id="fh5-sk-fill"></div></div>
+    </div>
+  </div>
   <div id="countdown-overlay"><div id="countdown-text">READY</div></div>
   <div id="wrong-way-banner">
     <div class="ww-title">WRONG WAY!</div>
@@ -1355,8 +1394,8 @@
         id: 'mexico',
         name: 'SOLARIS CANYON GP',
         shortName: 'SOLARIS CANYON',
-        styleTag: 'DESERT GP (2.9KM)',
-        desc: 'Massive red-rock desert GP with wide sweeping canyon turns, 5 glowing stone arches, Golden Sun Pyramid & Turbo Boost Pads.',
+        styleTag: 'CANYON SNAKE (3.7KM)',
+        desc: '3.7KM wild twisty desert switchbacks, puzzle chicane notch & huge 240° Canyon Carousel.',
         gradient: 'linear-gradient(120deg, #ff5400, #f59e0b, #0ea5e9)',
         defaultWeather: 0,
         oceanColor: 0x0b7fab,
@@ -1365,17 +1404,18 @@
         stageTitle: 'SOLARIS CANYON',
         shortcutStartIdx: 32, shortcutEndIdx: 142,
         roadPoints: [
-          [0, 220], [0, 0], [0, -340], [240, -560], [640, -530],
-          [820, -260], [640, 20], [790, 320], [550, 580], [170, 560],
-          [20, 400]
+          [0.0, 161.0], [0.0, 0.0], [0.0, -230.0], [-126.5, -333.5], [-23.0, -460.0],
+          [184.0, -391.0], [310.5, -540.5], [529.0, -552.0], [690.0, -402.5], [667.0, -195.5],
+          [494.5, -126.5], [368.0, -23.0], [575.0, 103.5], [644.0, 299.0], [448.5, 437.0],
+          [287.5, 276.0], [172.5, 448.5], [23.0, 368.0]
         ]
       },
       {
         id: 'alpine',
         name: 'AURORA GLACIER PASS',
         shortName: 'AURORA PASS',
-        styleTag: 'ALPINE GP (3.0KM)',
-        desc: 'Huge left-hand alpine mountain circuit under a live glowing Aurora Borealis, twin bridge pylons & fast icy sweepers.',
+        styleTag: 'ICE PUZZLE (4.0KM)',
+        desc: 'Interlocking jigsaw puzzle-piece alpine circuit with North & South circular tabs & deep West socket.',
         gradient: 'linear-gradient(120deg, #06b6d4, #6366f1, #e2e8f0)',
         defaultWeather: 2,
         oceanColor: 0x38bdf8,
@@ -1384,17 +1424,18 @@
         stageTitle: 'AURORA GLACIER',
         shortcutStartIdx: 36, shortcutEndIdx: 148,
         roadPoints: [
-          [0, 200], [0, 0], [0, -340], [-180, -570], [-465, -595],
-          [-665, -370], [-655, -45], [-525, 225], [-625, 470], [-380, 650],
-          [-70, 600], [225, 520], [330, 340], [190, 215]
+          [0, 190], [0, 0], [0, -260], [-140, -340], [-110, -520],
+          [-280, -610], [-450, -520], [-420, -340], [-640, -320], [-660, -100],
+          [-460, -80], [-450, 100], [-650, 120], [-630, 360], [-420, 350],
+          [-460, 540], [-270, 620], [-110, 520], [-150, 340], [-25, 310]
         ]
       },
       {
         id: 'tokyo',
         name: 'CYBER WANGAN BAY',
         shortName: 'CYBER TOKYO',
-        styleTag: 'WANGAN LOOP (3.4KM)',
-        desc: 'Massive midnight Wangan expressway with 1KM top-speed neon straights, 10-arch Cyber LED tunnel, Tokyo Tower & Ferris Wheel.',
+        styleTag: 'CYBER MAZE (3.8KM)',
+        desc: '3.8KM jigsaw puzzle-piece Tokyo street circuit with sharp 90° neon notches & giant Bay Roundabout.',
         gradient: 'linear-gradient(120deg, #ff006e, #7c3aed, #00f5d4)',
         defaultWeather: 2,
         oceanColor: 0x0f172a,
@@ -1403,17 +1444,18 @@
         stageTitle: 'CYBER WANGAN',
         shortcutStartIdx: 30, shortcutEndIdx: 138,
         roadPoints: [
-          [0, 290], [0, 0], [0, -430], [150, -600], [490, -600],
-          [790, -600], [920, -400], [920, 0], [920, 370], [750, 555],
-          [400, 555], [115, 510]
+          [0.0, 172.5], [0.0, 0.0], [0.0, -276.0], [172.5, -345.0], [172.5, -517.5],
+          [391.0, -529.0], [414.0, -345.0], [621.0, -391.0], [747.5, -218.5], [701.5, -23.0],
+          [517.5, 34.5], [356.5, -69.0], [276.0, 126.5], [540.5, 207.0], [540.5, 414.0],
+          [287.5, 448.5], [218.5, 276.0], [63.2, 333.5]
         ]
       },
       {
         id: 'emerald',
         name: 'EMERALD HIGHLANDS GP',
         shortName: 'EMERALD GP',
-        styleTag: 'F1 CIRCUIT (3.1KM)',
-        desc: 'Full-scale Silverstone-inspired F1 circuit with flowing esses, long Hangar backstretch, grandstands, wind turbines & Castle.',
+        styleTag: 'EMERALD PUZZLE (4.0KM)',
+        desc: 'Double-tab jigsaw puzzle-piece F1 circuit with North & East circular loops & deep South socket.',
         gradient: 'linear-gradient(120deg, #10b981, #22c55e, #0284c7)',
         defaultWeather: 1,
         oceanColor: 0x0284c7,
@@ -1422,42 +1464,49 @@
         stageTitle: 'EMERALD GP',
         shortcutStartIdx: 34, shortcutEndIdx: 144,
         roadPoints: [
-          [0, 230], [0, 0], [0, -340], [185, -565], [420, -480],
-          [605, -660], [850, -495], [740, -125], [510, 185], [325, 495],
-          [85, 510]
+          [0, 190], [0, 0], [0, -270], [160, -340], [140, -520],
+          [320, -610], [490, -520], [460, -340], [660, -310], [660, -120],
+          [840, -140], [920, 30], [830, 200], [650, 170], [640, 370],
+          [430, 370], [410, 180], [230, 180], [210, 370], [40, 350]
         ]
       },
       {
         id: 'straight',
         name: 'HYPER AUTOBAHN 400',
         shortName: 'AUTOBAHN 400',
-        styleTag: '2.3KM DRAG STRIP',
-        desc: 'Expanded 2.3 KM volcanic drag highway with 12 Glowing Neon Speed Portals, 4 Turbo Boost Pads & Twin Golden Finish Pylons.',
-        gradient: 'linear-gradient(120deg, #ff006e, #ff6b00, #ffd166)',
+        styleTag: 'DRAG STRIP (3.5KM)',
+        desc: '3.5KM 6-lane hypercar drag strip with 400+ KM/H top-speed runway, Turbo Boost Pads & timing arches.',
+        gradient: 'linear-gradient(120deg, #f97316, #ef4444, #a855f7)',
         defaultWeather: 0,
-        oceanColor: 0x0b7fab,
+        oceanColor: 0x0f172a,
         barrierPrimary: 0xffd166,
         barrierSecondary: 0xff006e,
         stageTitle: 'AUTOBAHN 400',
-        shortcutStartIdx: 0, shortcutEndIdx: 0,
+        shortcutStartIdx: -1, shortcutEndIdx: -1,
         roadPoints: [
-          [0, 1150], [0, 575], [0, 0], [0, -575], [0, -1150]
+          [0, 1750], [0, 875], [0, 0], [0, -875], [0, -1750]
         ]
       },
       {
         id: 'speedway',
         name: 'APEX GP SPEEDWAY',
         shortName: 'APEX SPEEDWAY',
-        styleTag: 'PRO OVAL (3.2KM)',
-        desc: 'Massive 3.2 KM Pro Racing Round Oval Stadium! Silky-smooth 360° high-speed oval, F1 kerbs, pit garages, floodlights & 24 grandstands.',
-        gradient: 'linear-gradient(120deg, #ef233c, #f59e0b, #0f172a)',
+        styleTag: 'BANKED OVAL (3.4KM)',
+        desc: '3.3KM pro NASCAR & F1 stadium oval with upward-tilted banked 180° turns, 360° grandstands & pit lane.',
+        gradient: 'linear-gradient(120deg, #ef233c, #ffd166, #00f5d4)',
         defaultWeather: 1,
-        oceanColor: 0x0f172a,
+        oceanColor: 0x0284c7,
         barrierPrimary: 0xef233c,
         barrierSecondary: 0xffffff,
-        stageTitle: 'APEX GP SPEEDWAY',
-        shortcutStartIdx: 0, shortcutEndIdx: 0,
-        roadPoints: [[0, 0], [14, -150], [56, -290], [123, -410], [210, -502], [311, -560], [420, -580], [529, -560], [630, -502], [717, -410], [784, -290], [826, -150], [840, 0], [826, 150], [784, 290], [717, 410], [630, 502], [529, 560], [420, 580], [311, 560], [210, 502], [123, 410], [56, 290], [14, 150]]
+        stageTitle: 'APEX SPEEDWAY',
+        shortcutStartIdx: -1, shortcutEndIdx: -1,
+        roadPoints: [
+          [0, 340], [0, 170], [0, 0], [0, -170], [0, -340],
+          [10.2, -457.6], [70.2, -572.8], [173.2, -651.9], [300.0, -680.0], [426.8, -651.9],
+          [529.8, -572.8], [589.8, -457.6], [600, -340], [600, -170], [600, 0],
+          [600, 170], [600, 340], [589.8, 457.6], [529.8, 572.8], [426.8, 651.9],
+          [300.0, 680.0], [173.2, 651.9], [70.2, 572.8], [10.2, 457.6]
+        ]
       }
     ];
 
@@ -1942,7 +1991,7 @@
     // ==================== TERRAIN & ROAD MATH ====================
     const FINE = 1040; // fine road samples (4 per gameplay sample)
     let roadFine = [], roadLen = 2000, roadGrid = null;
-    const RG = 6, RGN = 170, RG0 = -RG * RGN / 2;
+    const RG = 16, RGN = 260, RG0 = -RG * RGN / 2;
     function createRoadCurve(mapDef) {
       const isStr = mapDef.id === 'straight';
       const pts = mapDef.roadPoints.map(([x, z]) => new THREE.Vector3(x, 0, z));
@@ -1955,9 +2004,24 @@
         roadFine.push({ x: p.x, y: getRawTerrainHeight(p.x, p.z), z: p.z, tx: t.x, tz: t.z, u, k: 0 });
       }
       for (let i = 0; i < FINE; i++) {
-        if (isStr) { roadFine[i].k = 0; continue; }
+        if (isStr) { roadFine[i].k = 0; roadFine[i].bank = 0; continue; }
         const a = roadFine[(i + FINE - 6) % FINE], b = roadFine[(i + 6) % FINE];
         roadFine[i].k = Math.asin(clamp(a.tx * b.tz - a.tz * b.tx, -1, 1)) / (12 * roadLen / FINE);
+        roadFine[i].bank = 0;
+      }
+      // Compute smooth 3D banked turns (outer edge tilts UPWARD around corners!)
+      if (!isStr) {
+        const isOval = mapDef.id === 'speedway';
+        const bankGain = isOval ? 68.0 : 18.0;
+        const maxBank = isOval ? 0.22 : 0.08; // ~12.5 deg NASCAR banking on Speedway, ~4.5 deg on GP circuits
+        const rawB = new Float32Array(FINE);
+        for (let i = 0; i < FINE; i++) rawB[i] = clamp(roadFine[i].k * bankGain, -maxBank, maxBank);
+        const win = isOval ? 28 : 18;
+        for (let i = 0; i < FINE; i++) {
+          let sum = 0;
+          for (let w = -win; w <= win; w++) sum += rawB[(i + w + FINE) % FINE];
+          roadFine[i].bank = sum / (win * 2 + 1);
+        }
       }
       roadSamples = []; for (let i = 0; i < 260; i++) roadSamples.push(roadFine[Math.min(FINE - 1, i * 4)]);
       roadGrid = new Int16Array(RGN * RGN);
@@ -1988,13 +2052,13 @@
         const gentle = Math.sin(x * 0.005) * Math.cos(z * 0.005) * 2.2;
         const hubF = Math.min(1, Math.max(0, (Math.hypot(x, z) - 50) / 80));
         let h = gentle * hubF;
-        if (x > 372) { const cb = Math.min(1, (x - 372) / 60); h = h * (1 - cb) - 4 * cb; }
+        if (x > 1040) { const cb = Math.min(1, (x - 1040) / 80); h = h * (1 - cb) - 4 * cb; }
         return h;
       }
       const amp = mapId === 'alpine' ? 21.0 : mapId === 'mexico' ? 15.5 : mapId === 'emerald' ? 11.5 : 9.5;
       let h = Math.sin(x * 0.0065) * Math.cos(z * 0.0065) * amp + Math.sin(x * 0.014 + 1.2) * Math.sin(z * 0.011 - 0.8) * 3.6;
       h *= Math.min(1, Math.max(0, (Math.hypot(x, z) - 45) / 70));
-      if (x > 330) { const cb = Math.min(1, (x - 330) / 140); h = h * (1 - cb) - 4.2 * cb; }
+      if (mapId !== 'mexico' && x > 1040) { const cb = Math.min(1, (x - 1040) / 140); h = h * (1 - cb) - 4.2 * cb; }
       return h;
     }
 
@@ -2002,31 +2066,40 @@
     function nearestRoad(x, z, o) {
       o = o || _nr;
       if (MAPS[currentMapIdx].id === 'straight') {
-        const cz = clamp(z, -950, 950);
-        o.x = 0; o.z = cz; o.y = 0; o.tx = 0; o.tz = -1;
-        o.u = clamp((950 - cz) / 1900, 0, 1); o.i = Math.min(FINE - 1, Math.floor(o.u * (FINE - 1)));
+        const cz = clamp(z, -1750, 1750);
+        o.x = 0; o.z = cz; o.y = 0; o.tx = 0; o.tz = -1; o.bank = 0;
+        o.u = clamp((1750 - cz) / 3500, 0, 1); o.i = Math.min(FINE - 1, Math.floor(o.u * (FINE - 1)));
         o.d = Math.hypot(x, z - cz);
         return o;
       }
       const gx = clamp(Math.floor((x - RG0) / RG), 0, RGN - 1), gz = clamp(Math.floor((z - RG0) / RG), 0, RGN - 1);
       const seed = roadGrid[gz * RGN + gx]; let bd = 1e12, bi = seed;
-      for (let k = -9; k <= 9; k++) { const j = (seed + k + FINE) % FINE, s = roadFine[j], dx = x - s.x, dz = z - s.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = j; } }
+      for (let k = -14; k <= 14; k++) { const j = (seed + k + FINE) % FINE, s = roadFine[j], dx = x - s.x, dz = z - s.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = j; } }
       const a = roadFine[bi], along = (x - a.x) * a.tx + (z - a.z) * a.tz;
       const j = along >= 0 ? bi : (bi + FINE - 1) % FINE, p = roadFine[j], q = roadFine[(j + 1) % FINE];
       const ex = q.x - p.x, ez = q.z - p.z, t = clamp(((x - p.x) * ex + (z - p.z) * ez) / (ex * ex + ez * ez), 0, 1);
-      o.x = p.x + ex * t; o.z = p.z + ez * t; o.y = mix(p.y, q.y, t); o.tx = p.tx; o.tz = p.tz; o.u = (p.u + t / FINE) % 1; o.i = j;
+      o.x = p.x + ex * t; o.z = p.z + ez * t; o.y = mix(p.y, q.y, t); o.tx = p.tx; o.tz = p.tz; o.u = (p.u + t / FINE) % 1; o.i = j; o.bank = mix(p.bank || 0, q.bank || 0, t);
       o.d = Math.hypot(x - o.x, z - o.z);
       return o;
     }
     function getNearestRoadInfo(x, z) { const s = nearestRoad(x, z, {}); return { dist: s.d, sample: s }; }
 
     // One surface shared by the drawn road, the ground and the car wheels
+    function getRoadBankY(o, bank) {
+      if (!bank) return 0;
+      const hw = 8.4;
+      const cl = clamp(o, -hw - 1.6, hw + 1.6);
+      return Math.max(0, Math.abs(bank) * hw - cl * bank);
+    }
     function getTerrainHeight(x, z) {
       const r = nearestRoad(x, z);
-      if (r.d < 10) return r.y;
+      const lat = -(x - r.x) * r.tz + (z - r.z) * r.tx;
+      const bankH = r.bank ? getRoadBankY(lat, r.bank) : 0;
+      const roadH = r.y + bankH;
+      if (r.d < 10.5) return roadH;
       const raw = getRawTerrainHeight(x, z);
       if (r.d > 28) return raw;
-      return mix(r.y, raw, sstep(10, 28, r.d));
+      return mix(roadH, raw, sstep(10.5, 28, r.d));
     }
 
     // ==================== PROCEDURAL TEXTURES ====================
@@ -2249,12 +2322,20 @@
       lodChunks = []; nightMats = []; waterMat = null;
       boardsSmashed = 0;
       setText('boards-label', '0/10 BOARDS');
+      if (MAPS[currentMapIdx]) { setText('biome-label', MAPS[currentMapIdx].shortName); lastBiomeLabel = MAPS[currentMapIdx].shortName; }
     }
 
     let solidBoxes = [];
     function addSolidBox(cx, cz, hw, hd, rotY) {
-      const r = rotY || 0;
-      solidBoxes.push({ cx, cz, hw, hd, cos: Math.cos(-r), sin: Math.sin(-r), cosW: Math.cos(r), sinW: Math.sin(r), rad: Math.hypot(hw, hd) + 3.0 });
+      const r = rotY || 0, c = Math.cos(r), s = Math.sin(r);
+      // Safety guard: NEVER allow any solid box corner to intrude into the 15.6m drivable road/shoulder!
+      const pts = [[0, 0], [-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd]];
+      for (let i = 0; i < pts.length; i++) {
+        const wx = cx + pts[i][0] * c + pts[i][1] * s;
+        const wz = cz - pts[i][0] * s + pts[i][1] * c;
+        if (nearestRoad(wx, wz).d < 15.8) return;
+      }
+      solidBoxes.push({ cx, cz, hw, hd, c, s, rad: Math.hypot(hw, hd) + 3.0 });
     }
     function resolveSolidBoxes(pState, doDamage) {
       const carR = 1.85;
@@ -2262,17 +2343,18 @@
         const b = solidBoxes[i];
         const dx = pState.x - b.cx, dz = pState.z - b.cz;
         if (dx * dx + dz * dz > b.rad * b.rad) continue;
-        // Transform car center into box local space
-        const lx = dx * b.cos - dz * b.sin;
-        const lz = dx * b.sin + dz * b.cos;
+        // Exact Three.js Y-rotation inverse (World -> Box Local)
+        const lx = dx * b.c - dz * b.s;
+        const lz = dx * b.s + dz * b.c;
         const ex = b.hw + carR, ez = b.hd + carR;
         if (Math.abs(lx) < ex && Math.abs(lz) < ez) {
           const penX = ex - Math.abs(lx), penZ = ez - Math.abs(lz);
           let nLx = 0, nLz = 0, pen = 0;
           if (penX < penZ) { nLx = lx >= 0 ? 1 : -1; pen = penX; }
           else { nLz = lz >= 0 ? 1 : -1; pen = penZ; }
-          const nx = nLx * b.cosW - nLz * b.sinW;
-          const nz = nLx * b.sinW + nLz * b.cosW;
+          // Exact Three.js Y-rotation forward (Box Local -> World)
+          const nx = nLx * b.c + nLz * b.s;
+          const nz = -nLx * b.s + nLz * b.c;
           pState.x += nx * pen;
           pState.z += nz * pen;
           const vn = pState.vx * nx + pState.vz * nz;
@@ -2311,15 +2393,17 @@
       buildScenery(mapDef);
       await step(0.76, 'Opening the festival');
       if (mapDef.id === 'straight') {
-        buildGantry(0, 1020, 0, 'STRAIGHTWAY START', '#ff006e');
-        buildGantry(0, -1040, 0, 'FINISH LINE', '#d99a00');
-        buildFestivalStage(34, 980, mapDef.stageTitle);
+        buildGantry(0, 820, 0, 'STRAIGHTWAY START', '#ff006e');
+        buildGantry(0, -840, 0, 'FINISH LINE', '#d99a00');
+        buildFestivalStage(34, 790, mapDef.stageTitle);
       } else {
         buildGantry(0, -18, 0, 'HORIZON APEX', '#' + new THREE.Color(mapDef.barrierPrimary).getHexString());
         buildGantry(0, -110, 0, 'FESTIVAL START', '#0b0e16');
         if (mapDef.id !== 'speedway') buildFestivalStage(34, -46, mapDef.stageTitle);
       }
       buildMapSignatures(mapDef);
+      buildFH5RacingLine(mapDef);
+      buildFestivalPennants(mapDef);
       buildSpectatorCrowds(roadWidth);
       buildInteractiveWorld();
       await step(0.84, 'Rolling out the rivals');
@@ -2330,12 +2414,12 @@
     const GC = {};
     function groundPalette(id) {
       const p = {
-        mexico: ['#d96b38', '#b84422', '#e59852', '#7a2815', '#c86a3a', '#f2b872'],
-        alpine: ['#f2f8ff', '#cfe6ff', '#8ecae6', '#334155', '#dbeafe', '#e2e8f0'],
-        tokyo: ['#1b2030', '#141926', '#252b3d', '#0f172a', '#2d3448', '#1e293b'],
-        emerald: ['#2d8a34', '#4ade80', '#166534', '#57534e', '#4d7c0f', '#a3e635'],
-        straight: ['#1a1625', '#2a1b2e', '#3d1e2a', '#0f0d16', '#4a2518', '#ff5400'],
-        speedway: ['#226b36', '#2e8544', '#1a5229', '#334155', '#475569', '#64748b']
+        mexico: ['#e8874a', '#cf5c2c', '#f2b068', '#9e3e1e', '#de8b52', '#f7ca88'],
+        alpine: ['#f8fbff', '#dbeeff', '#a5d8f3', '#475569', '#e2effa', '#eef6ff'],
+        tokyo: ['#283044', '#1e2536', '#333d54', '#182032', '#3d4760', '#2b364d'],
+        emerald: ['#3ea846', '#5ad666', '#257a34', '#6b675f', '#65a30d', '#a3e635'],
+        straight: ['#2b2238', '#3e253d', '#542636', '#1c1626', '#693420', '#ff6b1a'],
+        speedway: ['#369948', '#44b558', '#2a7d39', '#475569', '#52b862', '#64748b']
       }[id];
       return p.map((h) => lin(h));
     }
@@ -2357,10 +2441,6 @@
     function buildGround(mapDef) {
       const tex = createTerrainTexture(mapDef.id), pal = groundPalette(mapDef.id), col = new THREE.Color();
       groundMaterial = new THREE.MeshLambertMaterial({ map: tex, vertexColors: true });
-      groundMaterial.onBeforeCompile = (s) => {
-        s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>',
-          'float g1 = mapTexelToLinear(texture2D(map, vUv)).r; float g2 = mapTexelToLinear(texture2D(map, vUv * 0.137 + vec2(0.31, 0.73))).r; diffuseColor.rgb *= g1 * g2 * 8.2;');
-      };
       const size = 2600, segs = GFX.terr, V = segs + 1, P = new Float32Array(V * V * 3), N = new Float32Array(V * V * 3), U = new Float32Array(V * V * 2), C = new Float32Array(V * V * 3), idx = [];
       for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) {
         const k = j * V + i, x = -size / 2 + i * size / segs, z = -size / 2 + j * size / segs;
@@ -2435,13 +2515,13 @@
       for (let i = 0; i <= rMax; i++) {
         const s = roadFine[isStrR ? Math.min(FINE - 1, i * st) : (i * st) % FINE], v = i / rows, w = 0.88 + fbm(i * st * 0.06, 3, 3) * 0.26;
         cross.forEach((o, k) => {
-          p.push(s.x - s.tz * o, s.y + 0.045 - Math.abs(o) * 0.004, s.z + s.tx * o); u.push(o / roadWidth + 0.5, v * tiles); c.push(w, w, w);
+          p.push(s.x - s.tz * o, s.y + getRoadBankY(o, s.bank) + 0.045 - Math.abs(o) * 0.004, s.z + s.tx * o); u.push(o / roadWidth + 0.5, v * tiles); c.push(w, w, w);
           if (i < rMax && k < M - 1) { const b = i * M + k; id.push(b, b + 1, b + M, b + M, b + 1, b + M + 1); }
         });
       }
       const tex = createAsphaltTexture(mapDef.id), po = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, vertexColors: true, map: tex };
       roadMat = GFX.pbrRoad
-        ? new THREE.MeshStandardMaterial(Object.assign({ normalMap: tex.userDataNormal, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.8, metalness: 0, envMapIntensity: 0.7 }, po))
+        ? new THREE.MeshStandardMaterial(Object.assign({ normalMap: tex.userDataNormal, normalScale: new THREE.Vector2(0.75, 0.75), roughness: 0.44, metalness: 0.14, envMapIntensity: 1.45 }, po))
         : new THREE.MeshLambertMaterial(po);
       const road = new THREE.Mesh(gridGeo(p, u, c, id), roadMat); road.receiveShadow = true; worldGroup.add(road);
 
@@ -2449,12 +2529,12 @@
       const cp = [], cc = [], ci = [], A = lin({ tokyo: '#00f5d4', alpine: '#1f5fae', emerald: '#c4262e', mexico: '#ff5400', straight: '#ffd166', speedway: '#ef233c' }[mapDef.id] || '#ef233c'), B = lin('#f1f5f9');
       const prof = [[8.35, 0.03], [8.75, 0.12], [9.55, 0.13], [9.75, 0.0]];
       for (let i = 0; i < FINE; i++) {
-        if (Math.abs(roadFine[i].k) < 0.0085) continue;
+        if (mapDef.id !== 'speedway' && Math.abs(roadFine[i].k) < 0.0075) continue;
         const a = roadFine[i], b = roadFine[(i + 1) % FINE], col = i % 2 ? A : B;
         [-1, 1].forEach((side) => {
           for (let k = 0; k < 3; k++) {
             const q = cp.length / 3;
-            [[a, prof[k]], [a, prof[k + 1]], [b, prof[k]], [b, prof[k + 1]]].forEach(([s, f]) => { cp.push(s.x - s.tz * f[0] * side, s.y + f[1], s.z + s.tx * f[0] * side); cc.push(col.r, col.g, col.b); });
+            [[a, prof[k]], [a, prof[k + 1]], [b, prof[k]], [b, prof[k + 1]]].forEach(([s, f]) => { const oo = f[0] * side; cp.push(s.x - s.tz * oo, s.y + getRoadBankY(oo, s.bank) + f[1], s.z + s.tx * oo); cc.push(col.r, col.g, col.b); });
             if (side > 0) ci.push(q, q + 1, q + 2, q + 2, q + 1, q + 3); else ci.push(q, q + 2, q + 1, q + 1, q + 2, q + 3);
           }
         });
@@ -2651,7 +2731,9 @@
       return m;
     }
     function buildVegetation(mapDef) {
-      const id = mapDef.id, r = seeded(42 + currentMapIdx * 99), atlas = createFoliageAtlas(id), low = GFX.name === 'low';
+      const id = mapDef.id;
+      if (id === 'speedway') return;
+      const r = seeded(42 + currentMapIdx * 99), atlas = createFoliageAtlas(id), low = GFX.name === 'low';
       const mat = swayMat({ map: atlas, vertexColors: true, alphaTest: 0.36 }, 0.008);
       const depth = GFX.shadow ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: atlas, alphaTest: 0.36 }) : null;
       const kinds = {
@@ -2884,6 +2966,69 @@
 
 
     // ==================== SIGNATURE MAP LANDMARKS, TUNNELS & ANIMATED SPECTACLES ====================
+    // ==================== FORZA HORIZON 5: DYNAMIC 3D RACING & BRAKING LINE ====================
+    let fh5RacingLineMesh = null, fh5RacingLineEnabled = true;
+    function buildFH5RacingLine(mapDef) {
+      if (!roadSamples || roadSamples.length < 8) return;
+      const isStr = mapDef.id === 'straight';
+      const N = isStr ? 60 : roadSamples.length;
+      const P = [], C = [], idx = [];
+      const green = lin('#22c55e'), yellow = lin('#facc15'), red = lin('#ef4444'), col = new THREE.Color();
+      const hw = 0.62;
+      for (let i = 0; i < N; i++) {
+        const s = isStr
+          ? { x: 0, y: 0, z: 1020 - (i / (N - 1)) * 2060, tx: 0, tz: -1 }
+          : roadSamples[i];
+        let curv = 0;
+        if (!isStr) {
+          const prev = roadSamples[(i - 2 + N) % N], next = roadSamples[(i + 4) % N];
+          const dot = clamp(prev.tx * next.tx + prev.tz * next.tz, -1, 1);
+          curv = Math.acos(dot); // radians ahead
+        }
+        if (curv > 0.34) col.copy(red);
+        else if (curv > 0.16) col.copy(yellow);
+        else col.copy(green);
+        const rx = -s.tz, rz = s.tx;
+        const yL = s.y + getRoadBankY(-hw, s.bank) + 0.12;
+        const yR = s.y + getRoadBankY(hw, s.bank) + 0.12;
+        P.push(s.x - rx * hw, yL, s.z - rz * hw, s.x + rx * hw, yR, s.z + rz * hw);
+        C.push(col.r, col.g, col.b, col.r, col.g, col.b);
+        if (i < N - 1) {
+          const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+          // Dashed chevron segments (2 on, 1 off) for authentic FH5 look!
+          if (i % 3 !== 2) idx.push(a, c, b, b, c, d);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+      g.setIndex(idx);
+      const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
+      fh5RacingLineMesh = new THREE.Mesh(g, m);
+      fh5RacingLineMesh.visible = fh5RacingLineEnabled;
+      worldGroup.add(fh5RacingLineMesh);
+    }
+
+    // Colorful Overhead Festival Pennant Strings across the Start/Finish straight!
+    function buildFestivalPennants(mapDef) {
+      const cols = ['#ff006e', '#ffd166', '#00f5d4', '#ff6b00', '#38bdf8', '#a855f7'].map(lin);
+      const zList = mapDef.id === 'straight' ? [960, 880, 800] : [-38, -68, -96];
+      const flagGeo = new THREE.ConeGeometry(0.55, 1.35, 3);
+      zList.forEach((zz, zi) => {
+        const y0 = getTerrainHeight(0, zz) + 9.2;
+        const grp = new THREE.Group();
+        for (let k = -8; k <= 8; k++) {
+          const fx = k * 1.35;
+          const sag = Math.cos((k / 8) * Math.PI * 0.5) * -1.1;
+          const fm = new THREE.Mesh(flagGeo, new THREE.MeshBasicMaterial({ color: cols[(Math.abs(k) + zi) % cols.length] }));
+          fm.position.set(fx, y0 + sag, zz);
+          fm.rotation.z = Math.PI;
+          grp.add(fm);
+        }
+        worldGroup.add(grp);
+      });
+    }
+
     function buildMapSignatures(mapDef) {
       const id = mapDef.id;
 
@@ -3071,48 +3216,221 @@
         });
         castle.position.set(cx, cy, cz); worldGroup.add(castle);
       } else if (id === 'speedway') {
-        // 360-DEGREE PRO RACING STADIUM: Continuous Grandstands, Stadium Floodlight Towers, Pit Lane Garages & Control Tower!
-        const standM = new THREE.MeshLambertMaterial({ color: lin('#e2e8f0') });
-        const seatRed = new THREE.MeshLambertMaterial({ color: lin('#ef233c') });
-        const seatGold = new THREE.MeshLambertMaterial({ color: lin('#f59e0b') });
+        // ==================== TRUE CONTINUOUS 360-DEGREE PRO RACING STADIUM ====================
+        const concreteM = new THREE.MeshLambertMaterial({ color: lin('#e2e8f0') });
         const roofDark = new THREE.MeshLambertMaterial({ color: lin('#0f172a') });
+        const steelM = new THREE.MeshStandardMaterial({ color: lin('#94a3b8'), metalness: 0.7, roughness: 0.28 });
         const ledCyan = new THREE.MeshBasicMaterial({ color: lin('#00f5d4') });
+        const ledRed = new THREE.MeshBasicMaterial({ color: lin('#ef233c') });
         const floodGlow = new THREE.MeshBasicMaterial({ color: lin('#fffbeb') });
-        const poleM = new THREE.MeshStandardMaterial({ color: lin('#64748b'), metalness: 0.7, roughness: 0.3 });
+        const seatWhite = new THREE.MeshLambertMaterial({ color: lin('#f8fafc') });
+        const seatRed = new THREE.MeshLambertMaterial({ color: lin('#ef233c') });
 
-        // 16 Giant Covered Grandstands encircling the outer rim of the round track!
-        for (let k = 0; k < 24; k++) {
-          const idx = Math.floor((k / 24) * roadSamples.length);
-          const s = roadSamples[idx];
-          const gx = s.x - s.tz * (-28), gz = s.z + s.tx * (-28);
-          const gs = new THREE.Group(); gs.position.set(gx, 0, gz);
-          gs.rotation.y = Math.atan2(s.tx, s.tz);
-          const base = new THREE.Mesh(new THREE.BoxGeometry(14, 9, 48), standM); base.position.y = 4.5; gs.add(base);
-          const tier1 = new THREE.Mesh(new THREE.BoxGeometry(10, 6, 46), k % 2 ? seatRed : seatGold); tier1.position.set(-2, 9.5, 0); gs.add(tier1);
-          const roof = new THREE.Mesh(new THREE.BoxGeometry(17, 1.0, 50), roofDark); roof.position.y = 17.5; gs.add(roof);
-          const led = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.1, 48), ledCyan); led.position.set(8.2, 17.0, 0); gs.add(led);
-          worldGroup.add(gs);
-          addSolidBox(gx, gz, 7.6, 24.5, gs.rotation.y);
+        // Helper: Sweep a seamless 360-degree continuous profile along the ENTIRE oval perimeter!
+        const sweepOval = (profile, mat, uScale) => {
+          // profile = array of [outDistFromCenter, yHeight, vCoord]
+          const N = roadSamples.length, M = profile.length;
+          const P = [], UV = [], IDX = [];
+          for (let i = 0; i <= N; i++) {
+            const s = roadSamples[i % N];
+            const ox = s.tz, oz = -s.tx; // outward normal on this oval
+            for (let j = 0; j < M; j++) {
+              const [od, py, pv] = profile[j];
+              P.push(s.x + ox * od, py, s.z + oz * od);
+              UV.push((i / N) * (uScale || 40), pv);
+            }
+          }
+          for (let i = 0; i < N; i++) {
+            for (let j = 0; j < M - 1; j++) {
+              const a = i * M + j, b = a + 1, c = (i + 1) * M + j, d = c + 1;
+              IDX.push(a, c, b, b, c, d);
+            }
+          }
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+          g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
+          g.setIndex(IDX);
+          g.computeVertexNormals();
+          const mesh = new THREE.Mesh(g, mat);
+          mesh.receiveShadow = true;
+          worldGroup.add(mesh);
+          return mesh;
+        };
 
-          // Stadium Floodlight Mast on every second grandstand
-          if (k % 2 === 0) {
-            const fx = s.x - s.tz * (-42), fz = s.z + s.tx * (-42);
-            const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.1, 42, 8), poleM); mast.position.set(fx, 21, fz); worldGroup.add(mast);
-            const bank = new THREE.Mesh(new THREE.BoxGeometry(8.5, 4.2, 1.2), floodGlow);
-            bank.position.set(fx, 42.5, fz); bank.lookAt(420, 0, 0); worldGroup.add(bank);
+        // Procedural Packed Stadium Crowd & Terraced Seating Texture (512x256, repeating seamlessly 360°!)
+        const crowdC = newCanvas(512, 256), cc = crowdC.getContext('2d');
+        cc.fillStyle = '#1e293b'; cc.fillRect(0, 0, 512, 256);
+        const crowdCols = ['#ef233c', '#f8fafc', '#ffd166', '#38bdf8', '#ff6b00', '#a855f7', '#22c55e', '#f43f5e'];
+        const rr = seeded(505);
+        for (let row = 0; row < 16; row++) {
+          const y0 = row * 16;
+          cc.fillStyle = row % 2 ? '#334155' : '#475569';
+          cc.fillRect(0, y0, 512, 16);
+          // Horizontal concrete aisle line
+          cc.fillStyle = '#0f172a'; cc.fillRect(0, y0, 512, 2);
+          for (let col = 0; col < 64; col++) {
+            if (rr() < 0.88) {
+              cc.fillStyle = crowdCols[Math.floor(rr() * crowdCols.length)];
+              cc.fillRect(col * 8 + 1, y0 + 4, 6, 10);
+              cc.fillStyle = '#fde68a';
+              cc.fillRect(col * 8 + 2, y0 + 2, 4, 3);
+            }
           }
         }
-        // F1 Pit-Lane Garage Complex & Race Control Tower inside the Start/Finish straight!
-        const pitG = new THREE.Group(); pitG.position.set(34, 0, -45);
-        const pitBldg = new THREE.Mesh(new THREE.BoxGeometry(16, 8, 95), new THREE.MeshLambertMaterial({ color: lin('#f8fafc') })); pitBldg.position.y = 4; pitG.add(pitBldg);
-        const pitStripe = new THREE.Mesh(new THREE.BoxGeometry(16.4, 1.6, 95.4), seatRed); pitStripe.position.y = 7.6; pitG.add(pitStripe);
-        const ctrlTower = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 4.5, 34, 12), new THREE.MeshStandardMaterial({ color: lin('#1e293b'), metalness: 0.6, roughness: 0.25 })); ctrlTower.position.set(16, 17, 0); pitG.add(ctrlTower);
-        const ctrlGlass = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.2, 5.5, 12), ledCyan); ctrlGlass.position.set(16, 31, 0); pitG.add(ctrlGlass);
-        worldGroup.add(pitG);
-        addSolidBox(34, -45, 8.5, 48, 0);
+        // Vertical stairways every 128px
+        cc.fillStyle = '#cbd5e1';
+        for (let sx = 0; sx < 512; sx += 128) cc.fillRect(sx, 0, 10, 256);
+        const crowdTex = finishTex(new THREE.CanvasTexture(crowdC), true);
+        const crowdMat = new THREE.MeshLambertMaterial({ map: crowdTex, side: THREE.DoubleSide });
 
-        // 4 Pro Racing Overhead Gantry Arches around the oval
-        [0, 65, 130, 195].forEach((idx, k) => {
+        // Procedural Continuous 360° Glowing LED Ribbon Board Texture!
+        const ledC = newCanvas(1024, 128), lc = ledC.getContext('2d');
+        lc.fillStyle = '#090d16'; lc.fillRect(0, 0, 1024, 128);
+        lc.fillStyle = '#ef233c'; lc.fillRect(0, 0, 1024, 14); lc.fillRect(0, 114, 1024, 14);
+        lc.font = 'italic 900 58px Inter, Arial, sans-serif'; lc.textAlign = 'center'; lc.textBaseline = 'middle';
+        lc.fillStyle = '#00f5d4'; lc.fillText('APEX GP SPEEDWAY  •  HORIZON MOTORSPORT  •  LIVE', 512, 66, 980);
+        const ledTex = finishTex(new THREE.CanvasTexture(ledC), true);
+        const ledRibbonMat = new THREE.MeshBasicMaterial({ map: ledTex, side: THREE.DoubleSide });
+
+        // Procedural White SAFER Barrier Wall with Red-Gold Racing Stripe!
+        const wallC = newCanvas(512, 128), wc = wallC.getContext('2d');
+        wc.fillStyle = '#f1f5f9'; wc.fillRect(0, 0, 512, 128);
+        wc.fillStyle = '#ef233c'; wc.fillRect(0, 22, 512, 26);
+        wc.fillStyle = '#f59e0b'; wc.fillRect(0, 48, 512, 10);
+        wc.fillStyle = '#0f172a'; wc.fillRect(0, 108, 512, 20);
+        const wallTex = finishTex(new THREE.CanvasTexture(wallC), true);
+        const saferWallMat = new THREE.MeshLambertMaterial({ map: wallTex, side: THREE.DoubleSide });
+
+        // A. CONTINUOUS 360° OUTER SAFER BARRIER WALL (right behind guardrail at 16.5m)
+        sweepOval([[16.5, 0, 0], [16.5, 2.8, 1], [18.0, 2.8, 1]], saferWallMat, 64);
+
+        // B. CONTINUOUS 360° PACKED STADIUM GRANDSTAND BOWL (sloping seamlessly from 18.5m up to 44m, 20m tall!)
+        sweepOval([[18.5, 2.6, 0], [28.0, 9.5, 0.45], [38.0, 16.5, 0.85], [45.0, 22.5, 1.0]], crowdMat, 36);
+
+        // C. CONTINUOUS 360° GLOWING LED RIBBON BOARD along the front & upper tier of the stadium bowl!
+        sweepOval([[18.2, 2.6, 0], [18.2, 4.6, 1]], ledRibbonMat, 22);
+        sweepOval([[28.2, 9.5, 0], [28.2, 11.4, 1]], ledRibbonMat, 22);
+
+        // D. CONTINUOUS 360° SWEEPING STADIUM ROOF CANOPY & OUTER SHELL (enclosing the entire arena!)
+        sweepOval([[45.0, 0, 0], [45.0, 27.0, 1]], roofDark, 24);
+        sweepOval([[45.5, 27.0, 0], [24.0, 23.5, 1]], roofDark, 24);
+        sweepOval([[24.0, 23.2, 0], [24.0, 24.4, 1]], ledCyan, 16);
+
+        // E. STEEL ROOF RIBS + 16 TOWERING STADIUM FLOODLIGHT MASTS AROUND THE BOWL!
+        for (let k = 0; k < 32; k++) {
+          const s = roadSamples[Math.floor((k / 32) * roadSamples.length)];
+          const ox = s.tz, oz = -s.tx, rot = Math.atan2(s.tx, s.tz);
+          // Sleek angled canopy support pillar
+          const px = s.x + ox * 44.5, pz = s.z + oz * 44.5;
+          const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.1, 27, 1.1), steelM);
+          pillar.position.set(px, 13.5, pz); pillar.rotation.y = rot; worldGroup.add(pillar);
+          if (k % 2 === 0) {
+            const fx = s.x + ox * 46, fz = s.z + oz * 46;
+            const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.1, 44, 8), steelM);
+            mast.position.set(fx, 22, fz); worldGroup.add(mast);
+            const bank = new THREE.Mesh(new THREE.BoxGeometry(11, 4.5, 1.2), floodGlow);
+            bank.position.set(fx, 44.5, fz); bank.lookAt(300, 0, 0); worldGroup.add(bank);
+          }
+        }
+
+        // F. PAINTED F1 STARTING GRID BOXES, CHECKERED START/FINISH LINE & 5-POD F1 STARTING LIGHTS!
+        const checkC = newCanvas(512, 128), cx = checkC.getContext('2d');
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 16; c++) {
+          cx.fillStyle = (r + c) % 2 ? '#ffffff' : '#111827';
+          cx.fillRect(c * 32, r * 32, 32, 32);
+        }
+        const finishStrip = new THREE.Mesh(new THREE.PlaneGeometry(16.8, 3.8), new THREE.MeshBasicMaterial({ map: finishTex(new THREE.CanvasTexture(checkC), false) }));
+        finishStrip.rotation.x = -Math.PI / 2; finishStrip.position.set(0, 0.08, -18); worldGroup.add(finishStrip);
+
+        const gridLineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        for (let slot = 0; slot < 12; slot++) {
+          const gx = slot % 2 === 0 ? -3.4 : 3.4, gz = -4 + slot * 9.5;
+          const bar = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.35), gridLineMat);
+          bar.rotation.x = -Math.PI / 2; bar.position.set(gx, 0.08, gz); worldGroup.add(bar);
+          [-1.5, 1.5].forEach((sx) => {
+            const side = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 2.2), gridLineMat);
+            side.rotation.x = -Math.PI / 2; side.position.set(gx + sx, 0.08, gz + 1.1); worldGroup.add(side);
+          });
+        }
+        const startG = new THREE.Group(); startG.position.set(0, 0, -18);
+        [-11.8, 11.8].forEach((px) => { const col = new THREE.Mesh(new THREE.BoxGeometry(1.4, 10.5, 1.4), roofDark); col.position.set(px, 5.25, 0); startG.add(col); });
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(25.2, 1.6, 1.2), roofDark); beam.position.set(0, 9.8, 0); startG.add(beam);
+        for (let p = -2; p <= 2; p++) {
+          const pod = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.2, 0.7), roofDark); pod.position.set(p * 2.8, 8.2, 0.5); startG.add(pod);
+          const bulb = new THREE.Mesh(new THREE.CircleGeometry(0.42, 12), ledRed); bulb.position.set(p * 2.8, 8.0, 0.88); startG.add(bulb);
+        }
+        worldGroup.add(startG);
+
+        // G. PRO F1 PIT LANE APRON, PIT WALL, 8-BAY TEAM PIT GARAGES & GIANT F1 SCORING PYLON TOWER!
+        const pitApron = new THREE.Mesh(new THREE.PlaneGeometry(24, 165), new THREE.MeshLambertMaterial({ color: lin('#334155') }));
+        pitApron.rotation.x = -Math.PI / 2; pitApron.position.set(27, 0.05, -55); worldGroup.add(pitApron);
+        const pitWall = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.5, 130), saferWallMat);
+        pitWall.position.set(17.5, 0.75, -55); worldGroup.add(pitWall);
+        // AAA High-Res Procedural F1 Paddock Club & Glowing 8-Bay Team Pit Garages
+        const pitC = newCanvas(1024, 256), px = pitC.getContext('2d');
+        px.fillStyle = '#1e293b'; px.fillRect(0, 0, 1024, 256);
+        // Top Roof Sponsor Band (HORIZON PADDOCK CLUB)
+        px.fillStyle = '#090d16'; px.fillRect(0, 0, 1024, 38);
+        px.fillStyle = '#ef233c'; px.fillRect(0, 34, 1024, 6);
+        px.fillStyle = '#00f5d4'; px.fillRect(0, 0, 1024, 4);
+        px.fillStyle = '#ffffff'; px.font = 'italic 900 22px Inter, Arial, sans-serif'; px.textAlign = 'center'; px.textBaseline = 'middle';
+        for (let k = 0; k < 4; k++) px.fillText('HORIZON APEX  •  PADDOCK CLUB', 128 + k * 256, 19);
+        // 2nd Floor Reflective VIP Glass Hospitality Suite
+        const glassG = px.createLinearGradient(0, 44, 0, 118);
+        glassG.addColorStop(0, '#0ea5e9'); glassG.addColorStop(0.45, '#1e3a5f'); glassG.addColorStop(1, '#0f172a');
+        px.fillStyle = glassG; px.fillRect(0, 44, 1024, 74);
+        for (let w = 0; w < 32; w++) {
+          // Warm interior hospitality glow + sleek window mullions
+          px.fillStyle = w % 3 === 0 ? 'rgba(255,209,102,0.34)' : 'rgba(56,189,248,0.16)';
+          px.fillRect(w * 32 + 4, 52, 24, 56);
+          px.fillStyle = '#0f172a'; px.fillRect(w * 32, 44, 3, 74);
+        }
+        // Balcony Rail & Divider
+        px.fillStyle = '#cbd5e1'; px.fillRect(0, 116, 1024, 7);
+        // Ground Floor: 8 Glowing Team Pit Garage Bays!
+        const bayCols = ['#ef233c', '#00f5d4', '#f59e0b', '#3b82f6', '#ec4899', '#22c55e', '#a855f7', '#f97316'];
+        const bayNames = ['APEX', 'VOLTRA', 'NOVA', 'KAIZEN', 'SOLARIS', 'HYPER', 'CYBER', 'TURBO'];
+        for (let b = 0; b < 8; b++) {
+          const bx = b * 128;
+          px.fillStyle = '#334155'; px.fillRect(bx, 123, 128, 133);
+          // Team header banner above garage door
+          px.fillStyle = bayCols[b]; px.fillRect(bx + 6, 128, 116, 20);
+          px.fillStyle = '#090d16'; px.font = '900 13px Inter, Arial, sans-serif'; px.fillText(bayNames[b] + ' RACING', bx + 64, 139);
+          // Glowing illuminated garage bay interior
+          const ig = px.createLinearGradient(0, 150, 0, 256);
+          ig.addColorStop(0, '#f8fafc'); ig.addColorStop(0.18, '#334155'); ig.addColorStop(1, '#0b1120');
+          px.fillStyle = ig; px.fillRect(bx + 10, 150, 108, 106);
+          // Bright LED ceiling tube inside bay
+          px.fillStyle = '#ffffff'; px.fillRect(bx + 20, 153, 88, 6);
+          // Pit equipment silhouette
+          px.fillStyle = bayCols[b]; px.fillRect(bx + 16, 224, 24, 28);
+          px.fillStyle = '#00f5d4'; px.fillRect(bx + 90, 208, 18, 14);
+        }
+        const pitTex = finishTex(new THREE.CanvasTexture(pitC), false);
+        const pitFacadeMat = new THREE.MeshStandardMaterial({ map: pitTex, roughness: 0.35, metalness: 0.35, envMapIntensity: 1.5 });
+        const pitG = new THREE.Group(); pitG.position.set(42, 0, -55);
+        const pitBldg = new THREE.Mesh(new THREE.BoxGeometry(20, 13.5, 136), [pitFacadeMat, pitFacadeMat, roofDark, roofDark, pitFacadeMat, pitFacadeMat]);
+        pitBldg.position.y = 6.75; pitG.add(pitBldg);
+        const pitRoof = new THREE.Mesh(new THREE.BoxGeometry(23, 1.3, 140), roofDark); pitRoof.position.y = 14.1; pitG.add(pitRoof);
+        const pitTrim = new THREE.Mesh(new THREE.BoxGeometry(23.3, 0.45, 140.4), new THREE.MeshBasicMaterial({ color: lin('#00f5d4') })); pitTrim.position.y = 14.8; pitG.add(pitTrim);
+        // Giant Iconic F1 Leaderboard Pylon Tower!
+        const pylonC = newCanvas(256, 512), pc = pylonC.getContext('2d');
+        pc.fillStyle = '#090d16'; pc.fillRect(0, 0, 256, 512);
+        pc.fillStyle = '#ef233c'; pc.fillRect(0, 0, 256, 72);
+        pc.fillStyle = '#ffffff'; pc.font = '900 40px Inter, Arial, sans-serif'; pc.textAlign = 'center'; pc.fillText('APEX GP', 128, 48);
+        ['1  YOU', '2  VIKRAM', '3  MAYA', '4  DRIFT', '5  SHADOW', '6  TURBO'].forEach((t, i) => {
+          pc.fillStyle = i === 0 ? '#00f5d4' : '#f8fafc';
+          pc.font = '800 32px Inter, Arial, sans-serif';
+          pc.fillText(t, 128, 128 + i * 62);
+        });
+        const pylonMat = new THREE.MeshBasicMaterial({ map: finishTex(new THREE.CanvasTexture(pylonC), false) });
+        const pylon = new THREE.Mesh(new THREE.BoxGeometry(7.5, 36, 7.5), [pylonMat, pylonMat, roofDark, roofDark, pylonMat, pylonMat]);
+        pylon.position.set(22, 18, 0); pitG.add(pylon);
+        worldGroup.add(pitG);
+        addSolidBox(40, -55, 9.5, 64.5, 0);
+
+        // H. 4 OVERHEAD PRO RACING GANTRY ARCHES AROUND THE STADIUM OVAL
+        [45, 110, 175, 235].forEach((idx, k) => {
           addRoadArch(roadSamples[idx % roadSamples.length], '#0f172a', k % 2 ? '#ef233c' : '#ffd166', 'neon');
         });
       } else if (id === 'straight') {
@@ -3151,11 +3469,11 @@
       const addCoin = (x, y, z, value) => { const m = new THREE.Mesh(coinGeo, coinMat); m.position.set(x, y, z); worldGroup.add(m); roadCoins.push({ mesh: m, x, y, z, value, cooldown: 0 }); };
       if (MAPS[currentMapIdx].id === 'straight') {
         for (let i = 0; i < 10; i++) {
-          const cz = 740 - i * 165, cx2 = ((i % 3) - 1) * 3.4;
+          const cz = 1480 - i * 310, cx2 = ((i % 3) - 1) * 3.4;
           addCoin(cx2, getTerrainHeight(cx2, cz) + 1.15, cz, 2);
         }
       } else {
-        for (let i = 0; i < 10; i++) { const rs = roadSamples[(i * 26 + 18) % 260], lane = ((i % 3) - 1) * 3.4; addCoin(rs.x - rs.tz * lane, rs.y + 1.15, rs.z + rs.tx * lane, 2); }
+        for (let i = 0; i < 14; i++) { const rs = roadSamples[(i * 18 + 12) % 260], lane = ((i % 3) - 1) * 3.2, cx2 = rs.x - rs.tz * lane, cz2 = rs.z + rs.tx * lane; addCoin(cx2, getTerrainHeight(cx2, cz2) + 1.35, cz2, 2); }
       }
 
 
@@ -3178,18 +3496,19 @@
         boostPads.push({ mesh: m, x, y, z, cooldown: 0, cooldown2: 0 });
       };
       if (MAPS[currentMapIdx].id === 'straight') {
-        [520, 160, -210, -560].forEach((bz, k) => {
+        [1100, 350, -400, -1150].forEach((bz, k) => {
           const bx = k % 2 === 0 ? -3.4 : 3.4;
-          addBoostPad(bx, getTerrainHeight(bx, bz), bz, Math.PI);
+          addBoostPad(bx, getTerrainHeight(bx, bz), bz, 0);
         });
       } else {
         [28, 82, 138, 192, 236].forEach((idx, k) => {
           const rs = roadSamples[idx % roadSamples.length];
           const lane = (k % 2 === 0 ? -2.8 : 2.8);
-          addBoostPad(rs.x - rs.tz * lane, rs.y, rs.z + rs.tx * lane, Math.atan2(rs.tx, rs.tz));
+          const bx = rs.x - rs.tz * lane, bz = rs.z + rs.tx * lane;
+          addBoostPad(bx, getTerrainHeight(bx, bz) + 0.06, bz, Math.atan2(rs.tx, rs.tz) + Math.PI);
         });
       }
-      worldAnimators.push((t, dt) => { bpTex.offset.y = (bpTex.offset.y - dt * 1.8) % 1; });
+      worldAnimators.push((t, dt) => { bpTex.offset.y = (bpTex.offset.y + dt * 1.8) % 1; });
 
       [55, 145, 225].forEach((idx, i) => { const s = roadSamples[idx]; buildGantry(s.x, s.z, Math.atan2(s.tx, s.tz), 'SPEED TRAP', '#c98a12'); speedTraps.push({ id: i, x: s.x, z: s.z, best: 0, cooldown: 0 }); });
 
@@ -3337,9 +3656,9 @@
       if (carMats.q === GFX.name) return carMats;
       carMats.q = GFX.name;
       const keep = (m) => { m.userData.keep = true; return m; };
-      carMats.glass = keep(new THREE.MeshStandardMaterial({ color: lin('#0c1116'), metalness: 0.1, roughness: 0.05, envMapIntensity: 1.5 }));
-      carMats.dark = keep(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.25, roughness: 0.45, envMapIntensity: 0.8 }));
-      carMats.wheel = keep(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.45, roughness: 0.42, envMapIntensity: 1.0 }));
+      carMats.glass = keep(new THREE.MeshStandardMaterial({ color: lin('#07131f'), metalness: 0.35, roughness: 0.03, envMapIntensity: 2.7 }));
+      carMats.dark = keep(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.38, roughness: 0.34, envMapIntensity: 1.35 }));
+      carMats.wheel = keep(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.82, roughness: 0.20, envMapIntensity: 1.95 }));
       carMats.ao = keep(new THREE.MeshBasicMaterial({ map: sharedTex().blob, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
       carMats.beam = keep(new THREE.MeshBasicMaterial({ map: shared.beam, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5, color: lin('#fff0d8').multiplyScalar(0.42) }));
       carMats.headM = keep(new THREE.MeshBasicMaterial({ color: 0xffffff })); carMats.tailM = keep(new THREE.MeshBasicMaterial({ color: 0xff2020 }));
@@ -3349,8 +3668,10 @@
       return carMats;
     }
     function paintMat(hex) {
-      const o = { color: lin(hex), metalness: 0.55, roughness: 0.34, envMapIntensity: 1.05 };
-      return GFX.clearcoat ? new THREE.MeshPhysicalMaterial(Object.assign(o, { clearcoat: 1, clearcoatRoughness: 0.03 })) : new THREE.MeshStandardMaterial(Object.assign(o, { roughness: 0.2, metalness: 0.5 }));
+      const o = { color: lin(hex), metalness: 0.68, roughness: 0.15, envMapIntensity: 2.35 };
+      return GFX.clearcoat
+        ? new THREE.MeshPhysicalMaterial(Object.assign(o, { clearcoat: 1.0, clearcoatRoughness: 0.025, reflectivity: 1.0 }))
+        : new THREE.MeshStandardMaterial(Object.assign(o, { roughness: 0.16, metalness: 0.64, envMapIntensity: 2.1 }));
     }
     function setPaint(hex) { if (playerBodyMat) playerBodyMat.color.copy(lin(hex)); }
 
@@ -3483,7 +3804,7 @@
 
     const AI_STYLES = ['veloce', 'drifter', 'phantom', 'apex', 'solaris', 'baja', 'titan', 'valkyrie', 'drifter'];
     function spawnAICars(countOrNames) {
-      aiCars.forEach((ai) => { worldGroup.remove(ai.mesh); disposeTree(ai.mesh); });
+      if (raceActive || activeRoom) aiCars.forEach((ai) => { worldGroup.remove(ai.mesh); disposeTree(ai.mesh); });
       aiCars = [];
       const hexPal = ['#2c62b8', '#b3123f', '#d9a520', '#5a2a9c', '#0f7d5c', '#d85f14', '#0a8aa3', '#e8e8e6', '#5c8f14'];
       const defaultNames = ['APEX_VIKRAM', 'NEON_MAYA', 'DRIFT_KING', 'TURBO_RAVI', 'SHADOW_X', 'BOT_VIPER', 'BOT_NOVA', 'BOT_BLAZE', 'BOT_JET'];
@@ -3561,22 +3882,22 @@
       const old = envRT; envRT = pmremGenerator.fromScene(envScene, 0, 0.1, 100); scene.environment = envRT.texture; if (old) old.dispose();
 
       const horizon = U.uHor.value.clone().lerp(U.uMid.value, 0.12); horizon.lerp(U.uSunCol.value, 0.05 * m.glow);
-      renderer.toneMappingExposure = m.exposure;
+      renderer.toneMappingExposure = m.exposure * 1.15;
       if (!scene.fog) scene.fog = new THREE.FogExp2(0xffffff, 0.001);
       scene.fog.density = m.fogDensity; scene.fog.color.copy(GFX.post ? horizon : toScreen(horizon, m.exposure));
       renderer.setClearColor(scene.fog.color);
       const soft = GFX.pbrRoad ? 1 : 1.18; // Low uses no reflections on the ground, so lift the ambient a little
-      sunLight.color.copy(lin(m.sunHex)); sunLight.intensity = m.sunIntensity;
-      hemiLight.color.copy(lin(m.hemiSky)); hemiLight.groundColor.copy(lin(m.hemiGround)); hemiLight.intensity = m.hemiInt * soft;
-      if (roadMat && roadMat.isMeshStandardMaterial) { roadMat.roughness = m.rain ? 0.24 : m.id === 'night' ? 0.5 : 0.78; roadMat.metalness = m.rain ? 0.15 : 0; roadMat.envMapIntensity = m.rain ? 1.5 : 0.7; roadMat.normalScale.setScalar(m.rain ? 0.22 : 0.55); }
+      sunLight.color.copy(lin(m.sunHex)); sunLight.intensity = m.sunIntensity * 1.28;
+      hemiLight.color.copy(lin(m.hemiSky)); hemiLight.groundColor.copy(lin(m.hemiGround)); hemiLight.intensity = m.hemiInt * soft * 1.25;
+      if (roadMat && roadMat.isMeshStandardMaterial) { roadMat.roughness = m.rain ? 0.18 : m.id === 'night' ? 0.36 : 0.44; roadMat.metalness = m.rain ? 0.24 : 0.14; roadMat.envMapIntensity = m.rain ? 2.1 : 1.45; roadMat.normalScale.setScalar(m.rain ? 0.26 : 0.75); }
       if (roadMat) roadMat.color.setScalar(m.rain ? 0.55 : 1);
       if (groundMaterial) groundMaterial.color.setScalar(m.rain ? 0.78 : 1);
       if (waterMat) { const w = waterMat.uniforms; w.uSkyC.value.copy(U.uMid.value); w.uHorC.value.copy(horizon); w.uSun.value.copy(sun); w.uSunC.value.copy(U.uSunCol.value).multiplyScalar(m.glow * 1.4); }
       const on = m.lightsOn;
       nightMats.forEach((n) => { if (n.obj) n.obj.visible = on; else if (n.em) n.em.emissiveIntensity = on ? n.night : n.day; else n.m.color.copy(on ? n.night : n.day); });
       if (headlightL) headlightL.intensity = on ? 2.6 : 0;
-      const cm = sharedCarMats(), hb = GFX.post ? 1 : 0; cm.headM.color.copy(on ? lin('#fff4e2').multiplyScalar(1 + hb * 6) : new THREE.Color(0.85, 0.9, 0.95)); cm.tailM.color.copy(lin('#ff1a14').multiplyScalar(on ? 1 + hb * 3 : 0.6)); cm.beam.opacity = GFX.spot ? 0.45 : 1;
-      [playerCar, player2Car].concat(aiCars.map((a) => a.mesh)).forEach((c) => { if (c) { c.userData.night.visible = on; c.userData.tailGlow.visible = on; } });
+      const cm = sharedCarMats(), hb = GFX.post ? 1 : 0; cm.headM.color.copy(on ? lin('#fff4e2').multiplyScalar(1 + hb * 6) : new THREE.Color(0.85, 0.9, 0.95)); cm.tailM.color.copy(lin('#ff1e27').multiplyScalar(on ? 2.2 + hb * 3 : 1.55)); cm.beam.opacity = GFX.spot ? 0.45 : 1;
+      [playerCar, player2Car].concat(aiCars.map((a) => a.mesh)).forEach((c) => { if (c) { c.userData.night.visible = on; c.userData.tailGlow.visible = true; } });
       if (rainSystem) rainSystem.visible = m.rain;
       updateChunks();
       setText('btn-weather', m.label); syncSettingsUI();
@@ -3697,14 +4018,13 @@
       document.getElementById('toast-value').textContent = val;
       el.classList.add('show');
       if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 1750);
     }
 
     function addSkill(points, label) {
-      skillPoints += points;
-      skillTimer = 3.2;
-      skillLabel = label;
-      skillMult = Math.min(5.0, 1.0 + Math.floor(skillPoints / 1200) * 0.5);
+      if (typeof addFH5Skill === 'function') {
+        addFH5Skill(points, label || 'DRIFT');
+      }
     }
 
     function bankSkillChain() {
@@ -3767,6 +4087,7 @@
         flash.classList.add('hit');
         setTimeout(() => flash.classList.remove('hit'), 160);
       }
+      if (amount >= 14) breakFH5Skill();
       audio.sfx('smash');
       if (settings.vibrate && navigator.vibrate) { try { navigator.vibrate(Math.min(180, 30 + amount * 4)); } catch (e) {} }
       if (phys.hp <= 0) {
@@ -3982,7 +4303,7 @@
       }
       // Hyper Straightway finish line check (z <= -840)
       if (raceActive && MAPS[currentMapIdx].id === 'straight' && !raceFinished) {
-        if (phys.z <= -1040) { finishRace(); return; }
+        if (phys.z <= -840) { finishRace(); return; }
       }
       // Timed race countdown (non-straightway maps)
       if (raceActive && !raceFinished && !raceCountdownActive && raceMode === 'timed' && MAPS[currentMapIdx].id !== 'straight') {
@@ -4203,6 +4524,8 @@
 
       const slo = (phys.nitroActive || kmh > 180) ? Math.min(0.68, phys.nitroActive ? 0.56 : (kmh - 180) / 210).toFixed(2) : '0', sle = $('speed-lines'); if (sle.__o !== slo) { sle.__o = slo; sle.style.opacity = slo; }
       const nv = $('nitro-vignette'); if (nv) nv.classList.toggle('on', phys.nitroActive || kmh > 250);
+      const sl = $('fh5-speed-lines'); if (sl) sl.classList.toggle('on', started && (phys.nitroActive || kmh > 220));
+      updateFH5Skill(dt, kmh);
 
       audio.update(phys.rpm, Math.min(1, kmh / 320), phys.driftIntensity, phys.nitroActive);
     }
@@ -4322,7 +4645,7 @@
       // P2 Race checkpoints & Straightway / Lap finish
       if (raceActive && !raceFinished) {
         if (MAPS[currentMapIdx].id === 'straight') {
-          if (phys2.z <= -1040) {
+          if (phys2.z <= -840) {
             showToast('PLAYER 2 WINS!', 'HYPER STRAIGHTWAY CHAMPION!');
             finishRace(2, 40);
           }
@@ -4358,7 +4681,17 @@
       return n === 1 ? '1ST' : n === 2 ? '2ND' : n === 3 ? '3RD' : n + 'TH';
     }
 
+    function syncBotMode() {
+      const botsOn = !!(raceActive || activeRoom);
+      for (let i = 0; i < aiCars.length; i++) {
+        if (aiCars[i] && aiCars[i].mesh) aiCars[i].mesh.visible = botsOn && !aiCars[i].wrecked;
+      }
+      const lb = document.getElementById('leaderboard-panel');
+      if (lb) lb.style.display = botsOn ? '' : 'none';
+      return botsOn;
+    }
     function updateAICars(dt) {
+      if (!syncBotMode()) return;
       const isStr = MAPS[currentMapIdx].id === 'straight';
       const isNetClient = !!(activeRoom && mpConnected && activeRoom.hostId !== myPeerId);
       const nowMs = performance.now();
@@ -4758,6 +5091,90 @@
     }
 
     let lbHtml = '';
+    // ==================== FORZA HORIZON 5: LIVE SKILL CHAIN ENGINE ====================
+    const fh5Skill = { pts: 0, mult: 1.0, timer: 0, title: '', state: 'idle', stateTimer: 0, lastSpeedTick: 0, nearMissCd: 0 };
+    function addFH5Skill(pts, title) {
+      if (!started || raceFinished || phys.wrecked) return;
+      fh5Skill.pts += pts;
+      fh5Skill.mult = Math.min(5.0, +(1.0 + Math.floor(fh5Skill.pts / 650) * 0.5).toFixed(1));
+      fh5Skill.timer = 3.6;
+      fh5Skill.title = title;
+      fh5Skill.state = 'active';
+      fh5Skill.stateTimer = 0;
+    }
+    function breakFH5Skill() {
+      if (fh5Skill.pts < 120 || fh5Skill.state !== 'active') return;
+      fh5Skill.state = 'broken';
+      fh5Skill.stateTimer = 1.4;
+      fh5Skill.title = 'SKILL CHAIN BROKEN!';
+      fh5Skill.pts = 0;
+      fh5Skill.mult = 1.0;
+      fh5Skill.timer = 0;
+    }
+    function updateFH5Skill(dt, kmh) {
+      if (fh5Skill.nearMissCd > 0) fh5Skill.nearMissCd -= dt;
+      if (started && !raceFinished && !phys.wrecked && !raceCountdownActive) {
+        if (phys.drifting && kmh > 65) {
+          addFH5Skill(Math.round(dt * 420), kmh > 145 ? 'ULTIMATE DRIFT' : 'DRIFT');
+        } else if (kmh > 225) {
+          fh5Skill.lastSpeedTick += dt;
+          if (fh5Skill.lastSpeedTick >= 0.45) {
+            fh5Skill.lastSpeedTick = 0;
+            addFH5Skill(180, kmh > 300 ? 'ULTIMATE SPEED' : 'HIGH SPEED');
+          }
+        }
+        if (!phys.grounded && phys.vy < -1.5) {
+          addFH5Skill(Math.round(dt * 520), 'AIRTIME');
+        }
+        // Near Miss detection past AI rivals!
+        if (kmh > 115 && fh5Skill.nearMissCd <= 0 && aiCars && aiCars.length) {
+          for (let i = 0; i < aiCars.length; i++) {
+            const ai = aiCars[i];
+            if (!ai || !ai.mesh || !ai.mesh.visible) continue;
+            const d = Math.hypot(phys.x - ai.x, phys.z - ai.z);
+            if (d > 2.4 && d < 5.6) {
+              fh5Skill.nearMissCd = 1.8;
+              addFH5Skill(400, 'NEAR MISS');
+              break;
+            }
+          }
+        }
+      }
+      const hud = $('fh5-skill-hud');
+      if (!hud) return;
+      if (fh5Skill.state === 'active') {
+        fh5Skill.timer -= dt;
+        if (fh5Skill.timer <= 0) {
+          const total = Math.round(fh5Skill.pts * fh5Skill.mult);
+          const bonusCoins = Math.max(2, Math.floor(total / 250));
+          coins += bonusCoins;
+          try { localStorage.setItem('horizon_apex_coins', String(coins)); } catch (e) {}
+          fh5Skill.state = 'banked';
+          fh5Skill.stateTimer = 1.6;
+          fh5Skill.title = `SKILL BANKED! +${bonusCoins} COINS`;
+          fh5Skill.pts = total;
+        }
+      } else if (fh5Skill.state === 'banked' || fh5Skill.state === 'broken') {
+        fh5Skill.stateTimer -= dt;
+        if (fh5Skill.stateTimer <= 0) {
+          fh5Skill.state = 'idle';
+          fh5Skill.pts = 0;
+          fh5Skill.mult = 1.0;
+        }
+      }
+      const vis = fh5Skill.state !== 'idle' && started;
+      hud.classList.toggle('show', vis);
+      hud.classList.toggle('banked', fh5Skill.state === 'banked');
+      hud.classList.toggle('broken', fh5Skill.state === 'broken');
+      if (vis) {
+        setText('fh5-sk-title', fh5Skill.title);
+        setText('fh5-sk-pts', fh5Skill.pts.toLocaleString());
+        setText('fh5-sk-mult', '×' + fh5Skill.mult.toFixed(1));
+        const fill = $('fh5-sk-fill');
+        if (fill) fill.style.transform = 'scaleX(' + (fh5Skill.state === 'active' ? clamp(fh5Skill.timer / 3.6, 0, 1) : 1) + ')';
+      }
+    }
+
     function updateHUD() {
       hudTick++;
       const slow = GFX.name === 'low';
@@ -4901,6 +5318,7 @@
         btn.textContent = 'Race';
         hud.classList.remove('active');
       }
+      syncBotMode();
       updateCheckpointVisual();
     }
 
@@ -5074,13 +5492,14 @@
       MAPS.forEach((m, idx) => {
         const el = document.createElement('div');
         el.className = 'map-card' + (idx === currentMapIdx ? ' selected' : '');
-        el.style.cssText = 'display:flex;gap:12px;align-items:center;padding:10px;';
         el.innerHTML = `
-          <canvas class="map-preview-canvas" width="168" height="112" style="width:168px;height:112px;border-radius:10px;flex-shrink:0;border:1px solid rgba(255,255,255,0.18);box-shadow:0 4px 14px rgba(0,0,0,0.45);"></canvas>
-          <div style="flex:1;min-width:0;">
-            <div class="map-banner" style="background:${m.gradient};margin-bottom:6px;padding:4px 10px;height:auto!important;line-height:1.2;font-size:10px;border-radius:6px;display:inline-block;">${idx === currentMapIdx ? 'CURRENT MAP' : 'SELECT WORLD'}</div>
-            <div class="map-name" style="margin-bottom:4px;">${m.name}</div>
-            <div class="map-desc">${m.desc}</div>
+          <canvas class="map-preview-canvas" width="240" height="112" style="width:100%;height:94px;display:block;border-radius:9px;border:1px solid rgba(255,255,255,0.18);box-shadow:0 4px 12px rgba(0,0,0,0.4);"></canvas>
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+              <div class="map-name" style="font-size:13.5px;line-height:1.2;">${m.name}</div>
+              <div class="map-banner" style="background:${m.gradient};margin:0;padding:2px 7px;height:auto!important;line-height:1.2;font-size:9px;border-radius:5px;white-space:nowrap;">${idx === currentMapIdx ? 'ACTIVE' : 'PLAY'}</div>
+            </div>
+            <div class="map-desc" style="font-size:11px;line-height:1.35;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${m.desc}</div>
           </div>
         `;
         const cv = el.querySelector('.map-preview-canvas');
@@ -5166,6 +5585,7 @@
         if (e.code === 'KeyG') toggleGarage();
         if (e.code === 'KeyM') toggleMapsModal();
         if (e.code === 'KeyR') resetCarPosition();
+        if (e.code === 'KeyL') { fh5RacingLineEnabled = !fh5RacingLineEnabled; if (fh5RacingLineMesh) fh5RacingLineMesh.visible = fh5RacingLineEnabled; showToast('RACING LINE', fh5RacingLineEnabled ? 'FH5 BRAKING LINE ON' : 'RACING LINE OFF'); }
       });
 
       window.addEventListener('keyup', (e) => {
@@ -5219,6 +5639,8 @@
         if (withRace) {
           toggleRace(true);
         } else {
+          raceActive = false;
+          syncBotMode();
           startReadySteadyGo();
         }
       };
