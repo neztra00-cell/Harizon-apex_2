@@ -2232,10 +2232,25 @@
         if (x > 1040) { const cb = Math.min(1, (x - 1040) / 80); h = h * (1 - cb) - 4 * cb; }
         return h;
       }
-      const amp = mapId === 'alpine' ? 21.0 : mapId === 'mexico' ? 15.5 : mapId === 'emerald' ? 11.5 : 9.5;
+      if (mapId === 'mexico') {
+        // Domain-warped procedural fBm + wind-carved ridged sand dunes + sandstone canyon micro-relief
+        const warpX = (fbm(x * 0.0024 + 11.3, z * 0.0024 - 7.1, 2) - 0.5) * 1.55;
+        const warpZ = (fbm(x * 0.0024 - 5.7, z * 0.0024 + 14.9, 2) - 0.5) * 1.55;
+        const wx = x * 0.0036 + warpX, wz = z * 0.0036 + warpZ;
+        const macro = (fbm(wx, wz, 4) - 0.5) * 28.0;
+        const duneRidge = 1.0 - Math.abs(2.0 * vnoise(wx * 1.65 + wz * 0.95, wz * 1.05 - wx * 0.45 + 3.7) - 1.0);
+        const dunes = Math.pow(duneRidge, 1.75) * 12.5 - 4.2;
+        const micro = (fbm(x * 0.018 + 21.4, z * 0.018 - 9.2, 3) - 0.5) * 4.4;
+        let h = macro + dunes + micro;
+        // Subtle stratified canyon shelf stepping on higher dunes/buttes
+        if (h > 5.5) { const q = 4.2, s = (h - 5.5) / q; h = 5.5 + mix(s, Math.floor(s) + sstep(0.45, 0.85, s % 1), 0.38) * q; }
+        h *= Math.min(1, Math.max(0, (Math.hypot(x, z) - 45) / 70));
+        return h;
+      }
+      const amp = mapId === 'alpine' ? 21.0 : mapId === 'emerald' ? 11.5 : 9.5;
       let h = Math.sin(x * 0.0065) * Math.cos(z * 0.0065) * amp + Math.sin(x * 0.014 + 1.2) * Math.sin(z * 0.011 - 0.8) * 3.6;
       h *= Math.min(1, Math.max(0, (Math.hypot(x, z) - 45) / 70));
-      if (mapId !== 'mexico' && x > 1040) { const cb = Math.min(1, (x - 1040) / 140); h = h * (1 - cb) - 4.2 * cb; }
+      if (x > 1040) { const cb = Math.min(1, (x - 1040) / 140); h = h * (1 - cb) - 4.2 * cb; }
       return h;
     }
 
@@ -2375,10 +2390,29 @@
       const n = 512, c = newCanvas(n), ctx = c.getContext('2d'), img = ctx.createImageData(n, n), d = img.data;
       const a = noiseField(n, 6, 5, 2), b = noiseField(n, 48, 2, 7);
       const amp = mapId === 'alpine' ? 0.35 : 1;
+      const isDesert = (mapId === 'mexico' || mapId === 'straight');
+      const H = isDesert ? new Float32Array(n * n) : null;
+      const cWarp = isDesert ? noiseField(n, 14, 3, 19) : null;
       for (let i = 0; i < n * n; i++) {
         const x = i % n, y = (i / n) | 0;
-        const v = 158 + ((a[i] - 0.5) * 120 + (b[i] - 0.5) * 95 + (hash2(x, y) - 0.5) * 44) * amp;
-        d[i * 4] = v; d[i * 4 + 1] = v; d[i * 4 + 2] = v; d[i * 4 + 3] = 255;
+        if (isDesert) {
+          const u = x / n, vCoord = y / n;
+          // Domain-warped wind-blown desert sand ripples (tileable) + multi-octave fBm + fine sand grain
+          const phase = (u * 22.0 + vCoord * 10.0) * 6.2831853 + (a[i] - 0.5) * 7.2 + (cWarp[i] - 0.5) * 3.4;
+          const ripRaw = Math.sin(phase);
+          const ripple = ripRaw * 0.68 + Math.sin(phase * 2.0 - 0.6) * 0.22; // asymmetric windward/leeward sand wave
+          const grain = (hash2(x, y) - 0.5) * 0.38 + (hash2(x >> 1, y >> 1) - 0.5) * 0.22;
+          const hVal = 0.5 + (a[i] - 0.5) * 0.34 + (b[i] - 0.5) * 0.22 + ripple * 0.19 + grain * 0.14;
+          H[i] = hVal;
+          const lum = clamp(164 + (a[i] - 0.5) * 86 + (b[i] - 0.5) * 64 + ripple * 34 + grain * 36, 55, 245);
+          d[i * 4] = clamp(lum + 5, 0, 255);
+          d[i * 4 + 1] = clamp(lum, 0, 255);
+          d[i * 4 + 2] = clamp(lum - 7, 0, 255);
+          d[i * 4 + 3] = 255;
+        } else {
+          const v = 158 + ((a[i] - 0.5) * 120 + (b[i] - 0.5) * 95 + (hash2(x, y) - 0.5) * 44) * amp;
+          d[i * 4] = v; d[i * 4 + 1] = v; d[i * 4 + 2] = v; d[i * 4 + 3] = 255;
+        }
       }
       ctx.putImageData(img, 0, 0);
       const rnd = seeded(5);
@@ -2388,14 +2422,35 @@
           ctx.strokeStyle = t < 0.5 ? `rgba(70,74,60,${0.2 + rnd() * 0.25})` : `rgba(226,232,196,${0.12 + rnd() * 0.24})`;
           ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (rnd() - 0.5) * 6, y - l); ctx.stroke();
         }
-      } else if (mapId === 'mexico') { // pebbles
-        for (let i = 0; i < 1500; i++) {
-          const x = rnd() * n, y = rnd() * n, r = 0.7 + rnd() * rnd() * 4.5, v = 120 + rnd() * 90;
-          ctx.fillStyle = 'rgba(60,48,40,0.4)'; ctx.beginPath(); ctx.ellipse(x + r * 0.4, y + r * 0.5, r, r * 0.75, 0, 0, 7); ctx.fill();
-          ctx.fillStyle = `rgb(${v},${v - 4},${v - 10})`; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.75, rnd() * 3, 0, 7); ctx.fill();
+      } else if (isDesert) { // red-sandstone pebbles & wind-scoured desert gravel
+        for (let i = 0; i < 1800; i++) {
+          const x = rnd() * n, y = rnd() * n, r = 0.7 + rnd() * rnd() * 4.2, v = 115 + rnd() * 95;
+          ctx.fillStyle = 'rgba(58,42,32,0.42)'; ctx.beginPath(); ctx.ellipse(x + r * 0.4, y + r * 0.5, r, r * 0.72, 0, 0, 7); ctx.fill();
+          ctx.fillStyle = `rgb(${v},${v - 5},${v - 12})`; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.72, rnd() * 3, 0, 7); ctx.fill();
         }
       }
-      return finishTex(new THREE.CanvasTexture(c), true);
+      const outTex = finishTex(new THREE.CanvasTexture(c), true);
+      if (isDesert && H) {
+        outTex.userDataNormal = normalFromHeight(H, n, 2.5);
+        // Procedural Desert Roughness Map (sunlit sand crests ~0.76, matte dusty troughs ~0.97)
+        const rData = new Uint8Array(n * n * 4), aoData = new Uint8Array(n * n * 4);
+        for (let i = 0; i < n * n; i++) {
+          const h = clamp(H[i], 0, 1);
+          // Smooth roughness: higher crests slightly less rough, deep crevices fully matte
+          const rVal = Math.round(clamp(248 - h * 54, 182, 250));
+          rData[i * 4] = rData[i * 4 + 1] = rData[i * 4 + 2] = rVal; rData[i * 4 + 3] = 255;
+          // Procedural Cavity Ambient Occlusion: troughs & sand ripple valleys darken naturally
+          const aoVal = Math.round(clamp(122 + Math.pow(h, 0.72) * 133, 95, 255));
+          aoData[i * 4] = aoData[i * 4 + 1] = aoData[i * 4 + 2] = aoVal; aoData[i * 4 + 3] = 255;
+        }
+        const rTex = new THREE.DataTexture(rData, n, n, THREE.RGBAFormat);
+        rTex.magFilter = THREE.LinearFilter; rTex.minFilter = THREE.LinearMipmapLinearFilter; rTex.generateMipmaps = true; rTex.needsUpdate = true;
+        outTex.userDataRoughness = finishTex(rTex, true, false);
+        const aoTex = new THREE.DataTexture(aoData, n, n, THREE.RGBAFormat);
+        aoTex.magFilter = THREE.LinearFilter; aoTex.minFilter = THREE.LinearMipmapLinearFilter; aoTex.generateMipmaps = true; aoTex.needsUpdate = true;
+        outTex.userDataAO = finishTex(aoTex, true, false);
+      }
+      return outTex;
     }
 
     // Leaves with clean edges at distance: transparent texels keep a leaf colour
@@ -3075,7 +3130,14 @@
     function groundColor(id, pal, x, z, h, slope, rd, out) {
       const n = fbm(x * 0.011 + 40, z * 0.011 + 40, 4), n2 = fbm(x * 0.05 + 9, z * 0.05 + 3, 3);
       out.copy(pal[0]).lerp(pal[1], sstep(0.42, 0.66, n)).lerp(pal[2], sstep(0.5, 0.72, n2 * 0.6 + (1 - n) * 0.45) * 0.85);
-      out.lerp(pal[3], sstep(0.11, 0.24, slope + (n2 - 0.5) * 0.1) * 0.8);
+      if (id === 'mexico') {
+        const wWarp = fbm(x * 0.0045 + n * 1.4, z * 0.0045 - n * 1.2, 3);
+        const strata = 0.5 + 0.5 * Math.sin(h * 0.85 + wWarp * 5.2);
+        out.lerp(pal[5], sstep(0.54, 0.82, wWarp) * 0.55); // sunlit golden wind-blown sand crests
+        out.lerp(pal[3], sstep(0.08, 0.22, slope + (strata - 0.5) * 0.08) * 0.88); // stratified red-rock canyon slopes
+      } else {
+        out.lerp(pal[3], sstep(0.11, 0.24, slope + (n2 - 0.5) * 0.1) * 0.8);
+      }
       if (h < -0.4 && x > 300) out.lerp(pal[5], sstep(-0.4, -1.3, h));
       if (rd < 19) out.lerp(pal[4], sstep(19, 9.5, rd + (n2 - 0.5) * 9));
       out.multiplyScalar(0.86 + n2 * 0.32);
@@ -3089,7 +3151,9 @@
     let groundMaterial = null;
     function buildGround(mapDef) {
       const tex = createTerrainTexture(mapDef.id), pal = groundPalette(mapDef.id), col = new THREE.Color();
-      groundMaterial = new THREE.MeshLambertMaterial({ map: tex, vertexColors: true });
+      groundMaterial = ((mapDef.id === 'mexico' || mapDef.id === 'straight') && tex.userDataNormal)
+        ? new THREE.MeshStandardMaterial({ map: tex, normalMap: tex.userDataNormal, normalScale: new THREE.Vector2(1.05, 1.05), roughnessMap: tex.userDataRoughness || null, roughness: 1.0, metalness: 0.02, aoMap: tex.userDataAO || null, aoMapIntensity: 0.92, envMapIntensity: 0.52, vertexColors: true })
+        : new THREE.MeshLambertMaterial({ map: tex, vertexColors: true });
       const size = mapDef.id === 'straight' ? 4200 : 3000, segs = GFX.terr, V = segs + 1, P = new Float32Array(V * V * 3), N = new Float32Array(V * V * 3), U = new Float32Array(V * V * 2), C = new Float32Array(V * V * 3), idx = [];
       for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) {
         const k = j * V + i, x = -size / 2 + i * size / segs, z = -size / 2 + j * size / segs;
@@ -3105,7 +3169,7 @@
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
-      g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+      const uvAttr = new THREE.BufferAttribute(U, 2); g.setAttribute('uv', uvAttr); g.setAttribute('uv2', uvAttr); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
       g.setIndex(new THREE.BufferAttribute(V * V > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1));
       const m = new THREE.Mesh(g, groundMaterial); m.receiveShadow = true; worldGroup.add(m);
 
@@ -3126,7 +3190,7 @@
         }
         const vg = new THREE.BufferGeometry();
         vg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); vg.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
-        vg.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); vg.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); vg.setIndex(id);
+        const vUv = new THREE.Float32BufferAttribute(u, 2); vg.setAttribute('uv', vUv); vg.setAttribute('uv2', vUv); vg.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); vg.setIndex(id);
         const vm = new THREE.Mesh(vg, groundMaterial); vm.receiveShadow = true; worldGroup.add(vm);
       });
 
@@ -3143,7 +3207,7 @@
           if (i < shortcutSamples.length - 1 && k < M - 1) { const b = i * M + k; id.push(b, b + 1, b + M, b + M, b + 1, b + M + 1); }
         });
       });
-      if (p.length) { const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); sg.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); sg.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); sg.setIndex(id); const sm = new THREE.Mesh(sg, groundMaterial); sm.receiveShadow = true; worldGroup.add(sm); }
+      if (p.length) { const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); sg.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); const sUv = new THREE.Float32BufferAttribute(u, 2); sg.setAttribute('uv', sUv); sg.setAttribute('uv2', sUv); sg.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); sg.setIndex(id); const sm = new THREE.Mesh(sg, groundMaterial); sm.receiveShadow = true; worldGroup.add(sm); }
     }
 
     function makeShortcutPath() { shortcutSamples = []; }
@@ -3853,10 +3917,65 @@
       const limb = (r, h, x, y, z, rz) => { const pr = []; for (let i = 0; i <= 8; i++) { const t = i / 8; pr.push(new THREE.Vector2(t < 0.75 ? r * (0.9 + 0.1 * Math.sin(t * 4)) : r * Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.75) / 0.25, 2))), t * h)); } const g = new THREE.LatheGeometry(pr, 14), q = g.attributes.position, c = []; for (let i = 0; i < q.count; i++) { const s = Math.floor(i / 9) % 2, k = s ? 1 : 0.86; q.setX(i, q.getX(i) * k); q.setZ(i, q.getZ(i) * k); const v = s ? 1.12 : 0.55; c.push(v, v, v); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); return { g, m: mat4(x, y, z, 0, 0, rz || 0), c: '#5b7443' }; };
       return mergeGeos([limb(0.36, 5.4, 0, 0, 0), limb(0.23, 2.2, 0.95, 2.6, 0), limb(0.21, 1.0, 0.1, 2.45, 0, -1.35), limb(0.21, 1.8, -0.85, 3.0, 0.1), limb(0.19, 0.95, -0.05, 2.8, 0.1, 1.35)]);
     }
+    let __PBR_ROCK_PACK = null;
+    function getRockPBRPack() {
+      if (__PBR_ROCK_PACK) return __PBR_ROCK_PACK;
+      const n = 256, c = newCanvas(n), ctx = c.getContext('2d'), img = ctx.createImageData(n, n), d = img.data;
+      const a = noiseField(n, 5, 4, 13), b = noiseField(n, 22, 3, 29);
+      const H = new Float32Array(n * n), rData = new Uint8Array(n * n * 4), aoData = new Uint8Array(n * n * 4);
+      for (let i = 0; i < n * n; i++) {
+        const x = i % n, y = (i / n) | 0, u = x / n, v = y / n;
+        // Stratified sandstone bands + rocky fracture cracks + fine mineral grit
+        const strata = 0.5 + 0.5 * Math.sin((v * 9.0 + (a[i] - 0.5) * 1.8) * 6.2831853);
+        const crack = 1.0 - Math.abs(2.0 * b[i] - 1.0);
+        const crv = Math.pow(crack, 3.2); // dark crevice veins
+        const grit = (hash2(x, y) - 0.5) * 0.16;
+        const hVal = clamp(0.45 + (a[i] - 0.5) * 0.38 + strata * 0.24 - crv * 0.34 + grit, 0, 1);
+        H[i] = hVal;
+        const lum = clamp(152 + (a[i] - 0.5) * 70 + (strata - 0.5) * 44 - crv * 68 + grit * 42, 46, 238);
+        d[i * 4] = clamp(lum + 8, 0, 255);
+        d[i * 4 + 1] = clamp(lum - 2, 0, 255);
+        d[i * 4 + 2] = clamp(lum - 10, 0, 255);
+        d[i * 4 + 3] = 255;
+        // Roughness: exposed ridges ~0.70, dusty cracks ~0.98
+        const rVal = Math.round(clamp(250 - hVal * 72 + crv * 35, 174, 252));
+        rData[i * 4] = rData[i * 4 + 1] = rData[i * 4 + 2] = rVal; rData[i * 4 + 3] = 255;
+        // Ambient Occlusion: deep crevices & strata seams strongly occluded
+        const aoVal = Math.round(clamp(92 + Math.pow(hVal, 0.78) * 163 - crv * 82, 58, 255));
+        aoData[i * 4] = aoData[i * 4 + 1] = aoData[i * 4 + 2] = aoVal; aoData[i * 4 + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      const map = finishTex(new THREE.CanvasTexture(c), true);
+      const normalMap = normalFromHeight(H, n, 3.2);
+      const roughnessMap = new THREE.DataTexture(rData, n, n, THREE.RGBAFormat);
+      roughnessMap.magFilter = THREE.LinearFilter; roughnessMap.minFilter = THREE.LinearMipmapLinearFilter; roughnessMap.generateMipmaps = true; roughnessMap.needsUpdate = true;
+      finishTex(roughnessMap, true, false);
+      const aoMap = new THREE.DataTexture(aoData, n, n, THREE.RGBAFormat);
+      aoMap.magFilter = THREE.LinearFilter; aoMap.minFilter = THREE.LinearMipmapLinearFilter; aoMap.generateMipmaps = true; aoMap.needsUpdate = true;
+      finishTex(aoMap, true, false);
+      __PBR_ROCK_PACK = { map, normalMap, roughnessMap, aoMap };
+      return __PBR_ROCK_PACK;
+    }
     function rockGeo(seed) {
-      const g = new THREE.IcosahedronGeometry(1, 2), q = g.attributes.position, c = [];
-      for (let i = 0; i < q.count; i++) { _mv.fromBufferAttribute(q, i); const n = fbm(_mv.x * 1.6 + seed + 20, _mv.y * 1.6 + _mv.z * 1.3 + 20, 3), k = 0.72 + n * 0.62; q.setXYZ(i, _mv.x * k * 1.15, _mv.y * k * 0.72, _mv.z * k); const v = 0.6 + n * 0.5 + _mv.y * 0.12; c.push(v, v, v); }
-      g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); return g;
+      const g = new THREE.IcosahedronGeometry(1, 2), q = g.attributes.position, c = [], uv = [];
+      for (let i = 0; i < q.count; i++) {
+        _mv.fromBufferAttribute(q, i);
+        const n = fbm(_mv.x * 1.6 + seed + 20, _mv.y * 1.6 + _mv.z * 1.3 + 20, 3);
+        const k = 0.72 + n * 0.62;
+        const px = _mv.x * k * 1.18, py = _mv.y * k * 0.74, pz = _mv.z * k;
+        q.setXYZ(i, px, py, pz);
+        // Ground-contact Ambient Occlusion baked into lower vertices + ridge highlight on top
+        const baseAO = sstep(-0.85, 0.25, py);
+        const v = (0.42 + baseAO * 0.44 + n * 0.36 + _mv.y * 0.10);
+        c.push(v, v, v);
+        uv.push((Math.atan2(pz, px) / 6.2831853 + 0.5) * 2.0, (py + 1.0) * 1.1);
+      }
+      const uvAttr = new THREE.Float32BufferAttribute(uv, 2);
+      g.setAttribute('uv', uvAttr);
+      g.setAttribute('uv2', uvAttr);
+      g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+      g.computeVertexNormals();
+      return g;
     }
     function swayMat(o, amt) {
       const m = new THREE.MeshLambertMaterial(o);
@@ -3899,14 +4018,48 @@
       const bg = new THREE.PlaneGeometry(1, 1); bg.rotateX(-Math.PI / 2);
       addChunked(bg, new THREE.MeshBasicMaterial({ map: sharedTex().blob, transparent: true, opacity: GFX.shadow ? 0.5 : 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), blobs, { dist: GFX.treeDist * 0.6, order: 1 });
 
-      // Rocks along the verge
-      const rocks = [], rk = lin({ mexico: '#9c6547', alpine: '#8a9098', tokyo: '#6d7076', emerald: '#8b8877', straight: '#3b1d2e', speedway: '#64748b' }[id] || '#64748b');
-      for (let i = 0; i < (id === 'tokyo' ? 60 : 330) * GFX.trees; i++) {
-        const s = roadFine[Math.floor(r() * FINE)], o = (18 + Math.pow(r(), 2) * 60) * (r() < 0.5 ? -1 : 1), x = s.x - s.tz * o, z = s.z + s.tx * o;
-        if (nearestRoad(x, z).d < 17.6 || isNearShortcut(x, z, 10) || (Math.abs(x) < 50 && z > -88 && z < 6)) continue;
-        const q = 0.25 + Math.pow(r(), 3) * 2.4, v = 0.8 + r() * 0.4; rocks.push({ m: mat4(x, getTerrainHeight(x, z), z, r() * 0.5, r() * 6, r() * 0.5, q * (0.8 + r() * 0.6), q, q), c: rk.clone().multiplyScalar(v) });
+      // PBR Normal-Mapped, Roughness-Mapped & AO-Grounded Rocks strictly OUTSIDE the tracks
+      const rocksA = [], rocksB = [], rockAOBlobs = [];
+      const rk = lin({ mexico: '#b86c43', alpine: '#8a9098', tokyo: '#6d7076', emerald: '#8b8877', straight: '#a65c3a', speedway: '#64748b' }[id] || '#64748b');
+      const isDesertMap = (id === 'mexico' || id === 'straight');
+      const rockCount = Math.round((id === 'tokyo' ? 60 : isDesertMap ? 560 : 330) * GFX.trees);
+      const minTrackClear = (typeof roadWidth === 'number' ? roadWidth * 0.5 : 8.5) + 8.5; // strictly outside road & guardrails
+      for (let i = 0; i < rockCount; i++) {
+        const s = roadFine[Math.floor(r() * FINE)];
+        const isBoulder = isDesertMap && r() < 0.24;
+        const q = isBoulder ? (1.6 + Math.pow(r(), 1.8) * 4.4) : (0.45 + Math.pow(r(), 2.2) * 2.3);
+        const sx = q * (0.85 + r() * 0.65), sy = q * (isBoulder ? (0.72 + r() * 0.55) : (0.65 + r() * 0.45)), sz = q * (0.85 + r() * 0.55);
+        const rockRad = Math.max(sx, sz) * 1.25;
+        const oDist = (minTrackClear + rockRad + (isBoulder ? 3.5 + Math.pow(r(), 1.5) * 78 : Math.pow(r(), 1.9) * 66));
+        const o = oDist * (r() < 0.5 ? -1 : 1);
+        const x = s.x - s.tz * o, z = s.z + s.tx * o;
+        if (nearestRoad(x, z).d < minTrackClear + rockRad || isNearShortcut(x, z, 11 + rockRad) || (Math.abs(x) < 58 && z > -125 && z < 35)) continue;
+        const th = getTerrainHeight(x, z);
+        const v = 0.78 + r() * 0.42;
+        const entry = { m: mat4(x, th - sy * 0.16, z, (r() - 0.5) * 0.4, r() * 6.283, (r() - 0.5) * 0.4, sx, sy, sz), c: rk.clone().multiplyScalar(v) };
+        if (i % 2 === 0) rocksA.push(entry); else rocksB.push(entry);
+        // Contact Ambient Occlusion shadow disc under every medium/large rock
+        if (rockRad > 1.1) {
+          const nn = surfNormal(x, z);
+          rockAOBlobs.push({ m: new THREE.Matrix4().compose(new THREE.Vector3(x, th + 0.09, z), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), nn), new THREE.Vector3(rockRad * 2.5, 1, rockRad * 2.5)) });
+        }
       }
-      addChunked(rockGeo(4), new THREE.MeshLambertMaterial({ vertexColors: true }), rocks, { dist: GFX.treeDist * 0.7, cast: GFX.shadow > 0, receive: true });
+      const rPack = getRockPBRPack();
+      const rockPBRMat = new THREE.MeshStandardMaterial({
+        map: rPack.map,
+        normalMap: rPack.normalMap,
+        normalScale: new THREE.Vector2(1.15, 1.15),
+        roughnessMap: rPack.roughnessMap,
+        roughness: 1.0,
+        metalness: 0.04,
+        aoMap: rPack.aoMap,
+        aoMapIntensity: 1.05,
+        envMapIntensity: 0.48,
+        vertexColors: true
+      });
+      if (rocksA.length) addChunked(rockGeo(4), rockPBRMat, rocksA, { dist: GFX.treeDist * 0.85, cast: GFX.shadow > 0, receive: true });
+      if (rocksB.length) addChunked(rockGeo(11), rockPBRMat, rocksB, { dist: GFX.treeDist * 0.85, cast: GFX.shadow > 0, receive: true });
+      if (rockAOBlobs.length) addChunked(bg, new THREE.MeshBasicMaterial({ map: sharedTex().blob, transparent: true, opacity: 0.72, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), rockAOBlobs, { dist: GFX.treeDist * 0.75, order: 1 });
 
       // Grass tufts close to the road (skipped on Low)
       if (GFX.grass) {
@@ -4235,6 +4388,116 @@
       });
     }
 
+    let __PBR_BRICK_PACK = null;
+    function getBrickPBRPack() {
+      if (__PBR_BRICK_PACK) return __PBR_BRICK_PACK;
+      const n = 512, c = newCanvas(n), ctx = c.getContext('2d'), img = ctx.createImageData(n, n), d = img.data;
+      const H = new Float32Array(n * n), rData = new Uint8Array(n * n * 4), aoData = new Uint8Array(n * n * 4);
+      const rows = 12, cols = 6;
+      const rowH = n / rows, colW = n / cols;
+      const mH = 4.2, mV = 4.2; // crisp recessed mortar thickness in px
+      const gNoise = noiseField(n, 16, 3, 41);
+      for (let y = 0; y < n; y++) {
+        const row = Math.floor(y / rowH);
+        const ly = y - row * rowH;
+        const xOff = (row % 2) ? colW * 0.5 : 0;
+        for (let x = 0; x < n; x++) {
+          const i = y * n + x;
+          const sx = (x + xOff) % n;
+          const col = Math.floor(sx / colW);
+          const lx = sx - col * colW;
+          // Distance from nearest mortar joint
+          const dy = Math.min(ly, rowH - ly);
+          const dx = Math.min(lx, colW - lx);
+          const edgeD = Math.min(dx, dy);
+          // Slight natural organic irregularity on brick edges
+          const jitter = (gNoise[i] - 0.5) * 1.4;
+          const isMortar = (edgeD + jitter) < (mH * 0.52);
+          const bevel = clamp((edgeD + jitter - mH * 0.52) / 3.2, 0, 1);
+          const grain = (hash2(x, y) - 0.5) * 0.16 + (gNoise[i] - 0.5) * 0.22;
+          if (isMortar) {
+            // Recessed sandy-gray mortar joint
+            const mv = clamp(162 + grain * 42, 115, 200);
+            d[i * 4] = clamp(mv + 8, 0, 255);
+            d[i * 4 + 1] = clamp(mv + 2, 0, 255);
+            d[i * 4 + 2] = clamp(mv - 12, 0, 255);
+            d[i * 4 + 3] = 255;
+            H[i] = clamp(0.14 + grain * 0.08, 0.04, 0.28);
+            rData[i * 4] = rData[i * 4 + 1] = rData[i * 4 + 2] = 248; rData[i * 4 + 3] = 255; // dead-matte mortar
+            aoData[i * 4] = aoData[i * 4 + 1] = aoData[i * 4 + 2] = 92; aoData[i * 4 + 3] = 255; // strong crevice AO
+          } else {
+            // Individual kiln-baked clay brick with rich per-brick color variation
+            const bSeed1 = hash2(col + row * 17, row * 31 + 5);
+            const bSeed2 = hash2(col * 13 + 9, row * 7 + 23);
+            const rBase = 166 + (bSeed1 - 0.5) * 52 + (bSeed2 - 0.5) * 22;
+            const gBase = 74 + (bSeed1 - 0.5) * 30 + (bSeed2 - 0.5) * 16;
+            const bBase = 44 + (bSeed1 - 0.5) * 20;
+            const mott = (gNoise[i] - 0.5) * 34 + (hash2(x, y) - 0.5) * 18;
+            const edgeShade = 0.84 + bevel * 0.16;
+            d[i * 4] = clamp((rBase + mott) * edgeShade, 48, 232);
+            d[i * 4 + 1] = clamp((gBase + mott * 0.72) * edgeShade, 26, 175);
+            d[i * 4 + 2] = clamp((bBase + mott * 0.55) * edgeShade, 18, 130);
+            d[i * 4 + 3] = 255;
+            H[i] = clamp(0.42 + bevel * 0.44 + (bSeed2 - 0.5) * 0.10 + grain * 0.12, 0.22, 0.98);
+            const rv = Math.round(clamp(228 - bevel * 26 - bSeed1 * 18 + grain * 20, 178, 244));
+            rData[i * 4] = rData[i * 4 + 1] = rData[i * 4 + 2] = rv; rData[i * 4 + 3] = 255;
+            const aov = Math.round(clamp(142 + bevel * 110 + grain * 16, 110, 255));
+            aoData[i * 4] = aoData[i * 4 + 1] = aoData[i * 4 + 2] = aov; aoData[i * 4 + 3] = 255;
+          }
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      const map = finishTex(new THREE.CanvasTexture(c), true);
+      const normalMap = normalFromHeight(H, n, 4.2);
+      const roughnessMap = new THREE.DataTexture(rData, n, n, THREE.RGBAFormat);
+      roughnessMap.magFilter = THREE.LinearFilter; roughnessMap.minFilter = THREE.LinearMipmapLinearFilter; roughnessMap.generateMipmaps = true; roughnessMap.needsUpdate = true;
+      finishTex(roughnessMap, true, false);
+      const aoMap = new THREE.DataTexture(aoData, n, n, THREE.RGBAFormat);
+      aoMap.magFilter = THREE.LinearFilter; aoMap.minFilter = THREE.LinearMipmapLinearFilter; aoMap.generateMipmaps = true; aoMap.needsUpdate = true;
+      finishTex(aoMap, true, false);
+      const matMain = new THREE.MeshStandardMaterial({
+        map, normalMap, normalScale: new THREE.Vector2(1.35, 1.35),
+        roughnessMap, roughness: 1.0, metalness: 0.03,
+        aoMap, aoMapIntensity: 1.05, envMapIntensity: 0.42
+      });
+      const matTrim = new THREE.MeshStandardMaterial({
+        color: lin('#d8b494'),
+        map, normalMap, normalScale: new THREE.Vector2(1.25, 1.25),
+        roughnessMap, roughness: 1.0, metalness: 0.04,
+        aoMap, aoMapIntensity: 1.0, envMapIntensity: 0.42
+      });
+      __PBR_BRICK_PACK = { matMain, matTrim };
+      return __PBR_BRICK_PACK;
+    }
+    function makeBrickBox(w, h, d, tileSize) {
+      const ts = tileSize || 3.4;
+      const g = new THREE.BoxGeometry(w, h, d);
+      const uv = g.attributes.uv, nrm = g.attributes.normal;
+      for (let i = 0; i < uv.count; i++) {
+        const nx = Math.abs(nrm.getX(i)), ny = Math.abs(nrm.getY(i));
+        let sx = w, sy = h;
+        if (nx > 0.5) { sx = d; sy = h; }
+        else if (ny > 0.5) { sx = w; sy = d; }
+        uv.setXY(i, uv.getX(i) * (sx / ts), uv.getY(i) * (sy / ts));
+      }
+      uv.needsUpdate = true;
+      g.setAttribute('uv2', uv);
+      return g;
+    }
+    function makeBrickCyl(rt, rb, h, segs, tileSize) {
+      const ts = tileSize || 3.4;
+      const g = new THREE.CylinderGeometry(rt, rb, h, segs);
+      const uv = g.attributes.uv;
+      const circ = Math.PI * (rt + rb);
+      const repU = Math.max(2, Math.round(circ / ts)), repV = Math.max(1, h / ts);
+      for (let i = 0; i < uv.count; i++) {
+        uv.setXY(i, uv.getX(i) * repU, uv.getY(i) * repV);
+      }
+      uv.needsUpdate = true;
+      g.setAttribute('uv2', uv);
+      return g;
+    }
+
     function buildMapSignatures(mapDef) {
       const id = mapDef.id;
 
@@ -4244,11 +4507,11 @@
         const pMat = new THREE.MeshStandardMaterial({ color: lin(primaryHex), emissive: lin(primaryHex), emissiveIntensity: style === 'stone' ? 0.22 : 0.08, metalness: style === 'stone' ? 0.05 : 0.45, roughness: style === 'stone' ? 0.85 : 0.35 });
         const glowMat = new THREE.MeshBasicMaterial({ color: lin(accentHex) });
         if (style === 'canyon') {
-          const rockMat = new THREE.MeshLambertMaterial({ color: lin('#b4532a') });
-          const leftP = new THREE.Mesh(new THREE.BoxGeometry(5.5, 16, 6.5), rockMat); leftP.position.set(-13, 8, 0); g.add(leftP);
-          const rightP = new THREE.Mesh(new THREE.BoxGeometry(5.5, 16, 6.5), rockMat); rightP.position.set(13, 8, 0); g.add(rightP);
-          const topB = new THREE.Mesh(new THREE.BoxGeometry(32, 4.6, 7.2), rockMat); topB.position.set(0, 15.2, 0); g.add(topB);
-          const cap = new THREE.Mesh(new THREE.BoxGeometry(24, 2.2, 5.4), new THREE.MeshLambertMaterial({ color: lin('#c96a3b') })); cap.position.set(0, 18.2, 0); g.add(cap);
+          const bp = getBrickPBRPack();
+          const leftP = new THREE.Mesh(makeBrickBox(5.5, 16, 6.5, 3.2), bp.matMain); leftP.position.set(-13, 8, 0); leftP.castShadow = leftP.receiveShadow = true; g.add(leftP);
+          const rightP = new THREE.Mesh(makeBrickBox(5.5, 16, 6.5, 3.2), bp.matMain); rightP.position.set(13, 8, 0); rightP.castShadow = rightP.receiveShadow = true; g.add(rightP);
+          const topB = new THREE.Mesh(makeBrickBox(32, 4.6, 7.2, 3.2), bp.matMain); topB.position.set(0, 15.2, 0); topB.castShadow = topB.receiveShadow = true; g.add(topB);
+          const cap = new THREE.Mesh(makeBrickBox(24, 2.2, 5.4, 3.0), bp.matTrim); cap.position.set(0, 18.2, 0); cap.castShadow = cap.receiveShadow = true; g.add(cap);
         } else if (style === 'bridge') {
           [-11.5, 11.5].forEach((sx) => {
             const tower = new THREE.Mesh(new THREE.BoxGeometry(1.5, 24, 1.5), pMat); tower.position.set(sx, 12, 0); g.add(tower);
@@ -4287,26 +4550,26 @@
       if (id === 'mexico') {
         // Dramatic 5-Arch Red-Rock Canyon Tunnel RIGHT IN FRONT OF START + mid-track canyon arches!
         [4, 8, 12, 16, 20, 65, 130, 200].forEach((idx) => addRoadArch(roadSamples[idx % roadSamples.length], '#b4532a', '#ffd166', 'canyon'));
-        // Steep Monument-Valley Red-Rock Buttes lining both sides right after Start!
-        const rockM = new THREE.MeshLambertMaterial({ color: lin('#b84422') });
-        const capM = new THREE.MeshLambertMaterial({ color: lin('#d96b38') });
+        // PBR Brick Masonry Watchtowers & Fortified Brick Structures lining both sides!
+        const brickPack = getBrickPBRPack();
+        const towerBodyGeos = [18, 29, 40].map((hh) => makeBrickCyl(5.5, 9.5, hh, 10, 3.4));
+        const towerCapGeo = makeBrickCyl(6.8, 5.8, 3.2, 10, 3.0);
         for (let k = 0; k < 14; k++) {
           const rs = roadSamples[(k * 18 + 6) % roadSamples.length];
           [-1, 1].forEach((side) => {
             const bx = rs.x - rs.tz * (side * 27), bz = rs.z + rs.tx * (side * 27), by = getTerrainHeight(bx, bz);
-            const h = 18 + (k % 3) * 11;
-            const butte = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 9.5, h, 7), rockM); butte.position.set(bx, by + h / 2 - 1, bz); worldGroup.add(butte);
-            const mesa = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 5.8, 3.2, 7), capM); mesa.position.set(bx, by + h, bz); worldGroup.add(mesa);
+            const hIdx = k % 3, h = 18 + hIdx * 11;
+            const butte = new THREE.Mesh(towerBodyGeos[hIdx], brickPack.matMain); butte.position.set(bx, by + h / 2 - 1, bz); butte.castShadow = butte.receiveShadow = true; worldGroup.add(butte);
+            const mesa = new THREE.Mesh(towerCapGeo, brickPack.matTrim); mesa.position.set(bx, by + h, bz); mesa.castShadow = mesa.receiveShadow = true; worldGroup.add(mesa);
           });
         }
-        // Giant Stepped Golden Sun Pyramid right near the opening straight!
+        // Giant Stepped Brick Sun Pyramid right near the opening straight!
         const px = -58, pz = -135, py = getTerrainHeight(px, pz) - 1;
         const pyr = new THREE.Group();
-        const stoneMat = new THREE.MeshLambertMaterial({ color: lin('#d48b48') });
         for (let tier = 0; tier < 6; tier++) {
           const w = 62 - tier * 9.0;
-          const m = new THREE.Mesh(new THREE.BoxGeometry(w, 6.5, w), stoneMat);
-          m.position.y = tier * 6.2 + 3.2; pyr.add(m);
+          const m = new THREE.Mesh(makeBrickBox(w, 6.5, w, 3.8), tier % 2 === 0 ? brickPack.matMain : brickPack.matTrim);
+          m.position.y = tier * 6.2 + 3.2; m.castShadow = m.receiveShadow = true; pyr.add(m);
         }
         const shrine = new THREE.Mesh(new THREE.BoxGeometry(11, 7, 11), new THREE.MeshStandardMaterial({ color: lin('#ffd166'), emissive: lin('#ff6b00'), emissiveIntensity: 0.7, metalness: 0.7, roughness: 0.2 }));
         shrine.position.y = 40.5; pyr.add(shrine);
