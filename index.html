@@ -397,10 +397,20 @@
       background: linear-gradient(180deg, rgba(6,8,14,0.08) 0%, rgba(6,8,14,0.22) 48%, rgba(6,8,14,0.92) 72%);
       backdrop-filter: none;
       padding: 12px;
+      touch-action: pan-x pan-y;
     }
     #garage-modal .modal-card {
-      width: min(960px, 98vw); max-height: 46vh; padding: 16px 20px;
-      background: rgba(14, 18, 30, 0.92); backdrop-filter: blur(14px);
+      width: min(960px, 98vw); max-height: 56vh; padding: 16px 20px;
+      background: rgba(14, 18, 30, 0.95); backdrop-filter: blur(14px);
+      touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    }
+    #garage-modal button, #garage-modal .car-action-btn, #garage-modal .paint-btn, #garage-modal .car-option {
+      touch-action: pan-x pan-y;
+      -webkit-tap-highlight-color: rgba(0, 245, 212, 0.24);
+      cursor: pointer;
+    }
+    #garage-modal .car-action-btn:active, #garage-modal #btn-close-garage:active, #garage-modal .paint-btn:active {
+      transform: scale(0.95);
     }
     .room-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
     .room-tab {
@@ -483,7 +493,7 @@
 
     .paint-section { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.12); }
     .paint-label { font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.7); margin-bottom: 10px; }
-    .paint-swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+    .paint-btnes { display: flex; flex-wrap: wrap; gap: 10px; }
     .paint-btn {
       width: 32px; height: 32px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.3);
       cursor: pointer; transition: transform 0.14s ease, border-color 0.14s ease;
@@ -651,7 +661,7 @@
     @media (max-width: 1000px), (max-height: 500px) { #leaderboard-panel { top: 116px; width: 156px; padding: 6px 8px; } #minimap-wrap { width: 104px; height: 104px; } .hud-btn { min-height: 34px; } }
     @media (max-height: 500px) {
       #title-overlay { padding: 12px 20px; } .title-main { font-size: clamp(34px, 13vh, 56px); } .title-center { margin-bottom: 8px; } .title-sub { margin-top: 6px; font-size: 11px; } .name-picker { margin-top: 10px; } .start-actions { margin-top: 12px; gap: 8px; } .btn-drive, .btn-secondary { padding: 11px 18px; font-size: 12px; } .controls-hint { display: none; }
-      #garage-modal .modal-card { max-height: 58vh; padding: 10px 14px; } #race-hud { padding: 5px 14px; gap: 12px; } .race-stat-val { font-size: 13px; } #top-center { max-width: 46vw; left: 46%; }
+      #garage-modal .modal-card { max-height: 76vh; padding: 10px 14px; backdrop-filter: none; background: rgba(12, 16, 28, 0.97); } #race-hud { padding: 5px 14px; gap: 12px; } .race-stat-val { font-size: 13px; } #top-center { max-width: 46vw; left: 46%; }
     }
     .tacho-readout { padding-top: 0; justify-content: flex-start; padding-top: 24%; }
     .gear-badge { margin-top: 3px; padding: 1px 9px; box-shadow: none; }
@@ -662,9 +672,10 @@
     .car-preview-box { height: 84px; } .car-preview-box canvas { width: 100%; height: 100%; object-fit: cover; }
     .car-option { cursor: pointer; }
     @media (max-height: 500px) { #top-center { left: 41%; top: 8px; } #race-hud { gap: 10px !important; padding: 5px 12px; } #race-hud .race-stat:last-child { display: none; } #event-toast { top: 112px; padding: 6px 18px; } #toast-value { font-size: 17px; }
-      #garage-modal { padding: 0; } #garage-modal .modal-card { width: 100%; border-radius: 16px 16px 0 0; max-height: 56vh; } #garage-modal .modal-head { margin-bottom: 8px; } .modal-title { font-size: 18px; }
-      .car-grid { display: flex; overflow-x: auto; touch-action: pan-x; padding-bottom: 6px; } .car-option { flex: 0 0 168px; padding: 9px; } .car-preview-box { height: 56px; margin-bottom: 5px; } .car-opt-class { margin-bottom: 3px; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .car-option .stat-row { display: none; } .car-action-btn { margin-top: 5px; min-height: 36px; } .paint-section { margin-top: 8px; padding-top: 8px; } }
-    .modal-card { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+      #garage-modal { padding: 0; } #garage-modal .modal-card { width: 100%; border-radius: 16px 16px 0 0; max-height: 76vh; backdrop-filter: none; background: rgba(12, 16, 28, 0.97); } #garage-modal .modal-head { margin-bottom: 8px; } .modal-title { font-size: 18px; }
+      .car-grid { display: flex; gap: 10px; overflow-x: auto; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; padding-bottom: 8px; } .car-option { flex: 0 0 186px; padding: 10px; scroll-snap-align: start; } .car-preview-box { height: 56px; margin-bottom: 5px; } .car-opt-class { margin-bottom: 3px; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .car-option .stat-row { display: none; } .car-action-btn { margin-top: 5px; min-height: 42px; padding: 9px 10px; font-size: 11px; } .paint-section { margin-top: 8px; padding-top: 8px; } .paint-btn { width: 38px; height: 38px; } #btn-close-garage { min-height: 42px; padding: 8px 16px; } }
+    .modal-card { touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+    @media (hover: none) { #garage-modal .modal-card { backdrop-filter: none; background: rgba(12, 16, 28, 0.97); } #garage-modal .car-action-btn { min-height: 42px; } #garage-modal .paint-btn { width: 38px; height: 38px; } #btn-close-garage { min-height: 42px; padding: 8px 16px; } }
     @media (max-width: 1000px) and (orientation: landscape) { body.touch-on #tacho-wrap { left: 66%; width: 112px; height: 112px; bottom: 8px; } body.touch-on #fps { left: 34%; } }
     @media (max-width: 560px) { #top-center { top: 52px; } #event-toast { top: 176px; width: max-content; max-width: 92vw; } #race-hud { gap: 10px; padding: 6px 12px; } .race-stat-val { font-size: 12px; } .race-stat-label { font-size: 8px; } #leaderboard-panel { width: 140px; } .toolbar { max-width: 64vw; } .controls-hint { display: none; } .btn-drive, .btn-secondary { padding: 13px 18px; font-size: 12px; } .score-pill { display: none; } }
     @media (hover: none) { .controls-hint { display: none; } }
@@ -1362,63 +1373,63 @@
         id: 'apex', name: 'APEX GT-R', cls: 'C 600 • STARTER • 200 KM/H', price: 0, topKmh: 200,
         color: 0xe04a0c, accent: 0x111318,
         maxSpeed: 55.6, accel: 21, turnRate: 2.25, driftGrip: 0.965, offroadMult: 0.58,
-        stats: { speed: 50, handling: 68, accel: 52 }
+        durability: 130, armor: 0.90, stats: { speed: 50, handling: 68, accel: 52, durability: 42 }
       },
       {
         id: 'drifter', name: 'DRIFTER RS', cls: 'B 700 • DRIFT • 225 KM/H', price: 1500, topKmh: 225,
         color: 0x00d9c0, accent: 0x0f172a,
         maxSpeed: 62.5, accel: 25, turnRate: 2.68, driftGrip: 0.942, offroadMult: 0.60,
-        stats: { speed: 58, handling: 88, accel: 62 }
+        durability: 155, armor: 0.84, stats: { speed: 58, handling: 88, accel: 62, durability: 52 }
       },
       {
         id: 'baja', name: 'BAJA RAID X', cls: 'A 780 • RALLY • 250 KM/H', price: 3500, topKmh: 250,
         color: 0x6b8e23, accent: 0xf59e0b,
         maxSpeed: 69.5, accel: 28, turnRate: 2.48, driftGrip: 0.955, offroadMult: 0.85,
-        stats: { speed: 65, handling: 82, accel: 70 }
+        durability: 195, armor: 0.76, stats: { speed: 65, handling: 82, accel: 70, durability: 64 }
       },
       {
         id: 'veloce', name: 'VELOCE V12', cls: 'S1 860 • SUPERCAR • 275 KM/H', price: 7500, topKmh: 275,
         color: 0xd90429, accent: 0x18181b,
         maxSpeed: 76.4, accel: 32, turnRate: 2.38, driftGrip: 0.966, offroadMult: 0.54,
-        stats: { speed: 74, handling: 84, accel: 78 }
+        durability: 210, armor: 0.74, stats: { speed: 74, handling: 84, accel: 78, durability: 68 }
       },
       {
         id: 'phantom', name: 'PHANTOM GT40', cls: 'S1 920 • LE MANS • 305 KM/H', price: 14000, topKmh: 305,
         color: 0x1d4ed8, accent: 0xf8fafc,
         maxSpeed: 84.7, accel: 36, turnRate: 2.46, driftGrip: 0.962, offroadMult: 0.55,
-        stats: { speed: 82, handling: 90, accel: 85 }
+        durability: 245, armor: 0.68, stats: { speed: 82, handling: 90, accel: 85, durability: 76 }
       },
       {
         id: 'solaris', name: 'SOLARIS SPYDER', cls: 'S2 960 • HYPERCAR • 335 KM/H', price: 24000, topKmh: 335,
         color: 0x84cc16, accent: 0x090d16,
         maxSpeed: 93.1, accel: 41, turnRate: 2.52, driftGrip: 0.960, offroadMult: 0.56,
-        stats: { speed: 88, handling: 92, accel: 92 }
+        durability: 280, armor: 0.62, stats: { speed: 88, handling: 92, accel: 92, durability: 84 }
       },
       {
         id: 'titan', name: 'TITAN F1-R', cls: 'S2 990 • TRACK BEAST • 365 KM/H', price: 38000, topKmh: 365,
         color: 0x18181b, accent: 0xfbbf24,
         maxSpeed: 101.4, accel: 46, turnRate: 2.72, driftGrip: 0.970, offroadMult: 0.52,
-        stats: { speed: 94, handling: 98, accel: 96 }
+        durability: 320, armor: 0.56, stats: { speed: 94, handling: 98, accel: 96, durability: 92 }
       },
       {
         id: 'valkyrie', name: 'VALKYRIE APEX', cls: 'X 999 • GOD TIER • 400 KM/H', price: 60000, topKmh: 400,
         color: 0x8338ec, accent: 0x00f5d4,
         maxSpeed: 111.1, accel: 52, turnRate: 2.75, driftGrip: 0.966, offroadMult: 0.58,
-        stats: { speed: 100, handling: 100, accel: 100 }
+        durability: 380, armor: 0.48, stats: { speed: 100, handling: 100, accel: 100, durability: 100 }
       },
       {
         id: 'dooms', name: 'DOOMS CAR', cls: 'S2 985 • SPECIAL EDITION • 380 KM/H', price: 0, topKmh: 380,
         color: 0x16c653, accent: 0xcbd5e1,
-        specialTask: { key: 'boardsTotal', target: 5, label: 'SMASH 5 BONUS BOARDS', accent: '#16c653' },
+        specialTask: { label: 'SMASH 25 BOARDS + WIN 5 RACES', accent: '#16c653', reqs: [{ key: 'boardsTotal', target: 25, label: 'SMASH 25 BONUS BOARDS' }, { key: 'raceWins', target: 5, label: 'WIN 5 FESTIVAL RACES' }] },
         maxSpeed: 105.5, accel: 48, turnRate: 2.70, driftGrip: 0.968, offroadMult: 0.64,
-        stats: { speed: 96, handling: 96, accel: 95 }
+        durability: 340, armor: 0.52, stats: { speed: 96, handling: 96, accel: 95, durability: 95 }
       },
       {
         id: 'thors', name: 'THORS', cls: 'X 995 • SPECIAL EDITION • 395 KM/H', price: 0, topKmh: 395,
         color: 0x0284c7, accent: 0xfacc15,
-        specialTask: { key: 'rainWins', target: 1, label: 'WIN 1 RACE IN STORM RAIN', accent: '#facc15' },
+        specialTask: { label: '5 STORM RAIN WINS + 10x 300+ KM/H TRAPS', accent: '#facc15', reqs: [{ key: 'rainWins', target: 5, label: 'WIN 5 RACES IN STORM RAIN' }, { key: 'highSpeedTraps', target: 10, label: 'HIT 300+ KM/H AT 10 SPEED TRAPS' }] },
         maxSpeed: 109.7, accel: 51, turnRate: 2.74, driftGrip: 0.968, offroadMult: 0.64,
-        stats: { speed: 99, handling: 98, accel: 98 }
+        durability: 370, armor: 0.48, stats: { speed: 99, handling: 98, accel: 98, durability: 99 }
       }
     ];
 
@@ -1456,7 +1467,7 @@
         styleTag: 'ICE PUZZLE (4.0KM)',
         desc: 'Interlocking jigsaw puzzle-piece alpine circuit with North & South circular tabs & deep West socket.',
         gradient: 'linear-gradient(120deg, #06b6d4, #6366f1, #e2e8f0)',
-        defaultWeather: 2,
+        defaultWeather: 0,
         oceanColor: 0x38bdf8,
         barrierPrimary: 0x38bdf8,
         barrierSecondary: 0xffffff,
@@ -1573,7 +1584,11 @@
     const phys2 = {
       x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0,
       heading: 0, speed: 0, steerAngle: 0, grounded: true, airtime: 0,
-      drifting: false, nitro: 100, nitroActive: false, gear: 1, pitch: 0, roll: 0, onRoad: true, braking: false,
+      drifting: false,
+      driftHeat: 0,
+      tireSlipTimer: 0,
+      tireSlipDir: 0,
+      tireSlipCooldown: 0, nitro: 100, nitroActive: false, gear: 1, pitch: 0, roll: 0, onRoad: true, braking: false,
       cpIdx: 1, laps: 0
     };
     let player1Laps = 0;
@@ -1607,7 +1622,7 @@
     // Persistent Coins & Owned Cars
     let coins = 0;
     let ownedCars = new Set(['apex']);
-    let specialTasks = { boardsTotal: 0, rainWins: 0 };
+    let specialTasks = { boardsTotal: 0, raceWins: 0, rainWins: 0, highSpeedTraps: 0 };
     try {
       const saved = JSON.parse(localStorage.getItem('horizon_apex_save_v2') || 'null');
       if (saved) {
@@ -1615,7 +1630,9 @@
         if (Array.isArray(saved.owned)) saved.owned.forEach((id) => ownedCars.add(id));
         if (saved.specialTasks && typeof saved.specialTasks === 'object') {
           specialTasks.boardsTotal = Number(saved.specialTasks.boardsTotal) || 0;
+          specialTasks.raceWins = Number(saved.specialTasks.raceWins) || 0;
           specialTasks.rainWins = Number(saved.specialTasks.rainWins) || 0;
+          specialTasks.highSpeedTraps = Number(saved.specialTasks.highSpeedTraps) || 0;
         }
       }
     } catch (e) {}
@@ -1630,20 +1647,40 @@
       } catch (e) {}
     }
 
+    function getSpecialTaskReqs(st) {
+      if (!st) return [];
+      return Array.isArray(st.reqs) ? st.reqs : [{ key: st.key, target: st.target, label: st.label }];
+    }
+    function getSpecialTaskProgress(st) {
+      const reqs = getSpecialTaskReqs(st);
+      let sumPct = 0, done = 0;
+      const items = reqs.map((r) => {
+        const cur = Math.min(specialTasks[r.key] || 0, r.target);
+        const ok = cur >= r.target;
+        if (ok) done++;
+        sumPct += cur / Math.max(1, r.target);
+        return { key: r.key, label: r.label, cur, target: r.target, ok };
+      });
+      return { items, done, total: reqs.length, pct: Math.round((sumPct / Math.max(1, reqs.length)) * 100), complete: done >= reqs.length };
+    }
     function trackSpecialTask(key, inc) {
       if (!key) return;
       specialTasks[key] = (specialTasks[key] || 0) + (inc || 1);
       let unlockedAny = false;
       CARS.forEach((car) => {
-        if (!car.specialTask || car.specialTask.key !== key) return;
-        const cur = specialTasks[key], tgt = car.specialTask.target;
-        if (!ownedCars.has(car.id) && cur >= tgt) {
+        if (!car.specialTask || ownedCars.has(car.id)) return;
+        const reqs = getSpecialTaskReqs(car.specialTask);
+        const matched = reqs.find((r) => r.key === key);
+        if (!matched) return;
+        const prog = getSpecialTaskProgress(car.specialTask);
+        if (prog.complete) {
           ownedCars.add(car.id);
           unlockedAny = true;
           if (typeof audio !== 'undefined' && audio.sfx) audio.sfx('coin');
-          if (typeof showToast === 'function') showToast(`${car.name} UNLOCKED!`, 'SPECIAL EDITION TASK COMPLETE • CHECK GARAGE');
-        } else if (!ownedCars.has(car.id) && typeof showToast === 'function') {
-          showToast(`${car.name} TASK`, `${car.specialTask.label} (${Math.min(cur, tgt)}/${tgt})`);
+          if (typeof showToast === 'function') showToast(`${car.name} UNLOCKED!`, 'LIMITED CHALLENGE COMPLETE • CHECK GARAGE');
+        } else if (typeof showToast === 'function') {
+          const cur = Math.min(specialTasks[key] || 0, matched.target);
+          showToast(`${car.name} TASK`, `${matched.label} (${cur}/${matched.target})`);
         }
       });
       saveProgress();
@@ -1677,6 +1714,10 @@
       grounded: true,
       airtime: 0,
       drifting: false,
+      driftHeat: 0,
+      tireSlipTimer: 0,
+      tireSlipDir: 0,
+      tireSlipCooldown: 0,
       driftIntensity: 0,
       nitro: 100,
       nitroActive: false,
@@ -1934,9 +1975,45 @@
     const uTime = { value: 0 };
 
     // ==================== AUDIO ENGINE (Web Audio API) ====================
+    const CAR_SOUND_PROFILES = {
+      apex:     { w1: 'sawtooth', w2: 'triangle', w3: 'sine',     wt: 'sine',     fMin: 50, fSpan: 145, r2: 1.50, r3: 0.50, g2: 0.55, g3: 0.45, turbo: 0.16, tMin: 520, tSpan: 1150, q: 3.0, fBase: 260, fRange: 1450, lfoHz: 0,    lfoAmt: 0,  drive: 1.4, shiftStyle: 'turbo' },
+      drifter:  { w1: 'sawtooth', w2: 'square',   w3: 'triangle', wt: 'sine',     fMin: 64, fSpan: 195, r2: 2.00, r3: 3.00, g2: 0.42, g3: 0.30, turbo: 0.24, tMin: 680, tSpan: 1550, q: 4.2, fBase: 340, fRange: 1950, lfoHz: 0,    lfoAmt: 0,  drive: 2.0, shiftStyle: 'turbo' },
+      baja:     { w1: 'sawtooth', w2: 'square',   w3: 'sawtooth', wt: 'sine',     fMin: 34, fSpan: 96,  r2: 0.50, r3: 1.50, g2: 0.72, g3: 0.48, turbo: 0.06, tMin: 320, tSpan: 600,  q: 2.2, fBase: 190, fRange: 920,  lfoHz: 11.5, lfoAmt: 18, drive: 2.8, shiftStyle: 'pop' },
+      veloce:   { w1: 'sawtooth', w2: 'sawtooth', w3: 'triangle', wt: 'sine',     fMin: 62, fSpan: 230, r2: 1.50, r3: 3.00, g2: 0.65, g3: 0.52, turbo: 0.00, tMin: 400, tSpan: 800,  q: 4.8, fBase: 360, fRange: 2300, lfoHz: 0,    lfoAmt: 0,  drive: 1.6, shiftStyle: 'exotic' },
+      phantom:  { w1: 'sawtooth', w2: 'square',   w3: 'sine',     wt: 'sine',     fMin: 32, fSpan: 112, r2: 0.50, r3: 1.25, g2: 0.78, g3: 0.60, turbo: 0.00, tMin: 300, tSpan: 500,  q: 2.4, fBase: 180, fRange: 1050, lfoHz: 8.5,  lfoAmt: 14, drive: 3.2, shiftStyle: 'pop' },
+      solaris:  { w1: 'sawtooth', w2: 'triangle', w3: 'sine',     wt: 'triangle', fMin: 48, fSpan: 165, r2: 1.50, r3: 2.00, g2: 0.50, g3: 0.35, turbo: 0.22, tMin: 440, tSpan: 1650, q: 3.6, fBase: 300, fRange: 1750, lfoHz: 0,    lfoAmt: 0,  drive: 1.5, shiftStyle: 'turbo' },
+      titan:    { w1: 'sawtooth', w2: 'sawtooth', w3: 'sine',     wt: 'sine',     fMin: 92, fSpan: 330, r2: 2.00, r3: 3.00, g2: 0.70, g3: 0.55, turbo: 0.08, tMin: 950, tSpan: 1800, q: 6.0, fBase: 520, fRange: 3100, lfoHz: 0,    lfoAmt: 0,  drive: 1.9, shiftStyle: 'f1' },
+      valkyrie: { w1: 'sawtooth', w2: 'sawtooth', w3: 'triangle', wt: 'sine',     fMin: 74, fSpan: 285, r2: 1.50, r3: 2.50, g2: 0.68, g3: 0.50, turbo: 0.26, tMin: 880, tSpan: 2250, q: 5.2, fBase: 440, fRange: 2700, lfoHz: 0,    lfoAmt: 0,  drive: 2.1, shiftStyle: 'f1' },
+      dooms:    { w1: 'sawtooth', w2: 'square',   w3: 'sawtooth', wt: 'triangle', fMin: 38, fSpan: 132, r2: 1.414,r3: 0.50, g2: 0.58, g3: 0.75, turbo: 0.14, tMin: 220, tSpan: 720,  q: 4.4, fBase: 210, fRange: 1350, lfoHz: 6.5,  lfoAmt: 26, drive: 3.5, shiftStyle: 'doom' },
+      thors:    { w1: 'triangle', w2: 'sawtooth', w3: 'sine',     wt: 'sine',     fMin: 105,fSpan: 360, r2: 2.00, r3: 0.25, g2: 0.45, g3: 0.68, turbo: 0.32, tMin: 640, tSpan: 2150, q: 4.6, fBase: 480, fRange: 2800, lfoHz: 18.0, lfoAmt: 22, drive: 1.8, shiftStyle: 'thunder' }
+    };
     const audio = {
-      ctx: null, master: null, engOsc1: null, engOsc2: null, engFilter: null, engGain: null,
+      ctx: null, master: null, engOsc1: null, engOsc2: null, engOsc3: null, turboOsc: null,
+      engGain2: null, engGain3: null, turboGain: null, engLfo: null, engLfoGain: null, engShaper: null,
+      engFilter: null, engGain: null, curProfileId: 'apex',
       screechGain: null, screechFilter: null, nitroGain: null, rainGain: null, thunderBuf: null, ready: false,
+      makeDriveCurve(k) {
+        const n = 256, curve = new Float32Array(n), amt = Math.max(1, k || 1.5);
+        for (let i = 0; i < n; i++) { const x = (i * 2) / n - 1; curve[i] = Math.tanh(x * amt); }
+        return curve;
+      },
+      setCarProfile(carId) {
+        this.curProfileId = CAR_SOUND_PROFILES[carId] ? carId : 'apex';
+        if (!this.ready || !this.ctx) return;
+        const p = CAR_SOUND_PROFILES[this.curProfileId], t = this.ctx.currentTime;
+        try {
+          this.engOsc1.type = p.w1;
+          this.engOsc2.type = p.w2;
+          this.engOsc3.type = p.w3;
+          this.turboOsc.type = p.wt;
+          this.engGain2.gain.setTargetAtTime(p.g2, t, 0.05);
+          this.engGain3.gain.setTargetAtTime(p.g3, t, 0.05);
+          this.engFilter.Q.setTargetAtTime(p.q, t, 0.05);
+          this.engLfo.frequency.setTargetAtTime(p.lfoHz || 1, t, 0.05);
+          this.engLfoGain.gain.setTargetAtTime(p.lfoAmt || 0, t, 0.05);
+          if (this.engShaper) this.engShaper.curve = this.makeDriveCurve(p.drive);
+        } catch (e) {}
+      },
       init() {
         if (this.ready) {
           if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
@@ -1952,25 +2029,44 @@
 
           this.engOsc1 = this.ctx.createOscillator();
           this.engOsc2 = this.ctx.createOscillator();
-          this.engOsc1.type = 'sawtooth';
-          this.engOsc2.type = 'triangle';
-          this.engOsc1.frequency.value = 55;
-          this.engOsc2.frequency.value = 110;
+          this.engOsc3 = this.ctx.createOscillator();
+          this.turboOsc = this.ctx.createOscillator();
+          this.engGain2 = this.ctx.createGain();
+          this.engGain3 = this.ctx.createGain();
+          this.turboGain = this.ctx.createGain();
+          this.turboGain.gain.value = 0;
 
+          this.engShaper = this.ctx.createWaveShaper();
+          this.engShaper.oversample = '2x';
           this.engFilter = this.ctx.createBiquadFilter();
           this.engFilter.type = 'lowpass';
           this.engFilter.frequency.value = 320;
           this.engFilter.Q.value = 3.2;
 
+          this.engLfo = this.ctx.createOscillator();
+          this.engLfo.type = 'sine';
+          this.engLfo.frequency.value = 8;
+          this.engLfoGain = this.ctx.createGain();
+          this.engLfoGain.gain.value = 0;
+          this.engLfo.connect(this.engLfoGain);
+          this.engLfoGain.connect(this.engFilter.frequency);
+
           this.engGain = this.ctx.createGain();
           this.engGain.gain.value = 0.0;
 
-          this.engOsc1.connect(this.engFilter);
-          this.engOsc2.connect(this.engFilter);
+          this.engOsc1.connect(this.engShaper);
+          this.engOsc2.connect(this.engGain2); this.engGain2.connect(this.engShaper);
+          this.engOsc3.connect(this.engGain3); this.engGain3.connect(this.engShaper);
+          this.engShaper.connect(this.engFilter);
           this.engFilter.connect(this.engGain);
+          this.turboOsc.connect(this.turboGain); this.turboGain.connect(this.engGain);
           this.engGain.connect(this.master);
+
           this.engOsc1.start();
           this.engOsc2.start();
+          this.engOsc3.start();
+          this.turboOsc.start();
+          this.engLfo.start();
 
           const bufSize = this.ctx.sampleRate * 2;
           const noiseBuf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
@@ -2033,17 +2129,28 @@
           rainSrc.start();
 
           this.ready = true;
+          const initCar = CARS[currentCarIdx];
+          this.setCarProfile(initCar ? initCar.id : 'apex');
         } catch (e) {}
       },
       update(rpm, speedNorm, driftAmt, nitroOn) {
         if (!this.ready || !this.ctx) return;
         const t = this.ctx.currentTime;
         this.master.gain.setTargetAtTime(audioEnabled && started ? 0.4 * settings.master / 100 : 0.0, t, 0.08);
-        const baseFreq = 46 + (rpm / 8500) * 145;
-        this.engOsc1.frequency.setTargetAtTime(baseFreq, t, 0.04);
-        this.engOsc2.frequency.setTargetAtTime(baseFreq * 1.99, t, 0.04);
-        this.engFilter.frequency.setTargetAtTime(220 + (rpm / 8500) * 1400 + (nitroOn ? 500 : 0), t, 0.05);
-        this.engGain.gain.setTargetAtTime((0.16 + speedNorm * 0.14) * settings.engine / 70, t, 0.06);
+        const carNow = CARS[currentCarIdx];
+        if (carNow && carNow.id !== this.curProfileId) this.setCarProfile(carNow.id);
+        const p = CAR_SOUND_PROFILES[this.curProfileId] || CAR_SOUND_PROFILES.apex;
+        const rpmFrac = Math.max(0, Math.min(1.15, (rpm - 900) / 7600));
+        const baseFreq = p.fMin + rpmFrac * p.fSpan;
+        this.engOsc1.frequency.setTargetAtTime(baseFreq, t, 0.035);
+        this.engOsc2.frequency.setTargetAtTime(baseFreq * p.r2, t, 0.035);
+        this.engOsc3.frequency.setTargetAtTime(Math.max(24, baseFreq * p.r3), t, 0.035);
+        if (this.turboOsc && this.turboGain) {
+          this.turboOsc.frequency.setTargetAtTime(p.tMin + rpmFrac * p.tSpan + (nitroOn ? 320 : 0), t, 0.05);
+          this.turboGain.gain.setTargetAtTime(p.turbo * (0.18 + rpmFrac * 0.85) * (nitroOn ? 1.45 : 1.0), t, 0.06);
+        }
+        this.engFilter.frequency.setTargetAtTime(p.fBase + rpmFrac * p.fRange + (nitroOn ? 650 : 0), t, 0.045);
+        this.engGain.gain.setTargetAtTime((0.15 + speedNorm * 0.14) * settings.engine / 70, t, 0.06);
         this.screechGain.gain.setTargetAtTime(Math.min(0.22, driftAmt * 0.25) * settings.sfx / 90, t, 0.05);
         this.nitroGain.gain.setTargetAtTime(nitroOn ? 0.22 : 0.0, t, 0.06);
         if (this.rainGain) {
@@ -2120,12 +2227,50 @@
           g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
           osc.start(t); osc.stop(t + 0.23);
         } else if (type === 'shift') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(220, t);
-          osc.frequency.exponentialRampToValueAtTime(120, t + 0.07);
-          g.gain.setValueAtTime(0.08, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
-          osc.start(t); osc.stop(t + 0.09);
+          const st = (CAR_SOUND_PROFILES[this.curProfileId] || CAR_SOUND_PROFILES.apex).shiftStyle;
+          if (st === 'turbo') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1650, t);
+            osc.frequency.exponentialRampToValueAtTime(620, t + 0.12);
+            g.gain.setValueAtTime(0.14, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+            osc.start(t); osc.stop(t + 0.13);
+          } else if (st === 'f1') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(420, t);
+            osc.frequency.exponentialRampToValueAtTime(240, t + 0.055);
+            g.gain.setValueAtTime(0.18, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+            osc.start(t); osc.stop(t + 0.06);
+          } else if (st === 'pop') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(115, t);
+            osc.frequency.exponentialRampToValueAtTime(38, t + 0.10);
+            g.gain.setValueAtTime(0.24, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+            osc.start(t); osc.stop(t + 0.11);
+          } else if (st === 'thunder') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(980, t);
+            osc.frequency.exponentialRampToValueAtTime(180, t + 0.11);
+            g.gain.setValueAtTime(0.20, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+            osc.start(t); osc.stop(t + 0.12);
+          } else if (st === 'doom') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, t);
+            osc.frequency.exponentialRampToValueAtTime(46, t + 0.14);
+            g.gain.setValueAtTime(0.22, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+            osc.start(t); osc.stop(t + 0.15);
+          } else {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(260, t);
+            osc.frequency.exponentialRampToValueAtTime(125, t + 0.08);
+            g.gain.setValueAtTime(0.17, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+            osc.start(t); osc.stop(t + 0.09);
+          }
         } else if (type === 'countdown') {
           osc.type = 'sine';
           osc.frequency.setValueAtTime(520, t);
@@ -2239,7 +2384,7 @@
         const wx = x * 0.0036 + warpX, wz = z * 0.0036 + warpZ;
         const macro = (fbm(wx, wz, 4) - 0.5) * 28.0;
         const duneRidge = 1.0 - Math.abs(2.0 * vnoise(wx * 1.65 + wz * 0.95, wz * 1.05 - wx * 0.45 + 3.7) - 1.0);
-        const dunes = Math.pow(duneRidge, 1.75) * 12.5 - 4.2;
+        const dunes = Math.pow(Math.max(0, duneRidge), 1.75) * 12.5 - 4.2;
         const micro = (fbm(x * 0.018 + 21.4, z * 0.018 - 9.2, 3) - 0.5) * 4.4;
         let h = macro + dunes + micro;
         // Subtle stratified canyon shelf stepping on higher dunes/buttes
@@ -2247,7 +2392,19 @@
         h *= Math.min(1, Math.max(0, (Math.hypot(x, z) - 45) / 70));
         return h;
       }
-      const amp = mapId === 'alpine' ? 21.0 : mapId === 'emerald' ? 11.5 : 9.5;
+      if (mapId === 'alpine') {
+        // Domain-warped procedural fBm + wind-sculpted snowdrifts + dramatic alpine glacier ridges
+        const wx = x * 0.0034 + (fbm(x * 0.0021 + 9.2, z * 0.0021 - 6.4, 2) - 0.5) * 1.45;
+        const wz = z * 0.0034 + (fbm(x * 0.0021 - 4.8, z * 0.0021 + 13.7, 2) - 0.5) * 1.45;
+        const macro = (fbm(wx, wz, 4) - 0.5) * 34.0;
+        const ridge = 1.0 - Math.abs(2.0 * vnoise(wx * 1.55 - wz * 0.65, wz * 1.35 + wx * 0.55 + 4.2) - 1.0);
+        const drifts = Math.pow(Math.max(0, ridge), 1.65) * 14.5 - 4.8;
+        const pillow = (fbm(x * 0.020 + 18.5, z * 0.020 - 11.3, 3) - 0.5) * 3.8;
+        let h = (macro + drifts + pillow) * Math.min(1, Math.max(0, (Math.hypot(x, z) - 45) / 70));
+        if (x > 1040) { const cb = Math.min(1, (x - 1040) / 140); h = h * (1 - cb) - 4.2 * cb; }
+        return h;
+      }
+      const amp = mapId === 'emerald' ? 11.5 : 9.5;
       let h = Math.sin(x * 0.0065) * Math.cos(z * 0.0065) * amp + Math.sin(x * 0.014 + 1.2) * Math.sin(z * 0.011 - 0.8) * 3.6;
       h *= Math.min(1, Math.max(0, (Math.hypot(x, z) - 45) / 70));
       if (x > 1040) { const cb = Math.min(1, (x - 1040) / 140); h = h * (1 - cb) - 4.2 * cb; }
@@ -2322,7 +2479,71 @@
     function createAsphaltTexture(mapId) {
       const n = GFX.tex, c = newCanvas(n), ctx = c.getContext('2d'), img = ctx.createImageData(n, n), d = img.data, S = n / 1024;
       const big = noiseField(n, 5, 4, 3), med = noiseField(n, 40, 2, 9), H = new Float32Array(n * n);
-      const base = mapId === 'tokyo' ? 28 : (mapId === 'straight' || mapId === 'speedway') ? 38 : mapId === 'alpine' ? 92 : mapId === 'emerald' ? 58 : 84, warm = mapId === 'mexico' ? 14 : mapId === 'alpine' ? -10 : 0;
+      if (mapId === 'alpine') {
+        // THICK, Deep Powdery Snow Blanket on the Road with deeply carved tire ruts & pillowy snow drifts
+        const fine = noiseField(n, 22, 3, 17), clump = noiseField(n, 10, 4, 31);
+        for (let y = 0; y < n; y++) {
+          const vY = y / n;
+          const sway = Math.sin(vY * 6.2831853) * 0.011 + Math.sin(vY * 12.56637) * 0.005;
+          for (let x = 0; x < n; x++) {
+            const i = y * n + x, u = x / n, g = hash2(x, y);
+            const uw = u + sway + (big[i] - 0.5) * 0.022;
+            // Four deeply sunken tire ruts carved into HEAVY, THICK snow
+            const r1 = Math.exp(-Math.pow((uw - 0.26) / 0.035, 2));
+            const r2 = Math.exp(-Math.pow((uw - 0.40) / 0.035, 2));
+            const r3 = Math.exp(-Math.pow((uw - 0.60) / 0.035, 2));
+            const r4 = Math.exp(-Math.pow((uw - 0.74) / 0.035, 2));
+            const rut = Math.min(1, r1 + r2 + r3 + r4);
+            // Tall, bulky pushed-up snow ridges flanking every tire track + thick center snow berm
+            const rutWall = Math.min(1.4,
+              Math.exp(-Math.pow((uw - 0.19) / 0.036, 2)) * 1.15 +
+              Math.exp(-Math.pow((uw - 0.33) / 0.038, 2)) * 1.15 +
+              Math.exp(-Math.pow((uw - 0.50) / 0.068, 2)) * 1.55 +
+              Math.exp(-Math.pow((uw - 0.67) / 0.038, 2)) * 1.15 +
+              Math.exp(-Math.pow((uw - 0.81) / 0.036, 2)) * 1.15
+            );
+            const tread = (0.5 + 0.5 * Math.sin(uw * 220.0 + (fine[i] - 0.5) * 4.5)) * rut;
+            // Heavy bulging snowdrifts spilling over both road shoulders
+            const shoulder = sstep(0.28, 0.50, Math.abs(u - 0.5));
+            const driftPillow = (clump[i] - 0.5) * 0.46 + (big[i] - 0.5) * 0.34 + (med[i] - 0.5) * 0.22;
+            // Deep high-relief heightfield for thick, chunky knee-deep snow look
+            H[i] = clamp(0.58 - rut * 0.54 - tread * 0.06 + rutWall * 0.34 + shoulder * 0.44 + driftPillow + (g - 0.5) * 0.08, 0.01, 1.0);
+            const snowCov = clamp(1.0 - rut * 0.76 + shoulder * 0.55 + rutWall * 0.38 + (clump[i] - 0.5) * 0.24, 0.16, 1.0);
+            const snowR = 246 + (clump[i] - 0.5) * 16 + (g - 0.5) * 8;
+            const snowG = 250 + (clump[i] - 0.5) * 12 + (g - 0.5) * 8;
+            const snowB = 255;
+            const iceR = 136 + (fine[i] - 0.5) * 26 - tread * 18;
+            const iceG = 162 + (fine[i] - 0.5) * 24 - tread * 14;
+            const iceB = 198 + (fine[i] - 0.5) * 20 - tread * 10;
+            // Strong wall shadow AO on carved snowbanks so snow depth pops unmistakably
+            const wallAO = 1.0 - rut * (1.0 - rut) * 0.52;
+            d[i * 4]     = clamp(mix(iceR, snowR, snowCov) * wallAO, 84, 255);
+            d[i * 4 + 1] = clamp(mix(iceG, snowG, snowCov) * wallAO, 108, 255);
+            d[i * 4 + 2] = clamp(mix(iceB, snowB, snowCov) * (0.94 + wallAO * 0.06), 138, 255);
+            d[i * 4 + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+        const snowTex = finishTex(new THREE.CanvasTexture(c), true);
+        snowTex.userDataNormal = normalFromHeight(H, n, 5.2);
+        // Powdery matte snow Roughness Map (0.76 in compacted ruts, 0.98 on thick fluffy snowbanks — zero glossy asphalt shine!)
+        const rData = new Uint8Array(n * n * 4), aoData = new Uint8Array(n * n * 4);
+        for (let i = 0; i < n * n; i++) {
+          const h = clamp(H[i], 0, 1);
+          const rVal = Math.round(clamp(192 + h * 60, 188, 252));
+          rData[i * 4] = rData[i * 4 + 1] = rData[i * 4 + 2] = rVal; rData[i * 4 + 3] = 255;
+          const aoVal = Math.round(clamp(82 + Math.pow(h, 0.68) * 173, 68, 255));
+          aoData[i * 4] = aoData[i * 4 + 1] = aoData[i * 4 + 2] = aoVal; aoData[i * 4 + 3] = 255;
+        }
+        const rTex = new THREE.DataTexture(rData, n, n, THREE.RGBAFormat);
+        rTex.magFilter = THREE.LinearFilter; rTex.minFilter = THREE.LinearMipmapLinearFilter; rTex.generateMipmaps = true; rTex.needsUpdate = true;
+        snowTex.userDataRoughness = finishTex(rTex, true, false);
+        const aoTex = new THREE.DataTexture(aoData, n, n, THREE.RGBAFormat);
+        aoTex.magFilter = THREE.LinearFilter; aoTex.minFilter = THREE.LinearMipmapLinearFilter; aoTex.generateMipmaps = true; aoTex.needsUpdate = true;
+        snowTex.userDataAO = finishTex(aoTex, true, false);
+        return snowTex;
+      }
+      const base = mapId === 'tokyo' ? 28 : (mapId === 'straight' || mapId === 'speedway') ? 38 : mapId === 'emerald' ? 58 : 84, warm = mapId === 'mexico' ? 14 : 0;
       for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
         const i = y * n + x, u = x / n, g = hash2(x, y), g2 = hash2(x >> 1, y >> 1);
         const lane = Math.max(Math.exp(-Math.pow((Math.abs(u - 0.5) - 0.14) / 0.028, 2)), Math.exp(-Math.pow((Math.abs(u - 0.5) - 0.33) / 0.028, 2)));
@@ -2391,8 +2612,9 @@
       const a = noiseField(n, 6, 5, 2), b = noiseField(n, 48, 2, 7);
       const amp = mapId === 'alpine' ? 0.35 : 1;
       const isDesert = (mapId === 'mexico' || mapId === 'straight');
-      const H = isDesert ? new Float32Array(n * n) : null;
-      const cWarp = isDesert ? noiseField(n, 14, 3, 19) : null;
+      const isSnow = (mapId === 'alpine');
+      const H = (isDesert || isSnow) ? new Float32Array(n * n) : null;
+      const cWarp = (isDesert || isSnow) ? noiseField(n, 14, 3, 19) : null;
       for (let i = 0; i < n * n; i++) {
         const x = i % n, y = (i / n) | 0;
         if (isDesert) {
@@ -2408,6 +2630,18 @@
           d[i * 4] = clamp(lum + 5, 0, 255);
           d[i * 4 + 1] = clamp(lum, 0, 255);
           d[i * 4 + 2] = clamp(lum - 7, 0, 255);
+          d[i * 4 + 3] = 255;
+        } else if (mapId === 'alpine') {
+          // Procedural wind-carved snow sastrugi drifts + fine snow grain heightfield for PBR Normal/Roughness/AO
+          const u = x / n, vCoord = y / n;
+          const phase = (u * 14.0 + vCoord * 8.0) * 6.2831853 + (a[i] - 0.5) * 6.4 + (cWarp[i] - 0.5) * 3.0;
+          const sastrugi = Math.sin(phase) * 0.65 + Math.sin(phase * 2.0 - 0.5) * 0.22;
+          const grain = (hash2(x, y) - 0.5) * 0.22;
+          H[i] = clamp(0.54 + (a[i] - 0.5) * 0.34 + (b[i] - 0.5) * 0.18 + sastrugi * 0.18 + grain * 0.10, 0.04, 1.0);
+          const drift = (a[i] - 0.5) * 24 + (b[i] - 0.5) * 14 + sastrugi * 14 + (hash2(x, y) - 0.5) * 10;
+          d[i * 4]     = clamp(236 + drift, 200, 255);
+          d[i * 4 + 1] = clamp(243 + drift * 0.85, 212, 255);
+          d[i * 4 + 2] = clamp(253 + drift * 0.55, 228, 255);
           d[i * 4 + 3] = 255;
         } else {
           const v = 158 + ((a[i] - 0.5) * 120 + (b[i] - 0.5) * 95 + (hash2(x, y) - 0.5) * 44) * amp;
@@ -2430,7 +2664,7 @@
         }
       }
       const outTex = finishTex(new THREE.CanvasTexture(c), true);
-      if (isDesert && H) {
+      if ((isDesert || isSnow) && H) {
         outTex.userDataNormal = normalFromHeight(H, n, 2.5);
         // Procedural Desert Roughness Map (sunlit sand crests ~0.76, matte dusty troughs ~0.97)
         const rData = new Uint8Array(n * n * 4), aoData = new Uint8Array(n * n * 4);
@@ -2469,15 +2703,15 @@
       for (let i = 0; i < 620; i++) { // leaf cluster
         const a = r() * 6.283, q = Math.pow(r(), 0.62) * 112, px = 128 + Math.cos(a) * q * (0.85 + r() * 0.2), py = 128 + Math.sin(a) * q * (0.85 + r() * 0.2);
         const l = leaf[2] * (0.5 + 0.75 * i / 620) * (1.12 - (py - 128) / 420) + (r() - 0.5) * 7;
-        x.fillStyle = `hsl(${leaf[0] + (r() - 0.5) * 22},${leaf[1] + (r() - 0.5) * 14}%,${l}%)`;
+        x.fillStyle = (snow && r() < 0.78) ? `hsl(206,36%,${86 + r() * 12}%)` : `hsl(${leaf[0] + (r() - 0.5) * 22},${leaf[1] + (r() - 0.5) * 14}%,${l}%)`;
         x.save(); x.translate(px, py); x.rotate(r() * 6.28); x.beginPath(); x.ellipse(0, 0, 9 + r() * 5, 3.8 + r() * 2.2, 0, 0, 7); x.fill(); x.restore();
       }
       x.save(); x.translate(h, 0); // pine branch, root at left
       x.strokeStyle = '#3b2c20'; x.lineWidth = 6; x.beginPath(); x.moveTo(0, 128); x.lineTo(236, 128); x.stroke();
       for (let i = 0; i < 1500; i++) {
         const t = r(), px = t * 238, w = 104 * Math.pow(1 - t, 0.72) * (0.62 + 0.38 * Math.abs(Math.sin(t * 24))) + 7, s = r() < 0.5 ? -1 : 1, q = r() * w, L = 13 + r() * 13;
-        const sn = snow && r() < 0.42;
-        x.strokeStyle = sn ? `hsl(208,30%,${80 + r() * 16}%)` : `hsl(${128 + r() * 24},${24 + r() * 12}%,${11 + r() * 15}%)`; x.lineWidth = 2 + r() * 1.6;
+        const sn = snow && r() < 0.76;
+        x.strokeStyle = sn ? `hsl(206,34%,${88 + r() * 11}%)` : `hsl(${132 + r() * 22},${24 + r() * 12}%,${14 + r() * 14}%)`; x.lineWidth = 2.2 + r() * 1.8;
         x.beginPath(); x.moveTo(px + q * 0.35, 128 + s * q); x.lineTo(px + q * 0.35 + L * 0.85, 128 + s * (q + L * 0.42)); x.stroke();
       }
       x.restore(); x.save(); x.translate(0, h); // palm frond, root at left
@@ -2488,7 +2722,7 @@
       x.strokeStyle = '#7d7a45'; x.lineWidth = 5; x.beginPath(); x.moveTo(0, 128); x.lineTo(246, 128); x.stroke(); x.restore();
       x.fillStyle = mapId === 'mexico' ? '#7a6048' : '#54443a'; x.fillRect(h, h, h, h); // bark
       for (let i = 0; i < 900; i++) { const v = r(); x.strokeStyle = v < 0.55 ? 'rgba(22,16,12,0.35)' : 'rgba(178,156,130,0.2)'; x.lineWidth = 1 + r() * 2.5; const px = h + r() * h, py = h + r() * h; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (r() - 0.5) * 8, Math.min(n, py + 12 + r() * 34)); x.stroke(); }
-      const avg = mapId === 'tokyo' ? [205, 135, 160] : snow ? [92, 108, 112] : [58, 70, 34];
+      const avg = mapId === 'tokyo' ? [205, 135, 160] : snow ? [216, 232, 246] : [58, 70, 34];
       return alphaTexture(c, avg[0], avg[1], avg[2]);
     }
     function createGrassTexture(mapId) {
@@ -3119,7 +3353,7 @@
     function groundPalette(id) {
       const p = {
         mexico: ['#e8874a', '#cf5c2c', '#f2b068', '#9e3e1e', '#de8b52', '#f7ca88'],
-        alpine: ['#f8fbff', '#dbeeff', '#a5d8f3', '#475569', '#e2effa', '#eef6ff'],
+        alpine: ['#ffffff', '#f2f8ff', '#e2f1ff', '#bfd8ee', '#f8fcff', '#eaf5ff'],
         tokyo: ['#283044', '#1e2536', '#333d54', '#182032', '#3d4760', '#2b364d'],
         emerald: ['#3ea846', '#5ad666', '#257a34', '#6b675f', '#65a30d', '#a3e635'],
         straight: ['#d98245', '#c76932', '#e8a862', '#8f4320', '#d1844a', '#f2be78'],
@@ -3151,9 +3385,22 @@
     let groundMaterial = null;
     function buildGround(mapDef) {
       const tex = createTerrainTexture(mapDef.id), pal = groundPalette(mapDef.id), col = new THREE.Color();
-      groundMaterial = ((mapDef.id === 'mexico' || mapDef.id === 'straight') && tex.userDataNormal)
-        ? new THREE.MeshStandardMaterial({ map: tex, normalMap: tex.userDataNormal, normalScale: new THREE.Vector2(1.05, 1.05), roughnessMap: tex.userDataRoughness || null, roughness: 1.0, metalness: 0.02, aoMap: tex.userDataAO || null, aoMapIntensity: 0.92, envMapIntensity: 0.52, vertexColors: true })
+      const isPbrGround = (mapDef.id === 'mexico' || mapDef.id === 'straight' || mapDef.id === 'alpine') && tex.userDataNormal;
+      groundMaterial = isPbrGround
+        ? new THREE.MeshStandardMaterial({ map: tex, normalMap: tex.userDataNormal, normalScale: new THREE.Vector2(mapDef.id === 'alpine' ? 0.95 : 1.05, mapDef.id === 'alpine' ? 0.95 : 1.05), roughnessMap: tex.userDataRoughness || null, roughness: 1.0, metalness: 0.02, aoMap: tex.userDataAO || null, aoMapIntensity: mapDef.id === 'alpine' ? 0.88 : 0.92, envMapIntensity: mapDef.id === 'alpine' ? 0.72 : 0.52, vertexColors: true })
         : new THREE.MeshLambertMaterial({ map: tex, vertexColors: true });
+      if (mapDef.id === 'alpine' && groundMaterial.isMeshStandardMaterial) {
+        // Real-time Snow Subsurface Scattering (SSS): warm golden-hour forward scatter + cool ice-blue shadow bounce
+        groundMaterial.onBeforeCompile = (sh) => {
+          sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `
+            vec3 sssView = normalize(vViewPosition);
+            float sssBack = pow(clamp(1.0 - abs(dot(normal, sssView)), 0.0, 1.0), 2.2);
+            gl_FragColor.rgb += mix(vec3(0.04, 0.11, 0.19), vec3(0.24, 0.15, 0.07), sssBack) * 0.42;
+            #include <dithering_fragment>
+          `);
+        };
+        groundMaterial.customProgramCacheKey = () => 'alpine_snow_sss';
+      }
       const size = mapDef.id === 'straight' ? 4200 : 3000, segs = GFX.terr, V = segs + 1, P = new Float32Array(V * V * 3), N = new Float32Array(V * V * 3), U = new Float32Array(V * V * 2), C = new Float32Array(V * V * 3), idx = [];
       for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) {
         const k = j * V + i, x = -size / 2 + i * size / segs, z = -size / 2 + j * size / segs;
@@ -3195,7 +3442,7 @@
       });
 
       // Shortcut trail: packed dirt draped over the ground
-      const trail = lin({ mexico: '#94694a', alpine: '#8d8f90', tokyo: '#5c6066', emerald: '#73603f', straight: '#94694a', speedway: '#2e7d32' }[mapDef.id] || '#5c6066');
+      const trail = lin({ mexico: '#94694a', alpine: '#e8f4ff', tokyo: '#5c6066', emerald: '#73603f', straight: '#94694a', speedway: '#2e7d32' }[mapDef.id] || '#5c6066');
       const so = [-7.4, -5.4, -2.6, 0, 2.6, 5.4, 7.4], p = [], n = [], u = [], c = [], id = [], M = so.length;
       shortcutSamples.forEach((s, i) => {
         so.forEach((o, k) => {
@@ -3222,13 +3469,18 @@
 
     // ---- Road ----
     function buildRoad(mapDef, roadWidth) {
-      const tiles = Math.round(roadLen / 17), hw = roadWidth / 2, cross = [-hw, -hw * 0.5, 0, hw * 0.5, hw], M = 5, p = [], u = [], c = [], id = [], st = GFX.name === 'low' ? 2 : 1, rows = FINE / st;
+      const isAlpR = mapDef.id === 'alpine';
+      const tiles = Math.round(roadLen / 17), hw = roadWidth / 2;
+      const cross = isAlpR ? [-hw, -hw * 0.72, -hw * 0.36, 0, hw * 0.36, hw * 0.72, hw] : [-hw, -hw * 0.5, 0, hw * 0.5, hw];
+      const snowLift = isAlpR ? [0.78, 0.36, 0.06, 0.32, 0.06, 0.36, 0.78] : null;
+      const M = cross.length, p = [], u = [], c = [], id = [], st = GFX.name === 'low' ? 2 : 1, rows = FINE / st;
       const isStrR = mapDef.id === 'straight';
       const rMax = isStrR ? rows - 1 : rows;
       for (let i = 0; i <= rMax; i++) {
-        const s = roadFine[isStrR ? Math.min(FINE - 1, i * st) : (i * st) % FINE], v = i / rows, w = 0.88 + fbm(i * st * 0.06, 3, 3) * 0.26;
+        const s = roadFine[isStrR ? Math.min(FINE - 1, i * st) : (i * st) % FINE], v = i / rows, w = isAlpR ? (0.95 + fbm(i * st * 0.06, 3, 3) * 0.12) : (0.88 + fbm(i * st * 0.06, 3, 3) * 0.26);
         cross.forEach((o, k) => {
-          p.push(s.x - s.tz * o, s.y + getRoadBankY(o, s.bank) + 0.045 - Math.abs(o) * 0.004, s.z + s.tx * o); u.push(o / roadWidth + 0.5, v * tiles); c.push(w, w, w);
+          const driftY = isAlpR ? (snowLift[k] + (fbm(s.x * 0.045 + k * 1.7, s.z * 0.045, 3) - 0.5) * (k === 0 || k === M - 1 ? 0.38 : 0.12)) : 0;
+          p.push(s.x - s.tz * o, s.y + getRoadBankY(o, s.bank) + 0.045 - Math.abs(o) * 0.004 + driftY, s.z + s.tx * o); u.push(o / roadWidth + 0.5, v * tiles); c.push(w, w, w);
           if (i < rMax && k < M - 1) { const b = i * M + k; id.push(b, b + 1, b + M, b + M, b + 1, b + M + 1); }
         });
       }
@@ -3257,11 +3509,26 @@
         window.__PBR_ROAD_ROUGH_V2.repeat.copy(tex.repeat);
       }
       roadMat = GFX.pbrRoad
-        ? (THREE.MeshPhysicalMaterial
-            ? new THREE.MeshPhysicalMaterial(Object.assign({ normalMap: tex.userDataNormal, normalScale: new THREE.Vector2(0.30, 0.30), roughnessMap: window.__PBR_ROAD_ROUGH_V2, roughness: 0.68, metalness: 0.08, clearcoat: 0.14, clearcoatRoughness: 0.44, envMapIntensity: 1.25 }, po))
-            : new THREE.MeshStandardMaterial(Object.assign({ normalMap: tex.userDataNormal, normalScale: new THREE.Vector2(0.30, 0.30), roughnessMap: window.__PBR_ROAD_ROUGH_V2, roughness: 0.66, metalness: 0.08, envMapIntensity: 1.20 }, po)))
+        ? (isAlpR
+            ? new THREE.MeshStandardMaterial(Object.assign({ normalMap: tex.userDataNormal, normalScale: new THREE.Vector2(1.45, 1.45), roughnessMap: tex.userDataRoughness || null, roughness: 1.0, metalness: 0.01, aoMap: tex.userDataAO || null, aoMapIntensity: 1.15, envMapIntensity: 0.42 }, po))
+            : (THREE.MeshPhysicalMaterial
+                ? new THREE.MeshPhysicalMaterial(Object.assign({ normalMap: tex.userDataNormal, normalScale: new THREE.Vector2(0.30, 0.30), roughnessMap: window.__PBR_ROAD_ROUGH_V2, roughness: 0.68, metalness: 0.08, clearcoat: 0.14, clearcoatRoughness: 0.44, envMapIntensity: 1.25 }, po))
+                : new THREE.MeshStandardMaterial(Object.assign({ normalMap: tex.userDataNormal, normalScale: new THREE.Vector2(0.30, 0.30), roughnessMap: window.__PBR_ROAD_ROUGH_V2, roughness: 0.66, metalness: 0.08, envMapIntensity: 1.20 }, po))))
         : new THREE.MeshLambertMaterial(po);
-      const road = new THREE.Mesh(gridGeo(p, u, c, id), roadMat); road.receiveShadow = true; worldGroup.add(road);
+      const rGeo = gridGeo(p, u, c, id);
+      if (rGeo.attributes.uv) rGeo.setAttribute('uv2', rGeo.attributes.uv);
+      if (isAlpR && roadMat.isMeshStandardMaterial) {
+        roadMat.onBeforeCompile = (sh) => {
+          sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `
+            vec3 sssV = normalize(vViewPosition);
+            float sssRim = pow(clamp(1.0 - abs(dot(normal, sssV)), 0.0, 1.0), 2.1);
+            gl_FragColor.rgb += mix(vec3(0.03, 0.10, 0.18), vec3(0.22, 0.14, 0.06), sssRim) * 0.36;
+            #include <dithering_fragment>
+          `);
+        };
+        roadMat.customProgramCacheKey = () => 'alpine_road_sss';
+      }
+      const road = new THREE.Mesh(rGeo, roadMat); road.receiveShadow = true; worldGroup.add(road);
 
       // Raised rumble strips, only where the road really bends
       const cp = [], cc = [], ci = [], A = lin({ tokyo: '#00f5d4', alpine: '#1f5fae', emerald: '#c4262e', mexico: '#ff5400', straight: '#ffd166', speedway: '#ef233c' }[mapDef.id] || '#ef233c'), B = lin('#f1f5f9');
@@ -3994,7 +4261,7 @@
       };
       const mixOf = { mexico: [['cactus', 0.36], ['palm', 0.0], ['oak', 0.16], ['bush', 1]], alpine: [['pine', 0.93], ['bush', 1]], tokyo: [['oak', 0.6], ['bush', 1]], emerald: [['oak', 0.52], ['pine', 0.72], ['bush', 1]], straight: [['cactus', 0.36], ['palm', 0.0], ['oak', 0.16], ['bush', 1]], speedway: [['oak', 0.45], ['bush', 1]] }[id] || [['oak', 0.5], ['bush', 1]];
       const items = { oak: [], pine: [], palm: [], bush: [], cactus: [] }, blobs = [], col = new THREE.Color();
-      const total = Math.round(({ mexico: 760, alpine: 1150, tokyo: 420, emerald: 1050, straight: 520, speedway: 240 }[id] || 400) * GFX.trees);
+      const total = Math.round(({ mexico: 760, alpine: 2150, tokyo: 420, emerald: 1050, straight: 520, speedway: 240 }[id] || 400) * GFX.trees);
       for (let i = 0, tries = 0; i < total && tries < total * 6; tries++) {
         let x, z;
         if (r() < 0.62) { const s = roadFine[Math.floor(r() * FINE)], o = (20 + Math.pow(r(), 1.7) * 75) * (r() < 0.5 ? -1 : 1); x = s.x - s.tz * o; z = s.z + s.tx * o; }
@@ -4020,7 +4287,7 @@
 
       // PBR Normal-Mapped, Roughness-Mapped & AO-Grounded Rocks strictly OUTSIDE the tracks
       const rocksA = [], rocksB = [], rockAOBlobs = [];
-      const rk = lin({ mexico: '#b86c43', alpine: '#8a9098', tokyo: '#6d7076', emerald: '#8b8877', straight: '#a65c3a', speedway: '#64748b' }[id] || '#64748b');
+      const rk = lin({ mexico: '#b86c43', alpine: '#dce9f6', tokyo: '#6d7076', emerald: '#8b8877', straight: '#a65c3a', speedway: '#64748b' }[id] || '#64748b');
       const isDesertMap = (id === 'mexico' || id === 'straight');
       const rockCount = Math.round((id === 'tokyo' ? 60 : isDesertMap ? 560 : 330) * GFX.trees);
       const minTrackClear = (typeof roadWidth === 'number' ? roadWidth * 0.5 : 8.5) + 8.5; // strictly outside road & guardrails
@@ -4163,7 +4430,7 @@
     function mountainColor(id, h, hm, ny, x, z, out) {
       const n = fbm(x * 0.03 + 60, z * 0.03 + 60, 3);
       if (id === 'mexico' || id === 'straight') { const b = Math.sin(h * 0.42 + n * 2.2) * 0.5 + 0.5; out.copy(lin('#a5623f')).lerp(lin('#c98f64'), b * 0.6).lerp(lin('#6f3f2c'), sstep(0.8, 0.3, ny) * 0.45); if (ny > 0.86) out.lerp(lin('#97794f'), 0.6); }
-      else if (id === 'alpine') { out.copy(lin('#565d68')).lerp(lin('#3a4a42'), sstep(55, 15, h) * 0.8); out.lerp(lin('#e6eef6'), sstep(0.5, 0.68, ny + clamp((h - 95) / 420, -0.25, 0.3) + (n - 0.5) * 0.5)); }
+      else if (id === 'alpine') { out.copy(lin('#b6cfe6')).lerp(lin('#e9f4ff'), sstep(0.25, 0.55, ny + (n - 0.5) * 0.25)); out.lerp(lin('#ffffff'), sstep(0.42, 0.72, ny + clamp(h / 260, 0, 0.35))); }
       else if (id === 'emerald') { out.copy(lin('#3f6a2c')).lerp(lin('#2b4f25'), sstep(0.4, 0.62, n)).lerp(lin('#7c7a6c'), sstep(0.74, 0.55, ny) * 0.8); }
       else out.copy(lin('#2a3530')).lerp(lin('#1e2a2a'), n);
       return out.multiplyScalar(0.82 + n * 0.36);
@@ -4614,6 +4881,58 @@
           }
           posAttr.needsUpdate = true;
           aMat.opacity = 0.26 + Math.sin(t * 0.8) * 0.10;
+        });
+        // Lightweight GPU Falling Snowfall across the entire Alpine map (single draw call)
+        const sfN = GFX.name === 'low' ? 320 : 680;
+        const sfPos = new Float32Array(sfN * 3), sfSeed = new Float32Array(sfN * 3);
+        const sfR = seeded(2026);
+        for (let i = 0; i < sfN; i++) {
+          sfPos[i * 3] = (sfR() - 0.5) * 95;
+          sfPos[i * 3 + 1] = sfR() * 34;
+          sfPos[i * 3 + 2] = (sfR() - 0.5) * 95;
+          sfSeed[i * 3] = sfR() * 6.283;
+          sfSeed[i * 3 + 1] = 0.65 + sfR() * 0.85;
+          sfSeed[i * 3 + 2] = 0.7 + sfR() * 0.9;
+        }
+        const sfGeo = new THREE.BufferGeometry();
+        sfGeo.setAttribute('position', new THREE.BufferAttribute(sfPos, 3));
+        sfGeo.setAttribute('aSeed', new THREE.BufferAttribute(sfSeed, 3));
+        const sfMat = new THREE.ShaderMaterial({
+          transparent: true, depthWrite: false,
+          uniforms: { uTime, uCenter: { value: new THREE.Vector3() } },
+          vertexShader: `
+            uniform float uTime;
+            uniform vec3 uCenter;
+            attribute vec3 aSeed;
+            varying float vAlpha;
+            void main() {
+              vec3 p = position;
+              float ySpan = 34.0;
+              p.y = mod(p.y - uTime * (3.2 * aSeed.y), ySpan) - 2.0;
+              p.x += sin(uTime * 0.9 + aSeed.x + p.y * 0.18) * 2.4;
+              p.z += cos(uTime * 0.75 + aSeed.x * 1.3 + p.y * 0.15) * 2.4;
+              vec3 wp = uCenter + p;
+              vec4 mv = modelViewMatrix * vec4(wp, 1.0);
+              gl_PointSize = clamp((135.0 * aSeed.z) / max(1.0, -mv.z), 2.0, 7.5);
+              vAlpha = smoothstep(-2.0, 2.5, p.y) * (1.0 - smoothstep(26.0, 32.0, p.y)) * 0.85;
+              gl_Position = projectionMatrix * mv;
+            }
+          `,
+          fragmentShader: `
+            varying float vAlpha;
+            void main() {
+              float d = length(gl_PointCoord - vec2(0.5));
+              if (d > 0.5) discard;
+              float soft = smoothstep(0.5, 0.08, d);
+              gl_FragColor = vec4(0.95, 0.98, 1.0, soft * vAlpha);
+            }
+          `
+        });
+        const snowMesh = new THREE.Points(sfGeo, sfMat);
+        snowMesh.frustumCulled = false;
+        worldGroup.add(snowMesh);
+        worldAnimators.push(() => {
+          sfMat.uniforms.uCenter.value.set(camera.position.x, Math.max(0, camera.position.y - 8), camera.position.z);
         });
       } else if (id === 'tokyo') {
         // Immediate 10-Arch Glowing Cyber-Neon LED Light Tunnel RIGHT IN FRONT OF START + backstretch!
@@ -5699,7 +6018,7 @@
       for (let j = 0; j <= rows; j++) for (let i = 0; i <= seg; i++) { const a = i / seg * 6.2831853, e = mix(-0.15, 1.5707963, j / rows); P.push(-Math.cos(a) * Math.cos(e) * 1000, Math.sin(e) * 1000, Math.sin(a) * Math.cos(e) * 1000); U.push(i / seg, j / rows); if (i < seg && j < rows) { const q = j * (seg + 1) + i; I.push(q, q + 1, q + seg + 1, q + seg + 1, q + 1, q + seg + 2); } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
       skyMesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthWrite: false, uniforms: { tSky: { value: null }, uSunDir: skyUniforms.uSunDir, uSunCol: skyUniforms.uSunCol, uGlow: skyUniforms.uGlow },
-        vertexShader: 'varying vec2 vU; varying vec3 vD; void main(){ vU = uv; vD = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }',
+        vertexShader: 'varying vec2 vU; varying vec3 vD; void main(){ vU = uv; vD = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = vec4(p.xy, p.w * 0.99999, p.w); }',
         fragmentShader: 'uniform sampler2D tSky; uniform vec3 uSunDir, uSunCol; uniform float uGlow; varying vec2 vU; varying vec3 vD; void main(){ vec3 c = texture2D(tSky, vU).rgb; ' + (canHalf ? '' : 'c = c * c * 4.0; ') + 'float s = max(dot(normalize(vD), uSunDir), 0.0); c += uSunCol * uGlow * (smoothstep(0.99955, 0.9998, s) * 14.0 + pow(s, 900.0) * 0.8); gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}' }));
       skyMesh.frustumCulled = false; skyMesh.renderOrder = -1; scene.add(skyMesh);
       const sp = [], r = seeded(12); for (let i = 0; i < 700; i++) { const e = Math.asin(0.06 + r() * 0.94), a = r() * 6.283; sp.push(Math.cos(a) * Math.cos(e) * 980, Math.sin(e) * 980, Math.sin(a) * Math.cos(e) * 980); }
@@ -5752,7 +6071,7 @@
       const soft = GFX.pbrRoad ? 1 : 1.18; // Low uses no reflections on the ground, so lift the ambient a little
       sunLight.color.copy(lin(m.sunHex)); sunLight.intensity = m.sunIntensity * 1.28;
       hemiLight.color.copy(lin(m.hemiSky)); hemiLight.groundColor.copy(lin(m.hemiGround)); hemiLight.intensity = m.hemiInt * soft * 1.25;
-      if (roadMat && roadMat.isMeshStandardMaterial) { roadMat.roughness = m.rain ? 0.18 : m.id === 'night' ? 0.36 : 0.44; roadMat.metalness = m.rain ? 0.24 : 0.14; roadMat.envMapIntensity = m.rain ? 2.1 : 1.45; roadMat.normalScale.setScalar(m.rain ? 0.26 : 0.75); }
+      if (roadMat && roadMat.isMeshStandardMaterial) { if (MAPS[currentMapIdx] && MAPS[currentMapIdx].id === 'alpine') { roadMat.roughness = m.rain ? 0.75 : 1.0; roadMat.metalness = 0.01; roadMat.envMapIntensity = 0.42; roadMat.normalScale.setScalar(1.45); } else { roadMat.roughness = m.rain ? 0.18 : m.id === 'night' ? 0.36 : 0.44; roadMat.metalness = m.rain ? 0.24 : 0.14; roadMat.envMapIntensity = m.rain ? 2.1 : 1.45; roadMat.normalScale.setScalar(m.rain ? 0.26 : 0.32); } }
       if (roadMat) roadMat.color.setScalar(m.rain ? 0.55 : 1);
       if (groundMaterial) groundMaterial.color.setScalar(m.rain ? 0.78 : 1);
       if (waterMat) { const w = waterMat.uniforms; w.uSkyC.value.copy(U.uMid.value); w.uHorC.value.copy(horizon); w.uSun.value.copy(sun); w.uSunC.value.copy(U.uSunCol.value).multiplyScalar(m.glow * 1.4); }
@@ -5849,7 +6168,7 @@
       const g = new THREE.BufferGeometry(), a = (k) => { const b = new THREE.BufferAttribute(new Float32Array(n * k), k); b.usage = THREE.DynamicDrawUsage; return b; };
       g.setAttribute('position', a(3)); g.setAttribute('aCol', a(4)); g.setAttribute('aSize', a(1));
       const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending, uniforms: { map: { value: map }, uH: { value: 400 } },
-        vertexShader: 'attribute vec4 aCol; attribute float aSize; uniform float uH; varying vec4 vC; void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = clamp(aSize * uH / max(0.5, -mv.z), 0.0, 420.0); gl_Position = projectionMatrix * mv; }',
+        vertexShader: 'attribute vec4 aCol; attribute float aSize; uniform float uH; varying vec4 vC; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); float camFade = smoothstep(1.5, 4.4, -mv.z); vC = vec4(aCol.rgb, aCol.a * camFade); gl_PointSize = clamp(aSize * uH / max(0.8, -mv.z), 0.0, 155.0); gl_Position = projectionMatrix * mv; }',
         fragmentShader: 'uniform sampler2D map; varying vec4 vC; void main(){ vec4 t = texture2D(map, gl_PointCoord); gl_FragColor = vec4(vC.rgb * t.rgb, vC.a * t.a);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}' }));
       m.frustumCulled = false; m.renderOrder = 5; scene.add(m);
       return { m, n, i: 0, live: 0, p: Array.from({ length: n }, () => ({ life: 0 })) };
@@ -5873,6 +6192,54 @@
     function smokeCol(hex) { const c = lin(hex), k = 0.25 + 0.75 * clamp(sunLight.intensity / 1.8, 0.12, 1); return { r: c.r * k, gC: c.g * k, b: c.b * k }; }
     function spawnSmoke(x, y, z, isDust) {
       emit(fx.smoke, Object.assign({ x: x + (Math.random() - 0.5) * 1.5, y: y + 0.25, z: z + (Math.random() - 0.5) * 1.5, vx: (Math.random() - 0.5) * 1.6, vy: 0.5 + Math.random() * 0.8, vz: (Math.random() - 0.5) * 1.6, size: 0.9 + Math.random() * 0.6, grow: 2.6, life: 0.9 + Math.random() * 0.5, a: isDust ? 0.42 : 0.36, drag: 1 }, smokeCol(isDust ? DUST[MAPS[currentMapIdx].id] : '#d3d6da')));
+    }
+    function spawnSnowSpray(ph) {
+      if (!fx.smoke || !ph || !ph.grounded) return;
+      const spd = Math.abs(ph.speed || 0);
+      if (spd < 4.5) return;
+      // Throttle so snow mist stays crisp & translucent, never blocking the chase camera
+      const rate = ph.drifting ? 0.55 : 0.28;
+      if (Math.random() > rate) return;
+      const hd = ph.heading || 0;
+      const fxX = Math.sin(hd), fxZ = Math.cos(hd), rxX = Math.cos(hd), rxZ = -Math.sin(hd);
+      const kick = clamp(spd / 55, 0.25, 1.15);
+      // Emit low, outward-arcing powdery snow plumes from BOTH rear wheels
+      [-1.02, 1.02].forEach((side) => {
+        const wx = ph.x - fxX * 1.75 + rxX * side;
+        const wz = ph.z - fxZ * 1.75 + rxZ * side;
+        const wy = ph.y + 0.16;
+        const outPush = side * (1.35 + Math.random() * 1.1) * kick;
+        emit(fx.smoke, {
+          x: wx + (Math.random() - 0.5) * 0.35,
+          y: wy + Math.random() * 0.12,
+          z: wz + (Math.random() - 0.5) * 0.35,
+          vx: rxX * outPush + (Math.random() - 0.5) * 1.4,
+          vy: 0.42 + Math.random() * 0.72 * kick,
+          vz: rxZ * outPush + (Math.random() - 0.5) * 1.4,
+          g: 5.8,
+          size: 0.36 + Math.random() * 0.32 * kick,
+          grow: 0.85,
+          life: 0.30 + Math.random() * 0.22,
+          a: 0.22,
+          drag: 1.8,
+          r: 0.94, gC: 0.97, b: 1.0
+        });
+        // Crisp snow-crystal rooster-tail droplets arcing outward from rear tires
+        if (fx.spark && Math.random() < 0.48) {
+          emit(fx.spark, {
+            x: wx + (Math.random() - 0.5) * 0.28,
+            y: wy + 0.10,
+            z: wz + (Math.random() - 0.5) * 0.28,
+            vx: rxX * outPush * 1.4 + (Math.random() - 0.5) * 2.2,
+            vy: 0.95 + Math.random() * 1.55 * kick,
+            vz: rxZ * outPush * 1.4 + (Math.random() - 0.5) * 2.2,
+            g: 10.5,
+            life: 0.24 + Math.random() * 0.18,
+            size: 0.11 + Math.random() * 0.09,
+            r: 1.35, gC: 1.55, b: 1.85
+          });
+        }
+      });
     }
     function spawnDarkSmoke(x, y, z, critical) {
       emit(fx.smoke, { x: x + (Math.random() - 0.5) * 0.6, y: y + 0.85, z: z + (Math.random() - 0.5) * 0.6, vx: (Math.random() - 0.5) * 1.2, vy: 1.8 + Math.random() * 1.4, vz: (Math.random() - 0.5) * 1.2, size: 0.95 + Math.random() * 0.55, grow: 2.4, life: 0.9 + Math.random() * 0.4, a: 0.72, drag: 1.1, r: 0.04, gC: 0.045, b: 0.055 });
@@ -5906,7 +6273,10 @@
     function initPost() {
       if (post) { Object.values(post.rt).forEach((r) => r.dispose()); post = null; }
       if (!GFX.post) return;
-      const o = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }, main = new THREE.WebGLMultisampleRenderTarget(4, 4, o); main.samples = 4;
+      const o = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
+      const useMsaa = !isTouch && typeof THREE.WebGLMultisampleRenderTarget === 'function';
+      const main = useMsaa ? new THREE.WebGLMultisampleRenderTarget(4, 4, o) : new THREE.WebGLRenderTarget(4, 4, o);
+      if (useMsaa) main.samples = Math.min(4, renderer.capabilities.maxSamples || 2);
       const rt = { main, a: new THREE.WebGLRenderTarget(4, 4, Object.assign({ depthBuffer: false }, o)), b: new THREE.WebGLRenderTarget(4, 4, Object.assign({ depthBuffer: false }, o)), c: new THREE.WebGLRenderTarget(4, 4, Object.assign({ depthBuffer: false }, o)), d: new THREE.WebGLRenderTarget(4, 4, Object.assign({ depthBuffer: false }, o)) };
       const V = 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', mk = (u, f) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: V, fragmentShader: 'varying vec2 vU;' + f, depthTest: false, depthWrite: false, toneMapped: false });
       const bright = mk(
@@ -5981,7 +6351,7 @@
         c = clamp((c - 0.5) * uGradeCon + 0.5, 0.0, 1.0);
         lum = getLum(c);
         c = clamp(mix(vec3(lum), c, uGradeSat), 0.0, 1.0);
-        c = mix(c * 12.92, 1.055 * pow(c, vec3(0.41667)) - 0.055, step(0.0031308, c));
+        c = mix(c * 12.92, 1.055 * pow(max(c, vec3(0.00001)), vec3(0.41667)) - 0.055, step(0.0031308, c));
         gl_FragColor = vec4(c, 1.0); }`
       );
       const sc = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), comp); quad.frustumCulled = false; sc.add(quad);
@@ -5989,7 +6359,9 @@
     }
     function postPass(mat, src, dst) { post.quad.material = mat; mat.uniforms.t.value = src.texture; renderer.setRenderTarget(dst); renderer.render(post.sc, post.cam); }
     function renderViews(rw, rh) {
-      const views = splitScreen && started ? [[camera, 0, 0.5], [camera2, 0.5, 0.5]] : [[camera, 0, 1]], pr = renderer.getPixelRatio(), W = Math.floor(rw * pr), H = Math.floor(rh * pr);
+      rw = Math.max(1, rw | 0); rh = Math.max(1, rh | 0);
+      const views = splitScreen && started ? [[camera, 0, 0.5], [camera2, 0.5, 0.5]] : [[camera, 0, 1]], pr = renderer.getPixelRatio(), W = Math.max(1, Math.floor(rw * pr)), H = Math.max(1, Math.floor(rh * pr));
+      if (Math.abs(renderer.domElement.width - W) > 4 || Math.abs(renderer.domElement.height - H) > 4) renderer.setSize(rw, rh, false);
       const target = post ? post.rt.main : null;
       if (post && (post.w !== W || post.h !== H)) { post.w = W; post.h = H; const q = Math.max(2, W >> 2), k = Math.max(2, H >> 2); post.rt.main.setSize(W, H); post.rt.a.setSize(q, k); post.rt.b.setSize(q, k); post.rt.c.setSize(q >> 1, k >> 1); post.rt.d.setSize(q >> 1, k >> 1); }
       renderer.info.reset();
@@ -6087,10 +6459,10 @@
           u.uGradeGain.value.set(1.02, 1.00, 1.07);
           u.uGradeSat.value = 1.26; u.uGradeCon.value = 1.10;
         } else if (midNow === 'alpine') {
-          u.uSssCol.value.setRGB(0.68, 0.84, 1.0);
-          u.uGradeLift.value.set(-0.012, 0.006, 0.024); // Crisp glacial shadows
-          u.uGradeGain.value.set(1.00, 1.02, 1.06);
-          u.uGradeSat.value = 1.22; u.uGradeCon.value = 1.07;
+          u.uSssCol.value.setRGB(1.0, 0.68, 0.42);
+          u.uGradeLift.value.set(-0.016, 0.008, 0.042); // Cool glacial-blue winter shadows
+          u.uGradeGain.value.set(1.10, 1.01, 0.92);     // Warm Golden Hour sunlit snow highlights
+          u.uGradeSat.value = 1.26; u.uGradeCon.value = 1.11;
         } else {
           u.uSssCol.value.setRGB(1.0, 0.64, 0.34);
           u.uGradeLift.value.set(-0.010, 0.006, 0.020); // Subtle teal-and-orange cinema grade
@@ -6123,8 +6495,7 @@
         const banked = Math.round(skillPoints * skillMult);
         totalScore += banked;
         document.getElementById('total-score').textContent = totalScore.toLocaleString();
-        const earnedCoins = Math.floor(banked / 800);
-        if (earnedCoins > 0) addCoins(earnedCoins);
+        // Coins are earned only by winning Festival Races or in Multiplayer
       }
       skillPoints = 0; skillMult = 1.0; skillTimer = 0;
     }
@@ -6166,11 +6537,19 @@
       showToast('CAR EXPLODED!', 'RESPAWNING IN 2 SECONDS...');
     }
 
+    function syncCarDurability() {
+      const spec = CARS[currentCarIdx] || CARS[0];
+      phys.maxHp = spec.durability || 130;
+      phys.maxHp = (CARS[currentCarIdx] && CARS[currentCarIdx].durability) || 130; phys.hp = phys.maxHp;
+      updateHPBarUI();
+    }
     function damageCar(amount, hitX, hitZ) {
       if (!started || raceCountdownActive || raceFinished || phys.wrecked || phys.damageCooldown > 0 || amount <= 0) return;
-      phys.hp = Math.max(0, phys.hp - amount);
-      phys.damageCooldown = 0.28;
-      phys.shakeAmt = Math.min(1.1, Math.max(phys.shakeAmt, amount * 0.025));
+      const spec = CARS[currentCarIdx] || CARS[0];
+      const finalDmg = Math.max(1, Math.round(amount * (spec.armor || 0.85)));
+      phys.hp = Math.max(0, phys.hp - finalDmg);
+      phys.damageCooldown = 0.55;
+      phys.shakeAmt = Math.min(1.1, Math.max(phys.shakeAmt, finalDmg * 0.022));
       updateHPBarUI();
       spawnExplosionBurst(hitX ?? phys.x, phys.y + 0.5, hitZ ?? phys.z, false);
       const flash = document.getElementById('damage-flash');
@@ -6178,13 +6557,14 @@
         flash.classList.add('hit');
         setTimeout(() => flash.classList.remove('hit'), 160);
       }
-      if (amount >= 14) breakFH5Skill();
+      if (finalDmg >= 16) breakFH5Skill();
       audio.sfx('smash');
-      if (settings.vibrate && navigator.vibrate) { try { navigator.vibrate(Math.min(180, 30 + amount * 4)); } catch (e) {} }
+      if (settings.vibrate && navigator.vibrate) { try { navigator.vibrate(Math.min(180, 30 + finalDmg * 4)); } catch (e) {} }
       if (phys.hp <= 0) {
         triggerCarExplosion();
-      } else if (amount >= 18) {
-        showToast(`-${amount} HP CRASH!`, `CAR INTEGRITY ${Math.round(phys.hp)}%`);
+      } else if (finalDmg >= 18) {
+        const pct = Math.max(0, Math.round((phys.hp / phys.maxHp) * 100));
+        showToast(`-${finalDmg} HP CRASH!`, `DURABILITY ${pct}% (${Math.round(phys.hp)}/${phys.maxHp} HP)`);
       }
     }
 
@@ -6212,7 +6592,7 @@
       phys.vx = 0; phys.vy = 0; phys.vz = 0;
       phys.speed = 0;
       phys.heading = Math.atan2(p1Pt.tx, p1Pt.tz);
-      phys.grounded = true; phys.nitro = 100; phys.pitch = 0; phys.roll = 0;
+      phys.grounded = true; phys.nitro = 100; phys.pitch = 0; phys.roll = 0; camY = phys.y; camHeading = phys.heading;
 
       // Player 2 grid spot right beside Player 1
       phys2.x = p1Pt.x + rx * 3.2; phys2.z = p1Pt.z + rz * 3.2;
@@ -6228,6 +6608,8 @@
       phys.wreckTimer = 0;
       phys.damageCooldown = 0;
       phys.shakeAmt = 0;
+      phys.driftHeat = 0; phys.tireSlipTimer = 0; phys.tireSlipDir = 0; phys.tireSlipCooldown = 0;
+      phys2.driftHeat = 0; phys2.tireSlipTimer = 0; phys2.tireSlipDir = 0; phys2.tireSlipCooldown = 0;
       updateHPBarUI();
       if (playerCar) {
         playerCar.visible = true;
@@ -6308,25 +6690,77 @@
         const speedFactor = Math.min(1, Math.abs(fwdSpeed) / 14);
         const dirSign = fwdSpeed >= -0.5 ? 1 : -1;
         const turnMult = keys.drift ? 1.42 : 1.0;
-        phys.heading += steerInput * carSpec.turnRate * turnMult * speedFactor * dirSign * dt;
 
-        const latDamp = keys.drift ? Math.pow(0.28, dt) : Math.pow(0.015, dt);
+        // Over-Drift Tire Slip / Traction Loss System
+        const isSnowMap = (MAPS[currentMapIdx] && MAPS[currentMapIdx].id === 'alpine');
+        const isRainNow = !!(WEATHER_MODES[currentWeatherIdx] && WEATHER_MODES[currentWeatherIdx].rain);
+        const tiresLvl = (typeof playerTuning !== 'undefined' && playerTuning.tires) ? playerTuning.tires : 1;
+        const tireGripProtect = 1 - Math.min(0.35, (tiresLvl - 1) * 0.08);
+        const surfSlipMult = (isSnowMap ? 1.55 : 1.0) * (isRainNow ? 1.28 : 1.0) * (phys.onRoad ? 1.0 : 1.25);
+
+        if (phys.tireSlipCooldown > 0) phys.tireSlipCooldown = Math.max(0, phys.tireSlipCooldown - dt);
+        const slippingNow = phys.tireSlipTimer > 0;
+        let slipYawKick = 0;
+        if (slippingNow) {
+          const counterSteer = (steerInput * phys.tireSlipDir) < -0.15;
+          const recRate = (counterSteer ? 1.85 : 1.0) * (!keys.up ? 1.35 : 1.0);
+          phys.tireSlipTimer = Math.max(0, phys.tireSlipTimer - dt * recRate);
+          // Rear-end fishtail kick (counter-steering dampens spin)
+          const kickStrength = (counterSteer ? 0.52 : 1.18) + 0.45 * Math.min(1, phys.tireSlipTimer);
+          slipYawKick = phys.tireSlipDir * kickStrength * speedFactor * dirSign;
+          fwdSpeed *= Math.pow(0.76, dt);
+        }
+
+        phys.heading += (steerInput * carSpec.turnRate * turnMult * speedFactor * dirSign + slipYawKick) * dt;
+
+        const latDamp = slippingNow ? Math.pow(0.74, dt) : (keys.drift ? Math.pow(0.28, dt) : Math.pow(0.015, dt));
         latSpeed *= latDamp;
+        if (slippingNow) {
+          latSpeed += phys.tireSlipDir * 8.5 * speedFactor * dt;
+        }
 
         const nFx = Math.sin(phys.heading), nFz = Math.cos(phys.heading);
         const nRx = Math.cos(phys.heading), nRz = -Math.sin(phys.heading);
 
         const targetVx = nFx * fwdSpeed + nRx * latSpeed;
         const targetVz = nFz * fwdSpeed + nRz * latSpeed;
-        const slideBlend = keys.drift ? Math.min(1, dt * 3.4) : Math.min(1, dt * 9.5 * rainGrip);
+        const slideBlend = slippingNow
+          ? Math.min(1, dt * 1.35)
+          : (keys.drift ? Math.min(1, dt * 3.4) : Math.min(1, dt * 9.5 * rainGrip));
         phys.vx += (targetVx - phys.vx) * slideBlend;
         phys.vz += (targetVz - phys.vz) * slideBlend;
 
         const slip = Math.abs(phys.vx * nRx + phys.vz * nRz);
-        phys.drifting = slip > 5.5 && Math.abs(fwdSpeed) > 14;
-        phys.driftIntensity = phys.drifting ? Math.min(1, slip / 22) : 0;
+        phys.drifting = slippingNow || (slip > 5.5 && Math.abs(fwdSpeed) > 14);
+        phys.driftIntensity = slippingNow ? 1.0 : (phys.drifting ? Math.min(1, slip / 22) : 0);
 
-        const targetRoll = -steerInput * Math.min(0.09, Math.abs(fwdSpeed) * 0.0014) * (keys.drift ? 1.4 : 1);
+        // Build drift heat ONLY on Snow map (alpine) OR during Rain weather on any map
+        const slipAllowed = isSnowMap || isRainNow;
+        if (!slippingNow) {
+          if (slipAllowed && (phys.drifting || (keys.drift && Math.abs(fwdSpeed) > 18 && Math.abs(steerInput) > 0.25))) {
+            phys.driftHeat = Math.min(1, (phys.driftHeat || 0) + dt * (0.20 + phys.driftIntensity * 0.34) * surfSlipMult * tireGripProtect);
+          } else {
+            phys.driftHeat = Math.max(0, (phys.driftHeat || 0) - dt * 0.45);
+          }
+          if (slipAllowed && phys.tireSlipCooldown <= 0 && phys.driftHeat > 0.58 && phys.drifting && Math.abs(fwdSpeed) > 16) {
+            const overFrac = (phys.driftHeat - 0.58) / 0.42;
+            const slipProbPerSec = (0.28 + overFrac * 1.15) * surfSlipMult * tireGripProtect;
+            if (Math.random() < slipProbPerSec * dt) {
+              phys.tireSlipTimer = 0.85 + Math.random() * 0.50;
+              phys.tireSlipDir = (Math.abs(steerInput) > 0.12 ? Math.sign(steerInput) : (latSpeed >= 0 ? 1 : -1)) || (Math.random() < 0.5 ? 1 : -1);
+              phys.tireSlipCooldown = 3.2;
+              phys.driftHeat = 0.24;
+              phys.shakeAmt = Math.max(phys.shakeAmt || 0, 0.32);
+              showToast('TIRE SLIP!', isSnowMap ? 'ICE TRACTION LOST - COUNTERSTEER!' : 'WET ROAD SLIP - COUNTERSTEER!');
+              // Extra tire smoke / snow spray burst when tires break loose
+              const bx = phys.x - nFx * 1.6, bz = phys.z - nFz * 1.6;
+              for (let s = 0; s < 3; s++) spawnSmoke(bx + (Math.random() - 0.5) * 1.2, phys.y, bz + (Math.random() - 0.5) * 1.2, !phys.onRoad);
+              if (isSnowMap && typeof spawnSnowSpray === 'function') { spawnSnowSpray(phys); spawnSnowSpray(phys); }
+            }
+          }
+        }
+
+        const targetRoll = -steerInput * Math.min(0.09, Math.abs(fwdSpeed) * 0.0014) * (keys.drift ? 1.4 : 1) + (slippingNow ? -phys.tireSlipDir * 0.055 : 0);
         const targetPitch = (keys.up ? -0.032 : phys.braking ? 0.052 : 0) * (phys.nitroActive ? 1.5 : 1);
         phys.roll += (targetRoll - phys.roll) * Math.min(1, dt * 8);
         phys.pitch += (targetPitch - phys.pitch) * Math.min(1, dt * 8);
@@ -6335,6 +6769,8 @@
         phys.airtime += dt;
         phys.drifting = false;
         phys.driftIntensity = 0;
+        phys.driftHeat = Math.max(0, (phys.driftHeat || 0) - dt * 0.45);
+        phys.tireSlipTimer = Math.max(0, (phys.tireSlipTimer || 0) - dt * 1.5);
       }
 
       phys.x += phys.vx * dt;
@@ -6357,8 +6793,8 @@
         // Slide smoothly along the guardrail with NO harsh pushback + HP crash damage on hard slam!
         const vOut = phys.vx * nx + phys.vz * nz;
         if (vOut > 0) {
-          if (vOut > 8.5) {
-            const dmg = Math.min(40, Math.round((vOut - 6.5) * 1.25));
+          if (vOut > 10.5) {
+            const dmg = Math.min(34, Math.round((vOut - 8.5) * 0.95));
             damageCar(dmg, phys.x, phys.z);
           }
           phys.vx -= nx * vOut * 1.0;
@@ -6369,8 +6805,9 @@
       }
       if (phys.damageCooldown > 0) phys.damageCooldown = Math.max(0, phys.damageCooldown - dt);
       if (phys.shakeAmt > 0) phys.shakeAmt = Math.max(0, phys.shakeAmt - dt * 2.8);
-      if (phys.hp < 65 && !phys.wrecked && Math.random() < (phys.hp < 30 ? 0.52 : 0.26)) {
-        spawnDarkSmoke(phys.x + Math.sin(phys.heading) * 1.3, phys.y, phys.z + Math.cos(phys.heading) * 1.3, phys.hp < 30);
+      const hpPctNow = (phys.hp / Math.max(1, phys.maxHp)) * 100;
+      if (hpPctNow < 55 && !phys.wrecked && Math.random() < (hpPctNow < 25 ? 0.52 : 0.26)) {
+        spawnDarkSmoke(phys.x + Math.sin(phys.heading) * 1.3, phys.y, phys.z + Math.cos(phys.heading) * 1.3, hpPctNow < 25);
       }
       // Wrong-way detection -> 3s auto-turnaround
       const fwdDot = Math.sin(phys.heading) * postRoad.sample.tx + Math.cos(phys.heading) * postRoad.sample.tz;
@@ -6400,8 +6837,7 @@
           if (raceActive && !raceFinished) { finishRace(); return; }
           else if (!raceActive && !phys._freeFinishCd) {
             phys._freeFinishCd = true;
-            addCoins(30);
-            showToast('FINISH LINE!', '3.5KM RUN COMPLETE • +30 COINS');
+            showToast('FINISH LINE!', '3.5KM FREE ROAM RUN COMPLETE');
             setTimeout(() => { phys._freeFinishCd = false; if (MAPS[currentMapIdx].id === 'straight' && !raceActive) resetCarPosition(); }, 2200);
           }
         }
@@ -6430,12 +6866,9 @@
             }
             if (splitScreen && (phys2.laps + nearestRoad(phys2.x, phys2.z).u) > p1ProgNow) finishRank++;
             const rankReward = finishRank === 1 ? 45 : finishRank === 2 ? 25 : finishRank === 3 ? 12 : 5;
-            const timeBonus = finishRank === 1 ? (lapSec < 38 ? 15 : lapSec < 48 ? 8 : 0) : 0;
-            const totalLapCoins = rankReward + timeBonus;
             if (bestLapMs === null || lapMs < bestLapMs) bestLapMs = lapMs;
-            addCoins(totalLapCoins);
             audio.sfx('checkpoint');
-            showToast(`LAP ${player1Laps} DONE (${getOrdinal(finishRank)}) • ${formatTime(lapMs)}`, `+${totalLapCoins} COINS${timeBonus ? ' (FAST LAP BONUS!)' : ''}`);
+            showToast(`LAP ${player1Laps} DONE (${getOrdinal(finishRank)})`, `TIME ${formatTime(lapMs)} • WIN RACE FOR COINS!`);
             addSkill(2500, 'FESTIVAL LAP FINISH');
             raceStartTime = performance.now();
             if (raceMode === 'laps' && player1Laps >= raceTargetLaps) {
@@ -6532,8 +6965,8 @@
         if (Math.hypot(phys.x - rc.x, phys.z - rc.z) < 3.0) {
           rc.cooldown = 45;
           rc.mesh.visible = false;
-          addCoins(rc.value);
-          showToast('COIN COLLECTED', `+${rc.value} COINS`);
+          addSkill(rc.value * 25, 'ROAD TOKEN');
+          showToast('ROAD TOKEN', `+${rc.value * 25} SKILL PTS`);
           audio.sfx('coin');
         }
       }
@@ -6546,9 +6979,8 @@
           st.cooldown = 8;
           if (kmh > st.best) st.best = kmh;
           addSkill(kmh * 2, 'SPEED TRAP');
-          const trapReward = kmh >= 180 ? 8 : 0;
-          if (trapReward > 0) addCoins(trapReward);
-          showToast(trapReward > 0 ? 'SPEED TRAP • +8 COINS' : 'SPEED TRAP (NEED 180+ KM/H)', `${kmh} KM/H`);
+          if (kmh >= 300) trackSpecialTask('highSpeedTraps', 1);
+          showToast('SPEED TRAP', `${kmh} KM/H • BEST ${st.best} KM/H`);
           audio.sfx('checkpoint');
         }
       }
@@ -6563,8 +6995,7 @@
           trackSpecialTask('boardsTotal', 1);
           document.getElementById('boards-label').textContent = `${boardsSmashed}/10 BOARDS`;
           addSkill(1000, 'BONUS BOARD SMASH');
-          addCoins(10);
-          showToast('BONUS BOARD SMASHED', '+10 COINS');
+          showToast('BONUS BOARD SMASHED', `${boardsSmashed}/10 BOARDS`);
           spawnSmashBurst(b.x, b.y, b.z);
           audio.sfx('smash');
         }
@@ -6716,15 +7147,43 @@
         phys2.steerAngle += (steerIn * 0.48 - phys2.steerAngle) * Math.min(1, dt * 11);
         const sf = Math.min(1, Math.abs(fwd) / 14);
         const ds = fwd >= -0.5 ? 1 : -1;
-        phys2.heading += steerIn * carSpec.turnRate * (keys2.drift ? 1.42 : 1.0) * sf * ds * dt;
+        const p2Snow = (MAPS[currentMapIdx] && MAPS[currentMapIdx].id === 'alpine');
+        const p2Rain = !!(WEATHER_MODES[currentWeatherIdx] && WEATHER_MODES[currentWeatherIdx].rain);
+        const p2SlipAllowed = p2Snow || p2Rain;
+        const p2SurfMult = (p2Snow ? 1.55 : 1.0) * (p2Rain ? 1.28 : 1.0) * (p2Road.dist < 10.0 ? 1.0 : 1.25);
+        if (phys2.tireSlipCooldown > 0) phys2.tireSlipCooldown = Math.max(0, phys2.tireSlipCooldown - dt);
+        const p2Slip = phys2.tireSlipTimer > 0;
+        let p2YawKick = 0;
+        if (p2Slip) {
+          const p2Counter = (steerIn * phys2.tireSlipDir) < -0.15;
+          phys2.tireSlipTimer = Math.max(0, phys2.tireSlipTimer - dt * (p2Counter ? 1.85 : 1.0));
+          p2YawKick = phys2.tireSlipDir * (p2Counter ? 0.52 : 1.15) * sf * ds;
+          fwd *= Math.pow(0.76, dt);
+        }
+        phys2.heading += (steerIn * carSpec.turnRate * (keys2.drift ? 1.42 : 1.0) * sf * ds + p2YawKick) * dt;
 
-        lat *= keys2.drift ? Math.pow(0.28, dt) : Math.pow(0.015, dt);
+        lat *= p2Slip ? Math.pow(0.74, dt) : (keys2.drift ? Math.pow(0.28, dt) : Math.pow(0.015, dt));
+        if (p2Slip) lat += phys2.tireSlipDir * 8.0 * sf * dt;
         const nFx = Math.sin(phys2.heading), nFz = Math.cos(phys2.heading);
         const nRx = Math.cos(phys2.heading), nRz = -Math.sin(phys2.heading);
-        const sb = keys2.drift ? Math.min(1, dt * 3.4) : Math.min(1, dt * 9.5);
+        const sb = p2Slip ? Math.min(1, dt * 1.35) : (keys2.drift ? Math.min(1, dt * 3.4) : Math.min(1, dt * 9.5));
         phys2.vx += (nFx * fwd + nRx * lat - phys2.vx) * sb;
         phys2.vz += (nFz * fwd + nRz * lat - phys2.vz) * sb;
-        phys2.drifting = Math.abs(phys2.vx * nRx + phys2.vz * nRz) > 5.5 && Math.abs(fwd) > 14;
+        const p2LatSlip = Math.abs(phys2.vx * nRx + phys2.vz * nRz);
+        phys2.drifting = p2Slip || (p2LatSlip > 5.5 && Math.abs(fwd) > 14);
+        if (!p2Slip) {
+          if (p2SlipAllowed && phys2.drifting) phys2.driftHeat = Math.min(1, (phys2.driftHeat || 0) + dt * (0.20 + Math.min(1, p2LatSlip / 22) * 0.34) * p2SurfMult);
+          else phys2.driftHeat = Math.max(0, (phys2.driftHeat || 0) - dt * 0.45);
+          if (p2SlipAllowed && phys2.tireSlipCooldown <= 0 && phys2.driftHeat > 0.58 && phys2.drifting && Math.abs(fwd) > 16) {
+            const p2Prob = (0.28 + ((phys2.driftHeat - 0.58) / 0.42) * 1.15) * p2SurfMult;
+            if (Math.random() < p2Prob * dt) {
+              phys2.tireSlipTimer = 0.85 + Math.random() * 0.45;
+              phys2.tireSlipDir = (steerIn !== 0 ? Math.sign(steerIn) : (lat >= 0 ? 1 : -1)) || 1;
+              phys2.tireSlipCooldown = 3.2;
+              phys2.driftHeat = 0.24;
+            }
+          }
+        }
       } else {
         phys2.vy -= 26 * dt;
       }
@@ -7000,8 +7459,8 @@
               phys.shakeAmt = Math.max(phys.shakeAmt, 1.15);
               audio.sfx('explode');
               spawnExplosionBurst(ax, ay, az, true);
-              addSkill(1000, 'TAKEDOWN'); addCoins(25);
-              showToast('TAKEDOWN!', `${ai.name} WRECKED (+25 COINS)`);
+              addSkill(1000, 'TAKEDOWN');
+              showToast('TAKEDOWN!', `${ai.name} WRECKED (+1,000 PTS)`);
             } else {
               showToast(`SLAM! ${ai.name}`, `RIVAL HP: ${ai.hp}%`);
             }
@@ -7009,7 +7468,7 @@
             audio.sfx('smash');
           }
         } else if (dist < 6.8 && phys.speed > 26 && ai.nearMissCooldown <= 0 && started) {
-          ai.nearMissCooldown = 3.5; addSkill(450, 'NEAR MISS'); addCoins(1);
+          ai.nearMissCooldown = 3.5; addSkill(450, 'NEAR MISS');
         }
       }
     }
@@ -7019,6 +7478,8 @@
     let introAngle = 0;
 
     function updateCamera(dt) {
+      if (!Number.isFinite(phys.x) || !Number.isFinite(phys.y) || !Number.isFinite(phys.z) || !Number.isFinite(phys.heading)) resetCarPosition();
+      if (!Number.isFinite(introAngle)) introAngle = 0;
       if (spectateTarget) {
         if (!spectateTarget.mesh || !spectateTarget.mesh.visible || spectateTarget.finishTimeSec != null) {
           const nextPool = getSpectateList();
@@ -7071,6 +7532,10 @@
       }
 
       // Smoothly track heading only (NOT lagging world position!) so the car stays locked close to screen at 380+ KM/H
+      if (!Number.isFinite(phys.x) || !Number.isFinite(phys.y) || !Number.isFinite(phys.z) || !Number.isFinite(phys.heading)) resetCarPosition();
+      if (!Number.isFinite(camHeading)) camHeading = phys.heading || 0;
+      if (!Number.isFinite(camY)) camY = phys.y || 0;
+      if (!Number.isFinite(camera.fov) || camera.fov < 25 || camera.fov > 120) { camera.fov = settings.fov || 62; camera.updateProjectionMatrix(); }
       let dH = phys.heading - camHeading;
       while (dH > Math.PI) dH -= Math.PI * 2;
       while (dH < -Math.PI) dH += Math.PI * 2;
@@ -7099,7 +7564,7 @@
 
       camera.position.set(
         phys.x - fx * dist + fz * sx,
-        Math.max(camY + height + sy, getTerrainHeight(phys.x - fx * dist, phys.z - fz * dist) + 0.9),
+        Math.max(camY + height + sy, (Number.isFinite(getTerrainHeight(phys.x - fx * dist, phys.z - fz * dist)) ? getTerrainHeight(phys.x - fx * dist, phys.z - fz * dist) : camY) + 0.9),
         phys.z - fz * dist - fx * sx
       );
       const dynFov = settings.fov + clamp((phys.speed - 28) / 72, 0, 1) * 12 + (phys.nitroActive ? 7 : 0);
@@ -7247,14 +7712,14 @@
       const winner = racers[0];
       setText('finish-rank-val', `${getOrdinal(finalRank)} PLACE!`);
       setText('finish-sub-val', finalRank === 1 ? `CHAMPION! Completed in ${totalSec.toFixed(1)}s!` : `Winner: ${winner ? winner.name : 'RIVAL'} finished in ${winner ? winner.timeSec.toFixed(1) : totalSec.toFixed(1)}s!`);
-      const syncedPayout = finalRank === 1 ? 75 : finalRank === 2 ? 40 : finalRank === 3 ? 20 : 8;
-      if (p1LastPayout > 0 && syncedPayout !== p1LastPayout) {
+      const syncedPayout = getRacePayout(finalRank);
+      if (syncedPayout !== p1LastPayout) {
         const diff = syncedPayout - p1LastPayout;
         p1LastPayout = syncedPayout;
         coins = Math.max(0, coins + diff);
         saveProgress();
         updateCoinDisplays();
-        setText('finish-coins-val', `+${syncedPayout}`);
+        setText('finish-coins-val', syncedPayout > 0 ? `+${syncedPayout}` : '+0 (WIN TO EARN)');
       }
       const listEl = $('finish-times-list');
       if (listEl) {
@@ -7278,6 +7743,10 @@
       return list;
     }
 
+    function getRacePayout(rank) {
+      if (activeRoom) return rank === 1 ? 150 : rank === 2 ? 60 : rank === 3 ? 30 : 15;
+      return rank === 1 ? 100 : 0;
+    }
     let p1LastPayout = 0;
     function finishRace(rankOverride, bonusCoinsOverride) {
       if (raceFinished) return;
@@ -7292,11 +7761,14 @@
       }
       const racers = buildUnifiedFinishList(totalSec);
       const finalRank = rankOverride || (racers.findIndex((r) => r.isMe) + 1);
-      const payout = bonusCoinsOverride || (finalRank === 1 ? 75 : finalRank === 2 ? 40 : finalRank === 3 ? 20 : 8);
-      p1LastPayout = bonusCoinsOverride ? 0 : payout;
-      if (!bonusCoinsOverride) addCoins(payout);
-      if (finalRank === 1 && WEATHER_MODES[currentWeatherIdx] && WEATHER_MODES[currentWeatherIdx].rain) {
-        trackSpecialTask('rainWins', 1);
+      const payout = bonusCoinsOverride !== undefined ? bonusCoinsOverride : getRacePayout(finalRank);
+      p1LastPayout = bonusCoinsOverride !== undefined ? 0 : payout;
+      if (bonusCoinsOverride === undefined && payout > 0) addCoins(payout);
+      if (finalRank === 1) {
+        trackSpecialTask('raceWins', 1);
+        if (WEATHER_MODES[currentWeatherIdx] && WEATHER_MODES[currentWeatherIdx].rain) {
+          trackSpecialTask('rainWins', 1);
+        }
       }
       const winner = racers[0];
       spectateTarget = null;
@@ -7307,7 +7779,7 @@
       setText('finish-rank-val', `${getOrdinal(finalRank)} PLACE!`);
       setText('finish-sub-val', finalRank === 1 ? `CHAMPION! Completed in ${totalSec.toFixed(1)}s!` : `Winner: ${winner ? winner.name : 'RIVAL'} finished in ${winner ? winner.timeSec.toFixed(1) : totalSec.toFixed(1)}s!`);
       setText('finish-time-val', `${totalSec.toFixed(1)}s`);
-      setText('finish-coins-val', `+${payout}`);
+      setText('finish-coins-val', payout > 0 ? `+${payout}` : '+0 (WIN TO EARN)');
       refreshFinishModalStandings();
       $('finish-modal').classList.add('open');
       audio.sfx('go');
@@ -7373,10 +7845,9 @@
           totalScore += total;
           const tsEl = document.getElementById('total-score');
           if (tsEl) tsEl.textContent = totalScore.toLocaleString();
-          addCoins(bonusCoins);
           fh5Skill.state = 'banked';
           fh5Skill.stateTimer = 1.6;
-          fh5Skill.title = `SKILL BANKED! +${bonusCoins} COINS`;
+          fh5Skill.title = `SKILL BANKED! +${total.toLocaleString()} PTS`;
           fh5Skill.pts = total;
         }
       } else if (fh5Skill.state === 'banked' || fh5Skill.state === 'broken') {
@@ -7489,6 +7960,7 @@
       const btn = document.getElementById('btn-race');
       const hud = document.getElementById('race-hud');
       if (raceActive) {
+        ensureOwnedCarForRace();
         raceCpIdx = 1;
         player1Laps = 0;
         phys2.cpIdx = 1; phys2.laps = 0;
@@ -7558,15 +8030,38 @@
       updateCheckpointVisual();
     }
 
-    function equipCar(idx) {
-      currentCarIdx = idx;
+    let lastOwnedCarIdx = 0;
+    function ensureOwnedCarForRace() {
+      const cur = CARS[currentCarIdx];
+      if (cur && ownedCars.has(cur.id)) { lastOwnedCarIdx = currentCarIdx; return; }
+      let fallback = (CARS[lastOwnedCarIdx] && ownedCars.has(CARS[lastOwnedCarIdx].id)) ? lastOwnedCarIdx : 0;
+      if (!ownedCars.has(CARS[fallback].id)) {
+        const firstOwned = CARS.findIndex((c) => ownedCars.has(c.id));
+        fallback = firstOwned >= 0 ? firstOwned : 0;
+      }
+      equipCar(fallback);
+      showToast('OWNED CARS ONLY IN RACE', `SWITCHED TO ${CARS[fallback].name}`);
+    }
+    function equipCar(idx, isFreeRoamTry) {
       const spec = CARS[idx];
+      const owned = ownedCars.has(spec.id);
+      if (!owned && (raceActive || activeRoom)) {
+        showToast('FREE ROAM ONLY', 'WIN FESTIVAL RACES OR MULTIPLAYER TO OWN FOR RACING!');
+        return;
+      }
+      currentCarIdx = idx;
+      if (owned) lastOwnedCarIdx = idx;
       rebuildPlayerCar(idx);
       document.getElementById('car-name-hud').textContent = spec.name;
-      document.getElementById('car-meta-hud').textContent = spec.cls;
+      document.getElementById('car-meta-hud').textContent = owned ? spec.cls : `${spec.cls} • FREE ROAM`;
+      syncCarDurability();
+      if (typeof audio !== 'undefined' && audio.setCarProfile) audio.setCarProfile(spec.id);
       if (activeRoom) {
         const hex = '#' + (spec.color || 0xff6b00).toString(16).padStart(6, '0');
         sendNetPacket('CAR_UPDATE', { id: myPeerId, carIdx: idx, colorHex: hex });
+      }
+      if (isFreeRoamTry && !owned) {
+        showToast('FREE ROAM ACCESS', `DRIVING ${spec.name} (NO COINS IN FREE ROAM)`);
       }
       renderGarage();
     }
@@ -7578,8 +8073,9 @@
         return;
       }
       if (car.specialTask) {
-        const cur = Math.min(specialTasks[car.specialTask.key] || 0, car.specialTask.target);
-        showToast('SPECIAL EDITION TASK', `${car.specialTask.label} (${cur}/${car.specialTask.target})`);
+        const prog = getSpecialTaskProgress(car.specialTask);
+        const summary = prog.items.map((it) => `${it.label} (${it.cur}/${it.target})`).join(' • ');
+        showToast('LIMITED EDITION CHALLENGE', summary);
         return;
       }
       if (coins >= car.price) {
@@ -7596,27 +8092,55 @@
       }
     }
 
+    function bindFastTap(el, fn, stopProp) {
+      if (!el) return;
+      let sx = 0, sy = 0, down = false, lastFire = 0;
+      const fire = (ev) => {
+        const now = performance.now();
+        if (now - lastFire < 260) return;
+        lastFire = now;
+        if (stopProp && ev) ev.stopPropagation();
+        fn(ev);
+      };
+      el.addEventListener('pointerdown', (ev) => {
+        if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+        down = true; sx = ev.clientX; sy = ev.clientY;
+        if (stopProp) ev.stopPropagation();
+      }, { passive: true });
+      el.addEventListener('pointerup', (ev) => {
+        if (!down) return;
+        down = false;
+        if (Math.hypot(ev.clientX - sx, ev.clientY - sy) <= 18) fire(ev);
+      });
+      el.addEventListener('pointercancel', () => { down = false; });
+      el.addEventListener('click', (ev) => { fire(ev); });
+    }
+
     function renderGarage() {
       updateCoinDisplays();
       const grid = document.getElementById('car-grid');
+      const card = document.querySelector('#garage-modal .modal-card');
+      const prevScrollX = grid ? grid.scrollLeft : 0;
+      const prevScrollY = card ? card.scrollTop : 0;
       grid.innerHTML = '';
       CARS.forEach((c, idx) => {
         const isOwned = ownedCars.has(c.id);
         const isSelected = idx === currentCarIdx;
         const isTaskCar = !!c.specialTask;
-        const taskCur = isTaskCar ? Math.min(specialTasks[c.specialTask.key] || 0, c.specialTask.target) : 0;
-        const taskPct = isTaskCar ? Math.round((taskCur / c.specialTask.target) * 100) : 0;
+        const taskProg = isTaskCar ? getSpecialTaskProgress(c.specialTask) : null;
+        const taskPct = taskProg ? taskProg.pct : 0;
         const canBuy = !isTaskCar && coins >= c.price;
 
         const el = document.createElement('div');
         el.className = 'car-option' + (isSelected ? ' selected' : '');
-        const btnClass = isSelected ? 'equipped' : isOwned ? 'equip' : canBuy ? 'buy' : 'locked';
-        const btnText = isSelected ? 'EQUIPPED' : isOwned ? 'EQUIP' : isTaskCar ? `TASK • ${taskCur}/${c.specialTask.target}` : `BUY • ${c.price.toLocaleString()} COINS`;
+        const isFreeRoamEquipped = isSelected && !isOwned;
+        const btnClass = (isSelected && isOwned) ? 'equipped' : isOwned ? 'equip' : canBuy ? 'buy' : 'locked';
+        const btnText = (isSelected && isOwned) ? 'EQUIPPED' : isOwned ? 'EQUIP' : isTaskCar ? `HARD TASK • ${taskPct}%` : `BUY • ${c.price.toLocaleString()} COINS`;
         const taskHtml = (isTaskCar && !isOwned) ? `
           <div style="margin-top:8px;padding:7px 8px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid ${c.specialTask.accent}66;">
-            <div style="font-size:9px;font-weight:900;letter-spacing:0.8px;color:${c.specialTask.accent};">SPECIAL EDITION TASK</div>
-            <div style="font-size:10px;font-weight:700;color:#f8fafc;margin-top:2px;">${c.specialTask.label} (${taskCur}/${c.specialTask.target})</div>
-            <div style="height:4px;border-radius:99px;background:rgba(255,255,255,0.12);margin-top:5px;overflow:hidden;">
+            <div style="font-size:9px;font-weight:900;letter-spacing:0.8px;color:${c.specialTask.accent};">LIMITED EDITION CHALLENGE (${taskProg.done}/${taskProg.total})</div>
+            ${taskProg.items.map((it) => `<div style="font-size:10px;font-weight:700;color:${it.ok ? '#4ade80' : '#f8fafc'};margin-top:3px;">${it.ok ? '✓' : '•'} ${it.label} (${it.cur}/${it.target})</div>`).join('')}
+            <div style="height:4px;border-radius:99px;background:rgba(255,255,255,0.12);margin-top:6px;overflow:hidden;">
               <div style="height:100%;width:${taskPct}%;background:${c.specialTask.accent};"></div>
             </div>
           </div>` : '';
@@ -7629,24 +8153,34 @@
             <div class="stat-row"><span>SPD</span><div class="stat-track"><div class="stat-fill" style="width:${c.stats.speed}%"></div></div></div>
             <div class="stat-row"><span>HND</span><div class="stat-track"><div class="stat-fill" style="width:${c.stats.handling}%"></div></div></div>
             <div class="stat-row"><span>ACC</span><div class="stat-track"><div class="stat-fill" style="width:${c.stats.accel}%"></div></div></div>
+            <div class="stat-row"><span>DUR</span><div class="stat-track"><div class="stat-fill" style="width:${c.stats.durability}%;background:linear-gradient(90deg,#16a34a,#4ade80);"></div></div></div>
             ${taskHtml}
           </div>
-          <button class="car-action-btn ${btnClass}">${btnText}</button>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
+            <button class="car-action-btn ${btnClass}" data-act="main" style="margin-top:0;">${btnText}</button>
+            ${!isOwned ? `<button class="car-action-btn ${isFreeRoamEquipped ? 'equipped' : 'equip'}" data-act="freeroam" style="margin-top:0;background:${isFreeRoamEquipped ? '' : 'rgba(0,245,212,0.16)'};border:1px solid #00f5d4;color:${isFreeRoamEquipped ? '' : '#00f5d4'};">${isFreeRoamEquipped ? 'EQUIPPED (FREE ROAM)' : 'FREE ROAM DRIVE'}</button>` : ''}
+          </div>
         `;
         if (scene.environment) el.querySelector('.car-preview-box').appendChild(carThumb(idx));
-        el.addEventListener('click', (ev) => {
+        bindFastTap(el, (ev) => {
+          if (ev && ev.target && ev.target.closest && ev.target.closest('button')) return;
           previewCarIdx = idx;
           if (idx !== undefined) rebuildPlayerCar(idx); // show the real body shape, not only the colour
-          if (ev.target.tagName !== 'BUTTON') {
-            showToast('3D SHOWROOM PREVIEW', `${c.name} • ${isOwned ? 'OWNED' : isTaskCar ? c.specialTask.label : c.price.toLocaleString() + ' COINS'}`);
-          }
-        });
-        el.querySelector('button').addEventListener('click', (ev) => {
-          ev.stopPropagation();
+          showToast('3D SHOWROOM PREVIEW', `${c.name} • ${isOwned ? 'OWNED' : 'FREE ROAM ACCESS / ' + (isTaskCar ? c.specialTask.label : c.price.toLocaleString() + ' COINS')}`);
+        }, false);
+        bindFastTap(el.querySelector('button[data-act="main"]'), () => {
           handleCarClick(idx);
-        });
+        }, true);
+        const frBtn = el.querySelector('button[data-act="freeroam"]');
+        if (frBtn) {
+          bindFastTap(frBtn, () => {
+            equipCar(idx, true);
+          }, true);
+        }
         grid.appendChild(el);
       });
+      if (grid) grid.scrollLeft = prevScrollX;
+      if (card) card.scrollTop = prevScrollY;
     }
 
     function drawMapPreviewCanvas(canvas, m) {
@@ -7828,7 +8362,7 @@
         b.className = 'paint-btn';
         b.style.background = hex;
         b.setAttribute('aria-label', 'Paint ' + hex);
-        b.addEventListener('click', () => {
+        bindFastTap(b, () => {
           const val = parseInt(hex.slice(1), 16);
           CARS[currentCarIdx].color = val;
           rebuildPlayerCar(currentCarIdx);
@@ -7836,7 +8370,7 @@
             sendNetPacket('CAR_UPDATE', { id: myPeerId, carIdx: currentCarIdx, colorHex: hex });
           }
           renderGarage();
-        });
+        }, true);
         wrap.appendChild(b);
       });
     }
@@ -7967,7 +8501,7 @@
       document.getElementById('btn-maps').addEventListener('click', () => toggleMapsModal());
       document.getElementById('btn-close-maps').addEventListener('click', () => toggleMapsModal(false));
       document.getElementById('btn-garage').addEventListener('click', () => toggleGarage());
-      document.getElementById('btn-close-garage').addEventListener('click', () => toggleGarage(false));
+      bindFastTap(document.getElementById('btn-close-garage'), () => toggleGarage(false), true);
       document.getElementById('btn-weather').addEventListener('click', () => applyWeather(currentWeatherIdx + 1));
       document.getElementById('btn-cam').addEventListener('click', () => cycleCamera());
       document.getElementById('btn-reset').addEventListener('click', () => resetCarPosition());
@@ -8588,6 +9122,7 @@
 
     async function launchRoomMatch(roomSnapshot) {
       if (loading) return;
+      ensureOwnedCarForRace();
       toggleRoomsModal(false);
       const fm0 = $('finish-modal'); if (fm0) fm0.classList.remove('open');
       raceFinished = false; p1FinishTimeSec = null; serverStandings = []; spectateTarget = null; activeMatchId = roomSnapshot.matchId || (activeMatchId + 1); syncGoAt = roomSnapshot.goAt || 0; const sb0 = $('spectate-bar'); if (sb0) sb0.classList.remove('show');
@@ -9149,7 +9684,7 @@
     let curPR = 1, dynScale = 1, dynCeil = 1, fAcc = 0, fN = 0, goodRuns = 0, badRuns = 0;
     function setPixelRatio(force) {
       const w = $('game-container').clientWidth || innerWidth, h = $('game-container').clientHeight || innerHeight;
-      const max = Math.min(window.devicePixelRatio || 1, GFX.pr) * settings.scale / 100, pr = Math.max(Math.min(max, GFX.minPr * settings.scale / 100), max * dynScale);
+      const maxPr = isTouch ? Math.min(GFX.pr, 1.5) : GFX.pr, max = Math.min(window.devicePixelRatio || 1, maxPr) * settings.scale / 100, pr = Math.max(Math.min(max, GFX.minPr * settings.scale / 100), max * dynScale);
       if (!force && Math.abs(pr - curPR) < 0.02) return;
       curPR = pr; renderer.setPixelRatio(pr); renderer.setSize(w, h);
     }
@@ -9374,6 +9909,10 @@
           if (splitScreen) checkSplash(phys2);
         }
       }
+      if (started && MAPS[currentMapIdx] && MAPS[currentMapIdx].id === 'alpine') {
+        spawnSnowSpray(phys);
+        if (splitScreen) spawnSnowSpray(phys2);
+      }
       if (++chunkTick % 3 === 0) updateChunks();
       for (let i = 0; i < aiCars.length; i++) { const ai = aiCars[i], t = ai.tag, d = Math.hypot(ai.mesh.position.x - camera.position.x, ai.mesh.position.z - camera.position.z); t.visible = !ai.wrecked && ai.finishTimeSec == null && d > 9 && d < 130; t.material.opacity = clamp((d - 9) / 5, 0, 1); const s = 2.4 + d * 0.022; t.scale.set(s, s / 4, 1); }
       if (typeof remotePlayers !== 'undefined') { Object.values(remotePlayers).forEach((rp) => { if (!rp.tag || !rp.mesh) return; const d = Math.hypot(rp.mesh.position.x - camera.position.x, rp.mesh.position.z - camera.position.z); rp.tag.visible = !rp.wrecked && rp.finishTimeSec == null && d > 5 && d < 160; rp.tag.material.opacity = clamp((d - 5) / 4, 0, 1); const s = 2.2 + d * 0.02; rp.tag.scale.set(s, s / 4, 1); }); }
@@ -9387,14 +9926,14 @@
       camera = new THREE.PerspectiveCamera(settings.fov, innerWidth / innerHeight, 0.35, 1500); camera2 = new THREE.PerspectiveCamera(settings.fov, 1, 0.35, 1500);
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', stencil: false });
       renderer.info.autoReset = false; renderer.outputEncoding = THREE.sRGBEncoding; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      const gl2 = renderer.capabilities.isWebGL2; canHalf = gl2 && (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float')) && (renderer.extensions.has('OES_texture_half_float_linear') || gl2); canPost = gl2 && canHalf && renderer.extensions.has('EXT_color_buffer_float');
+      const gl2 = renderer.capabilities.isWebGL2; canHalf = !isTouch && gl2 && (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float')) && (renderer.extensions.has('OES_texture_half_float_linear') || gl2); canPost = !isTouch && gl2 && canHalf && renderer.extensions.has('EXT_color_buffer_float');
       container.appendChild(renderer.domElement);
       renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); L.fail('The graphics were reset by your phone.', 'Close other apps and tap Retry.'); });
       detectedTier = detectTier();
       pmremGenerator = new THREE.PMREMGenerator(renderer);
       initSky();
       hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.8); scene.add(hemiLight);
-      sunLight = new THREE.DirectionalLight(0xffffff, 2); sunLight.shadow.bias = -0.0006; sunLight.shadow.normalBias = 0.05; scene.add(sunLight, sunLight.target);
+      sunLight = new THREE.DirectionalLight(0xffffff, 2); sunLight.shadow.bias = -0.0005; sunLight.shadow.normalBias = 0.04; sunLight.shadow.radius = 4.5; scene.add(sunLight, sunLight.target);
       setupRenderer(); currentWeatherIdx = MAPS[currentMapIdx].defaultWeather;
       await buildWorld((p, t) => L.set(0.12 + p * 0.85, t));
       rebuildCars(); resetCarPosition(); camHeading = phys.heading;
