@@ -2,26 +2,23 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 const PORT = process.env.PORT || 3000;
 const INDEX_PATH = path.join(__dirname, 'index.html');
 
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon'
-};
+const PAGE = fs.readFileSync(INDEX_PATH);
+const PAGE_GZ = zlib.gzipSync(PAGE); // about 4x smaller download on mobile data
 
 // ==================== ZERO-DEPENDENCY RFC 6455 WEBSOCKET SERVER ====================
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-const rooms = new Map();
+const OFFLINE_GRACE_MS = 25000; // a dropped phone keeps its seat this long
+const LOAD_WAIT_MS = 20000;     // longest wait for slow phones before GO
+const GO_DELAY_MS = 3000;       // same READY / STEADY / GO moment for everybody
+
+const rooms = new Map(); // code -> room
 const clients = new Set();
 
 function makeRoomCode() {
@@ -75,57 +72,141 @@ function wsSendControl(ws, opcode, payload = Buffer.alloc(0)) {
   } catch (e) {}
 }
 
+const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
+const clampInt = (v, lo, hi, d) => Math.min(hi, Math.max(lo, Number.isFinite(parseInt(v, 10)) ? parseInt(v, 10) : d));
+const cleanName = (v, d) => (String(v || '').replace(/[<>&"]/g, '').trim().slice(0, 14) || d);
+const cleanColor = (v, d) => (/^#[0-9a-f]{6}$/i.test(String(v)) ? String(v) : d);
+const cleanId = (v) => (/^[A-Za-z0-9_]{3,40}$/.test(String(v || '')) ? String(v) : 'P_' + crypto.randomBytes(5).toString('hex').toUpperCase());
+
 function roomSnapshot(room) {
   return {
-    code: room.code,
-    matchId: room.matchId || 0,
-    inProgress: !!room.inProgress,
-    goAt: room.goAt || 0,
-    serverNow: Date.now(),
-    hostId: room.hostId,
-    maxPlayers: room.maxPlayers,
-    mapIdx: room.mapIdx,
-    raceMode: room.raceMode,
-    raceTargetLaps: room.raceTargetLaps,
-    raceDurationSec: room.raceDurationSec,
-    members: room.members
+    code: room.code, hostId: room.hostId, simId: room.simId, state: room.state, matchId: room.matchId,
+    maxPlayers: room.maxPlayers, mapIdx: room.mapIdx,
+    raceMode: room.raceMode, raceTargetLaps: room.raceTargetLaps, raceDurationSec: room.raceDurationSec,
+    members: room.members.map((m) => ({
+      id: m.id, name: m.name, ready: m.ready, isHost: m.id === room.hostId, carIdx: m.carIdx, colorHex: m.colorHex,
+      live: m.live, offline: !!m.offline, racing: !!m.racing, finished: !!m.finished
+    }))
   };
 }
 
-function broadcastRoom(room, type, payload, excludeId) {
-  if (!room) return;
+function broadcastRoom(room, type, payload, excludeId, racingOnly) {
   const msg = { type, payload };
   for (const [mid, ws] of room.sockets.entries()) {
-    if (mid !== excludeId) wsSend(ws, msg);
+    if (mid === excludeId) continue;
+    if (racingOnly) { const m = room.members.find((x) => x.id === mid); if (!m || !m.racing) continue; }
+    wsSend(ws, msg);
   }
 }
+const syncRoom = (room) => broadcastRoom(room, 'ROOM_SYNC', roomSnapshot(room));
 
-function removeFromRoom(ws) {
-  if (!ws.roomCode) return;
-  const room = rooms.get(ws.roomCode);
-  const pid = ws.peerId;
-  ws.roomCode = null;
-  if (!room) return;
+function applyRaceSettings(room, p) {
+  if (!p) return;
+  if (p.raceMode === 'laps' || p.raceMode === 'timed') room.raceMode = p.raceMode;
+  if (p.raceTargetLaps != null) room.raceTargetLaps = clampInt(p.raceTargetLaps, 1, 10, 3);
+  if (p.raceDurationSec != null) room.raceDurationSec = clampInt(p.raceDurationSec, 0, 1800, 0);
+  if (room.raceMode === 'timed' && !room.raceDurationSec) room.raceDurationSec = 180;
+}
 
+// One phone drives the bots for the whole room. If it leaves, sleeps or finishes loading late, another takes over.
+function pickSim(room) {
+  const ok = (m) => m && m.live && !m.offline && !m.away && (room.state === 'lobby' || m.racing);
+  const cur = room.members.find((m) => m.id === room.simId);
+  if (ok(cur)) return false;
+  const host = room.members.find((m) => m.id === room.hostId);
+  const next = ok(host) ? host : room.members.find(ok);
+  const id = next ? next.id : room.hostId;
+  if (id === room.simId) return false;
+  room.simId = id;
+  return true;
+}
+function pickHost(room) {
+  const cur = room.members.find((m) => m.id === room.hostId);
+  if (cur && cur.live && !cur.offline) return;
+  const next = room.members.find((m) => m.live && !m.offline);
+  if (next) { room.hostId = next.id; next.ready = true; }
+}
+
+function closeRoom(room) {
+  clearTimeout(room.loadTimer); clearTimeout(room.rematchTimer);
+  room.members.forEach((m) => clearTimeout(m.dropTimer));
+  rooms.delete(room.code);
+}
+
+function startMatch(room) {
+  clearTimeout(room.loadTimer); clearTimeout(room.rematchTimer); room.rematchTimer = null;
+  room.matchId++;
+  room.state = 'loading';
+  room.rematch = false;
+  room.standings = [];
+  room.members.forEach((m) => { m.racing = m.live && !m.offline; m.finished = false; m.loaded = false; });
+  pickSim(room);
+  broadcastRoom(room, 'START_MATCH', roomSnapshot(room));
+  room.loadTimer = setTimeout(() => goMatch(room), LOAD_WAIT_MS);
+}
+function checkLoaded(room) {
+  if (room.state !== 'loading') return;
+  if (room.members.every((m) => !m.racing || m.offline || m.loaded)) goMatch(room);
+}
+function goMatch(room) {
+  if (room.state !== 'loading') return;
+  clearTimeout(room.loadTimer);
+  room.state = 'racing';
+  room.goAt = Date.now() + GO_DELAY_MS;
+  broadcastRoom(room, 'GO', { m: room.matchId, inMs: GO_DELAY_MS });
+  syncRoom(room);
+}
+function checkEnd(room) {
+  if (room.state === 'lobby') return;
+  if (room.members.some((m) => m.racing && !m.finished)) return;
+  clearTimeout(room.loadTimer);
+  room.state = 'lobby';
+  syncRoom(room);
+  if (room.rematch && !room.rematchTimer) room.rematchTimer = setTimeout(() => { room.rematchTimer = null; if (rooms.has(room.code) && room.sockets.size) startMatch(room); }, 3500);
+}
+
+// Final exit: LEAVE button, or the 25 s grace ran out
+function removeMember(room, pid) {
+  const m = room.members.find((x) => x.id === pid);
+  if (!m) return;
+  clearTimeout(m.dropTimer);
   room.sockets.delete(pid);
-  room.members = room.members.filter((m) => m.id !== pid);
-
-  if (room.sockets.size === 0) {
-    rooms.delete(room.code);
-    return;
-  }
-
-  if (room.hostId === pid) {
-    const nextLive = room.members.find((m) => m.live);
-    if (nextLive) {
-      room.hostId = nextLive.id;
-      room.members.forEach((m) => { m.isHost = m.id === room.hostId; });
-    }
-  }
-
-  broadcastRoom(room, 'PLAYER_LEFT', { id: pid, code: room.code });
-  broadcastRoom(room, 'ROOM_SYNC', roomSnapshot(room));
+  room.members = room.members.filter((x) => x.id !== pid);
+  if (!room.members.some((x) => x.live)) { closeRoom(room); return; }
+  pickHost(room); pickSim(room);
+  broadcastRoom(room, 'PLAYER_LEFT', { id: pid, name: m.name });
+  syncRoom(room);
+  checkLoaded(room); checkEnd(room);
 }
+function leaveRoom(ws) {
+  const room = ws.roomCode && rooms.get(ws.roomCode);
+  ws.roomCode = null;
+  if (room && room.sockets.get(ws.peerId) === ws) removeMember(room, ws.peerId);
+}
+// Network drop: keep the seat, the car and the lap count
+function dropSocket(ws) {
+  const room = ws.roomCode && rooms.get(ws.roomCode);
+  ws.roomCode = null;
+  if (!room || room.sockets.get(ws.peerId) !== ws) return;
+  room.sockets.delete(ws.peerId);
+  const m = room.members.find((x) => x.id === ws.peerId);
+  if (!m) return;
+  m.offline = true;
+  clearTimeout(m.dropTimer);
+  m.dropTimer = setTimeout(() => { if (m.offline && rooms.has(room.code)) removeMember(room, m.id); }, OFFLINE_GRACE_MS);
+  pickHost(room); pickSim(room);
+  syncRoom(room);
+  checkLoaded(room);
+}
+
+function uniqueName(room, name, selfId) {
+  const taken = (n) => room.members.some((m) => m.id !== selfId && m.name === n);
+  if (!taken(name)) return name;
+  for (let i = 2; i < 20; i++) { const n = name.slice(0, 12) + '_' + i; if (!taken(n)) return n; }
+  return name;
+}
+
+const roomError = (ws, message, gone) => wsSend(ws, { type: 'ROOM_ERROR', payload: { message, gone: !!gone } });
 
 function handleMessage(ws, rawText) {
   let msg;
@@ -134,168 +215,134 @@ function handleMessage(ws, rawText) {
   if (!type) return;
 
   if (type === 'CREATE_ROOM' && payload) {
-    removeFromRoom(ws);
-    const code = makeRoomCode();
-    const pid = String(payload.id || ('P_' + crypto.randomBytes(3).toString('hex').toUpperCase()));
-    ws.peerId = pid;
-    ws.roomCode = code;
-
+    leaveRoom(ws);
+    const code = makeRoomCode(), pid = cleanId(payload.id);
+    ws.peerId = pid; ws.roomCode = code;
     const room = {
-      code,
-      hostId: pid,
-      maxPlayers: Math.min(10, Math.max(2, parseInt(payload.maxPlayers, 10) || 4)),
-      mapIdx: Math.min(5, Math.max(0, parseInt(payload.mapIdx, 10) || 0)),
-      raceMode: payload.raceMode === 'timed' ? 'timed' : 'laps',
-      raceTargetLaps: Math.min(10, Math.max(1, parseInt(payload.raceTargetLaps, 10) || 3)),
-      raceDurationSec: Math.min(900, Math.max(0, parseInt(payload.raceDurationSec, 10) || 0)),
-      matchId: 0,
-      inProgress: false,
-      standings: [],
-      members: [{
-        id: pid,
-        name: String(payload.name || 'HOST_RACER').trim().slice(0, 14) || 'HOST_RACER',
-        ready: true,
-        isHost: true,
-        carIdx: Math.min(7, Math.max(0, parseInt(payload.carIdx, 10) || 0)),
-        colorHex: String(payload.colorHex || '#ff2a5f').slice(0, 10),
-        live: true
-      }],
-      sockets: new Map([[pid, ws]])
+      code, hostId: pid, simId: pid, state: 'lobby', matchId: 0, goAt: 0, rematch: false, loadTimer: null, rematchTimer: null,
+      maxPlayers: clampInt(payload.maxPlayers, 2, 10, 4), mapIdx: clampInt(payload.mapIdx, 0, 6, 0),
+      raceMode: 'laps', raceTargetLaps: 3, raceDurationSec: 0,
+      members: [{ id: pid, token: String(payload.token || ''), name: cleanName(payload.name, 'HOST_RACER'), ready: true, carIdx: clampInt(payload.carIdx, 0, 9, 0), colorHex: cleanColor(payload.colorHex, '#ff2a5f'), live: true }],
+      standings: [], sockets: new Map([[pid, ws]])
     };
+    applyRaceSettings(room, payload);
     rooms.set(code, room);
-    wsSend(ws, { type: 'ROOM_SYNC', payload: roomSnapshot(room) });
+    syncRoom(room);
     return;
   }
 
-  if (type === 'JOIN_ROOM' && payload) {
-    const code = cleanCode(payload.code);
-    if (code.length !== 4) {
-      wsSend(ws, { type: 'ROOM_ERROR', payload: { message: 'Enter a valid 4-character room code.' } });
-      return;
-    }
+  if ((type === 'JOIN_ROOM' || type === 'REJOIN_ROOM') && payload) {
+    const code = cleanCode(payload.code), back = type === 'REJOIN_ROOM';
+    if (code.length !== 4) { roomError(ws, 'Enter a valid 4-character room code.'); return; }
     const room = rooms.get(code);
-    if (!room) {
-      wsSend(ws, { type: 'ROOM_ERROR', payload: { message: `Room ${code} not found on server.` } });
+    if (!room) { roomError(ws, back ? 'Room closed. Create a new one.' : `Room ${code} not found on server.`, back); return; }
+    let pid = cleanId(payload.id);
+    const old = room.members.find((m) => m.id === pid);
+    if (old && old.live && old.token && old.token === String(payload.token || '')) {
+      const prev = room.sockets.get(pid);
+      if (prev && prev !== ws) { prev.roomCode = null; try { prev.socket.destroy(); } catch (e) {} }
+      if (ws.roomCode && ws.roomCode !== code) leaveRoom(ws);
+      clearTimeout(old.dropTimer);
+      old.offline = false; old.away = false;
+      ws.peerId = pid; ws.roomCode = code;
+      room.sockets.set(pid, ws);
+      pickHost(room); pickSim(room);
+      syncRoom(room);
+      if (old.racing && room.state === 'racing') wsSend(ws, { type: 'GO', payload: { m: room.matchId, inMs: room.goAt - Date.now() } });
+      if (room.standings.length) wsSend(ws, { type: 'RACE_STANDINGS', payload: { m: room.matchId, standings: room.standings } });
       return;
     }
-    if (room.inProgress) {
-      wsSend(ws, { type: 'ROOM_ERROR', payload: { message: `Room ${code} is currently racing. Wait for next match.` } });
-      return;
-    }
+    if (back) { roomError(ws, 'You were away too long. Join the room again.', true); return; }
+    if (old) pid = cleanId('');
+    leaveRoom(ws);
     if (room.members.length >= room.maxPlayers) {
-      wsSend(ws, { type: 'ROOM_ERROR', payload: { message: `Room ${code} is full (${room.maxPlayers}/${room.maxPlayers}).` } });
-      return;
+      const bot = room.members.map((m) => m.live).lastIndexOf(false); // a real friend replaces a pretend one
+      if (bot < 0) { roomError(ws, `Room ${code} is full (${room.maxPlayers}/${room.maxPlayers}).`); return; }
+      room.members.splice(bot, 1);
     }
-
-    removeFromRoom(ws);
-    const pid = String(payload.id || ('P_' + crypto.randomBytes(3).toString('hex').toUpperCase()));
-    ws.peerId = pid;
-    ws.roomCode = code;
-
-    const cleanName = String(payload.name || 'RACER').trim().slice(0, 14) || 'RACER';
-    const existing = room.members.find((m) => m.id === pid);
-    if (!existing) {
-      room.members.push({
-        id: pid,
-        name: cleanName,
-        ready: false,
-        isHost: false,
-        carIdx: Math.min(7, Math.max(0, parseInt(payload.carIdx, 10) || 0)),
-        colorHex: String(payload.colorHex || '#00f5d4').slice(0, 10),
-        live: true
-      });
-    }
+    ws.peerId = pid; ws.roomCode = code;
+    const name = uniqueName(room, cleanName(payload.name, 'RACER'), pid);
+    room.members.push({ id: pid, token: String(payload.token || ''), name, ready: false, carIdx: clampInt(payload.carIdx, 0, 9, 0), colorHex: cleanColor(payload.colorHex, '#00f5d4'), live: true });
     room.sockets.set(pid, ws);
-    broadcastRoom(room, 'PLAYER_JOINED', { id: pid, name: cleanName }, pid);
-    broadcastRoom(room, 'ROOM_SYNC', roomSnapshot(room));
+    broadcastRoom(room, 'PLAYER_JOINED', { id: pid, name }, pid);
+    syncRoom(room);
+    if (room.mapIdx === 6 && room.state !== 'lobby') { // free drive: friends can drop in at any time
+      const m = room.members[room.members.length - 1]; m.racing = true; m.finished = false; m.loaded = true;
+      wsSend(ws, { type: 'START_MATCH', payload: roomSnapshot(room) }); syncRoom(room);
+    } else if (room.state !== 'lobby') wsSend(ws, { type: 'NOTICE', payload: { title: 'RACE IN PROGRESS', text: 'YOU JOIN THE NEXT RACE' } });
     return;
   }
 
   const room = ws.roomCode ? rooms.get(ws.roomCode) : null;
   if (!room) return;
+  const me = room.members.find((x) => x.id === ws.peerId);
+  if (!me) return;
+  const isHost = room.hostId === me.id, sameMatch = payload && payload.m === room.matchId;
 
-  if (type === 'READY_TOGGLE' && payload) {
-    const m = room.members.find((x) => x.id === ws.peerId);
-    if (m) m.ready = !!payload.ready;
-    broadcastRoom(room, 'ROOM_SYNC', roomSnapshot(room));
-  } else if (type === 'CAR_UPDATE' && payload) {
-    const m = room.members.find((x) => x.id === ws.peerId);
-    if (m) {
-      if (payload.carIdx != null) m.carIdx = Math.min(7, Math.max(0, parseInt(payload.carIdx, 10) || 0));
-      if (payload.colorHex) m.colorHex = String(payload.colorHex).slice(0, 10);
-      broadcastRoom(room, 'ROOM_SYNC', roomSnapshot(room));
+  if (type === 'PLAYER_STATE') {
+    if (!sameMatch || !me.racing) return;
+    const p = payload;
+    broadcastRoom(room, 'PLAYER_STATE', {
+      id: me.id, m: p.m, x: num(p.x), y: num(p.y), z: num(p.z), h: num(p.h), vx: num(p.vx), vz: num(p.vz), spd: num(p.spd),
+      hp: num(p.hp, 100), prog: num(p.prog), laps: num(p.laps), nitro: !!p.nitro, wrecked: !!p.wrecked,
+      finishTimeSec: p.finishTimeSec == null ? null : num(p.finishTimeSec)
+    }, me.id, true);
+  } else if (type === 'BOT_STATES') {
+    if (sameMatch && room.simId === me.id && Array.isArray(payload.b) && payload.b.length <= 10) broadcastRoom(room, 'BOT_STATES', payload, me.id, true);
+  } else if (type === 'BOT_HIT') {
+    if (sameMatch && me.racing) wsSend(room.sockets.get(room.simId), { type: 'BOT_HIT', payload: { m: payload.m, i: clampInt(payload.i, 0, 9, 0), dmg: Math.min(70, Math.max(0, num(payload.dmg))), side: num(payload.side) < 0 ? -1 : 1, spd: Math.min(150, num(payload.spd)) } });
+  } else if (type === 'HIT_EVENT') {
+    if (sameMatch && me.racing && !me.finished) {
+      const lim = (v) => Math.max(-25, Math.min(25, num(v)));
+      wsSend(room.sockets.get(payload.targetId), { type: 'HIT_EVENT', payload: { m: payload.m, targetId: payload.targetId, by: me.id, attackerName: me.name, dmg: Math.min(35, Math.max(0, num(payload.dmg))), kx: lim(payload.kx), kz: lim(payload.kz) } });
     }
-  } else if (type === 'ADD_BOT_FRIEND' && room.hostId === ws.peerId) {
+  } else if (type === 'RACER_FINISHED') {
+    const id = String(payload && payload.id), bot = /^ai_\d$/.test(id);
+    if (!sameMatch || !(id === me.id || (bot && room.simId === me.id))) return;
+    if (!room.standings.some((r) => r.id === id)) room.standings.push({ id, name: bot ? cleanName(payload.name, 'BOT') : me.name, timeSec: Math.max(0.1, num(payload.timeSec, 0.1)), prog: num(payload.prog), finished: true, isBot: bot });
+    room.standings.sort((a, b) => (room.raceMode === 'timed' && room.mapIdx !== 4 ? b.prog - a.prog : a.timeSec - b.timeSec));
+    broadcastRoom(room, 'RACE_STANDINGS', { m: room.matchId, standings: room.standings });
+    if (id === me.id) { me.finished = true; checkEnd(room); if (room.state !== 'lobby') syncRoom(room); }
+  } else if (type === 'LOADED') {
+    if (sameMatch) {
+      me.loaded = true;
+      if (room.state === 'racing') wsSend(ws, { type: 'GO', payload: { m: room.matchId, inMs: room.goAt - Date.now() } });
+      checkLoaded(room);
+    }
+  } else if (type === 'READY_TOGGLE' && payload) {
+    me.ready = !!payload.ready; syncRoom(room);
+  } else if (type === 'UPDATE_ME' && payload) {
+    if (payload.carIdx != null) me.carIdx = clampInt(payload.carIdx, 0, 9, me.carIdx);
+    if (payload.colorHex) me.colorHex = cleanColor(payload.colorHex, me.colorHex);
+    syncRoom(room);
+  } else if (type === 'AWAY' && payload) {
+    me.away = !!payload.away;
+    if (pickSim(room)) syncRoom(room);
+  } else if (type === 'SET_ROOM' && payload && isHost) {
+    if (room.state !== 'lobby') { roomError(ws, 'Finish this race first.'); return; }
+    if (payload.mapIdx != null) room.mapIdx = clampInt(payload.mapIdx, 0, 6, room.mapIdx);
+    applyRaceSettings(room, payload);
+    syncRoom(room);
+  } else if (type === 'ADD_BOT_FRIEND' && isHost) {
     if (room.members.length < room.maxPlayers) {
-      const fNum = room.members.length + 1;
-      room.members.push({
-        id: 'FRIEND_' + fNum + '_' + crypto.randomInt(10, 99),
-        name: 'FRIEND_0' + fNum,
-        ready: true,
-        isHost: false,
-        carIdx: fNum % 8,
-        colorHex: '#ffd166',
-        live: false
-      });
-      broadcastRoom(room, 'ROOM_SYNC', roomSnapshot(room));
+      const n = room.members.filter((m) => !m.live).length + 1;
+      room.members.push({ id: 'FRIEND_' + n + '_' + crypto.randomInt(1000, 9999), name: uniqueName(room, 'BOT_FRIEND_' + n), ready: true, carIdx: n % 8, colorHex: '#ffd166', live: false });
+      syncRoom(room);
     }
-  } else if ((type === 'START_MATCH' && room.hostId === ws.peerId) || type === 'RESTART_MATCH') {
-    // Only Host updates race mode/laps/timer so non-host Race Again never overwrites Host's settings
-    if (payload && room.hostId === ws.peerId) {
-      if (payload.raceMode) room.raceMode = payload.raceMode === 'timed' ? 'timed' : 'laps';
-      if (payload.raceTargetLaps != null) room.raceTargetLaps = Math.min(10, Math.max(1, parseInt(payload.raceTargetLaps, 10) || 3));
-      if (payload.raceDurationSec != null) room.raceDurationSec = Math.min(900, Math.max(0, parseInt(payload.raceDurationSec, 10) || 0));
-    }
-    room.matchId = (room.matchId || 0) + 1;
-    room.inProgress = true;
-    room.goAt = Date.now() + 5500;
-    room.standings = [];
-    broadcastRoom(room, 'START_MATCH', roomSnapshot(room));
-  } else if (type === 'BOT_STATES' && room.hostId === ws.peerId && payload) {
-    if (payload.matchId != null && room.matchId && payload.matchId !== room.matchId) return;
-    broadcastRoom(room, 'BOT_STATES', payload, ws.peerId);
-  } else if (type === 'BOT_HIT' && payload) {
-    const hostWs = room.sockets.get(room.hostId);
-    if (hostWs && room.hostId !== ws.peerId) wsSend(hostWs, { type: 'BOT_HIT', payload });
-  } else if (type === 'RACER_FINISHED' && payload && payload.id) {
-    if (payload.matchId != null && room.matchId && payload.matchId !== room.matchId) return;
-    if (!room.standings) room.standings = [];
-    const existing = room.standings.find((r) => r.id === payload.id);
-    if (!existing) {
-      room.standings.push({
-        id: String(payload.id),
-        name: String(payload.name || 'RACER').slice(0, 24),
-        timeSec: Number(payload.timeSec) || 0.1,
-        prog: Number(payload.prog) || 0,
-        finished: true,
-        isBot: !!payload.isBot
-      });
-    } else if (payload.timeSec && (!existing.finished || payload.timeSec < existing.timeSec)) {
-      existing.timeSec = Number(payload.timeSec);
-      existing.finished = true;
-    }
-    room.standings.sort((a, b) => {
-      if (a.finished && b.finished) return a.timeSec - b.timeSec;
-      if (a.finished) return -1;
-      if (b.finished) return 1;
-      return b.prog - a.prog;
-    });
-    // Mark room back to joinable once all live humans have finished
-    const liveIds = room.members.filter((m) => m.live).map((m) => m.id);
-    if (liveIds.length > 0 && liveIds.every((lid) => room.standings.some((s) => s.id === lid && s.finished))) {
-      room.inProgress = false;
-        room.goAt = 0;
-    }
-    broadcastRoom(room, 'RACE_STANDINGS', { code: room.code, matchId: room.matchId, standings: room.standings });
-  } else if (type === 'PLAYER_STATE' && payload) {
-    if (payload.matchId != null && room.matchId && payload.matchId !== room.matchId) return;
-    payload.id = ws.peerId;
-    broadcastRoom(room, 'PLAYER_STATE', payload, ws.peerId);
-  } else if (type === 'HIT_EVENT' && payload) {
-    const targetWs = room.sockets.get(payload.targetId);
-    if (targetWs) wsSend(targetWs, { type: 'HIT_EVENT', payload });
+  } else if (type === 'START_MATCH' && isHost && room.state === 'lobby') {
+    const slow = room.members.filter((m) => m.live && !m.offline && !m.ready).map((m) => m.name);
+    if (slow.length) { roomError(ws, 'Waiting for ready: ' + slow.join(', ')); return; }
+    applyRaceSettings(room, payload);
+    startMatch(room);
+  } else if (type === 'REMATCH' || type === 'START_MATCH') {
+    if (room.state === 'lobby') { if (!room.rematchTimer) startMatch(room); return; }
+    if (isHost && payload && payload.force) { startMatch(room); return; }
+    if (!me.finished) return;
+    room.rematch = true;
+    const left = room.members.filter((m) => m.racing && !m.finished).map((m) => m.name);
+    broadcastRoom(room, 'REMATCH_WAIT', { by: me.name, waiting: left });
   } else if (type === 'LEAVE_ROOM') {
-    removeFromRoom(ws);
+    leaveRoom(ws);
   }
 }
 
@@ -310,7 +357,8 @@ function attachWebSocket(req, socket, head) {
     `Sec-WebSocket-Accept: ${accept}\r\n\r\n`
   );
 
-  const ws = { socket, peerId: null, roomCode: null, closed: false, buf: Buffer.alloc(0), fragChunks: [], alive: true };
+  socket.setNoDelay(true);
+  const ws = { socket, peerId: null, roomCode: null, closed: false, buf: Buffer.alloc(0), alive: true, missed: 0 };
   clients.add(ws);
   wsSend(ws, { type: 'HELLO', payload: { ok: true } });
 
@@ -318,7 +366,6 @@ function attachWebSocket(req, socket, head) {
     while (ws.buf.length >= 2) {
       const b0 = ws.buf[0];
       const b1 = ws.buf[1];
-      const fin = (b0 & 0x80) !== 0;
       const opcode = b0 & 0x0f;
       const masked = (b1 & 0x80) !== 0;
       let len = b1 & 0x7f;
@@ -333,7 +380,7 @@ function attachWebSocket(req, socket, head) {
         len = Number(ws.buf.readBigUInt64BE(2));
         offset = 10;
       }
-      if (len > 512 * 1024) { socket.destroy(); return; }
+      if (len > 1024 * 1024) { socket.destroy(); return; }
 
       const frameLen = offset + (masked ? 4 : 0) + len;
       if (ws.buf.length < frameLen) return;
@@ -355,14 +402,8 @@ function attachWebSocket(req, socket, head) {
         wsSendControl(ws, 0xA, payload);
       } else if (opcode === 0xA) {
         ws.alive = true;
-      } else if (opcode === 0x1 || opcode === 0x0) {
-        if (opcode === 0x1) ws.fragChunks = [payload];
-        else ws.fragChunks.push(payload);
-        if (fin) {
-          const full = ws.fragChunks.length === 1 ? ws.fragChunks[0] : Buffer.concat(ws.fragChunks);
-          ws.fragChunks = [];
-          handleMessage(ws, full.toString('utf8'));
-        }
+      } else if (opcode === 0x1) {
+        handleMessage(ws, payload.toString('utf8'));
       }
     }
   }
@@ -382,13 +423,14 @@ function attachWebSocket(req, socket, head) {
     if (ws.closed) return;
     ws.closed = true;
     clients.delete(ws);
-    removeFromRoom(ws);
+    dropSocket(ws);
   };
   socket.on('end', () => { onEnd(); try { socket.end(); } catch (e) {} });
   socket.on('close', onEnd);
   socket.on('error', onEnd);
 }
 
+// Ping every 10 s: keeps Render's proxy open and spots a dead phone within about 20 s
 setInterval(() => {
   for (const ws of clients) {
     if (!ws.alive) {
@@ -398,29 +440,24 @@ setInterval(() => {
     ws.alive = false;
     wsSendControl(ws, 0x9);
   }
-}, 25000);
+}, 10000);
 
+// ==================== HTTP STATIC + HEALTH SERVER ====================
 const server = http.createServer((req, res) => {
   const cleanUrl = (req.url || '/').split('?')[0];
 
   if (cleanUrl === '/api/health') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
-    res.end(JSON.stringify({ ok: true, rooms: rooms.size, players: clients.size }));
+    res.end(JSON.stringify({ ok: true, version: 'v18', rooms: rooms.size, players: clients.size }));
     return;
   }
 
-  let filePath = cleanUrl === '/' ? INDEX_PATH : path.join(__dirname, path.normalize(cleanUrl).replace(/^(\.\.[/\\])+/, ''));
-  if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-    filePath = INDEX_PATH;
-  }
-
-  const ext = path.extname(filePath).toLowerCase();
-  res.writeHead(200, {
-    'Content-Type': MIME[ext] || 'application/octet-stream',
-    'Permissions-Policy': 'gyroscope=*, accelerometer=*, magnetometer=*',
-    'Cache-Control': 'no-cache'
-  });
-  fs.createReadStream(filePath).pipe(res);
+  // Only the game page is public; everything else gets the same page
+  const gz = /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
+  const head = { 'Content-Type': 'text/html; charset=utf-8', 'Permissions-Policy': 'gyroscope=*, accelerometer=*, magnetometer=*', 'Cache-Control': 'no-cache', 'Vary': 'Accept-Encoding' };
+  if (gz) head['Content-Encoding'] = 'gzip';
+  res.writeHead(200, head);
+  res.end(gz ? PAGE_GZ : PAGE);
 });
 
 server.on('upgrade', (req, socket, head) => {
