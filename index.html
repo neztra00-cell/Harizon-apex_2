@@ -6868,11 +6868,12 @@
             const rankReward = finishRank === 1 ? 45 : finishRank === 2 ? 25 : finishRank === 3 ? 12 : 5;
             if (bestLapMs === null || lapMs < bestLapMs) bestLapMs = lapMs;
             audio.sfx('checkpoint');
-            showToast(`LAP ${player1Laps} DONE (${getOrdinal(finishRank)})`, `TIME ${formatTime(lapMs)} • WIN RACE FOR COINS!`);
             addSkill(2500, 'FESTIVAL LAP FINISH');
             raceStartTime = performance.now();
             if (raceMode === 'laps' && player1Laps >= raceTargetLaps) {
-              finishRace(null, totalLapCoins);
+              finishRace();
+            } else {
+              showToast(`LAP ${player1Laps}/${raceTargetLaps} DONE (${getOrdinal(finishRank)})`, `TIME ${formatTime(lapMs)} • FINISH 1ST FOR COINS!`);
             }
           }
         }
