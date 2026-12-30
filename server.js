@@ -81,7 +81,7 @@ const cleanId = (v) => (/^[A-Za-z0-9_]{3,40}$/.test(String(v || '')) ? String(v)
 function roomSnapshot(room) {
   return {
     code: room.code, hostId: room.hostId, simId: room.simId, state: room.state, matchId: room.matchId,
-    maxPlayers: room.maxPlayers, mapIdx: room.mapIdx,
+    maxPlayers: room.maxPlayers, mapIdx: room.mapIdx, pub: !!room.pub,
     raceMode: room.raceMode, raceTargetLaps: room.raceTargetLaps, raceDurationSec: room.raceDurationSec,
     members: room.members.map((m) => ({
       id: m.id, name: m.name, ready: m.ready, isHost: m.id === room.hostId, carIdx: m.carIdx, colorHex: m.colorHex,
@@ -222,12 +222,27 @@ function handleMessage(ws, rawText) {
       code, hostId: pid, simId: pid, state: 'lobby', matchId: 0, goAt: 0, rematch: false, loadTimer: null, rematchTimer: null,
       maxPlayers: clampInt(payload.maxPlayers, 2, 10, 4), mapIdx: clampInt(payload.mapIdx, 0, 6, 0),
       raceMode: 'laps', raceTargetLaps: 3, raceDurationSec: 0,
-      members: [{ id: pid, token: String(payload.token || ''), name: cleanName(payload.name, 'HOST_RACER'), ready: true, carIdx: clampInt(payload.carIdx, 0, 9, 0), colorHex: cleanColor(payload.colorHex, '#ff2a5f'), live: true }],
+      members: [{ id: pid, token: String(payload.token || ''), name: cleanName(payload.name, 'HOST_RACER'), ready: true, carIdx: clampInt(payload.carIdx, 0, 19, 0), colorHex: cleanColor(payload.colorHex, '#ff2a5f'), live: true }],
       standings: [], sockets: new Map([[pid, ws]])
     };
     applyRaceSettings(room, payload);
     rooms.set(code, room);
     syncRoom(room);
+    return;
+  }
+
+  // Public open world: join the fullest one that has a seat, or open a new one
+  if (type === 'JOIN_WORLD' && payload) {
+    let best = null;
+    for (const r of rooms.values()) if (r.pub && r.members.length < r.maxPlayers && (!best || r.members.length > best.members.length)) best = r;
+    if (best) { handleMessage(ws, JSON.stringify({ type: 'JOIN_ROOM', payload: Object.assign({}, payload, { code: best.code }) })); return; }
+    handleMessage(ws, JSON.stringify({ type: 'CREATE_ROOM', payload: Object.assign({}, payload, { maxPlayers: 10, mapIdx: 6 }) }));
+    const r = rooms.get(ws.roomCode);
+    if (!r) return;
+    r.pub = true; r.matchId = 1; r.state = 'racing'; r.goAt = Date.now();
+    r.members.forEach((m) => { m.racing = true; m.loaded = true; });
+    wsSend(ws, { type: 'START_MATCH', payload: roomSnapshot(r) });
+    syncRoom(r);
     return;
   }
 
@@ -262,7 +277,7 @@ function handleMessage(ws, rawText) {
     }
     ws.peerId = pid; ws.roomCode = code;
     const name = uniqueName(room, cleanName(payload.name, 'RACER'), pid);
-    room.members.push({ id: pid, token: String(payload.token || ''), name, ready: false, carIdx: clampInt(payload.carIdx, 0, 9, 0), colorHex: cleanColor(payload.colorHex, '#00f5d4'), live: true });
+    room.members.push({ id: pid, token: String(payload.token || ''), name, ready: false, carIdx: clampInt(payload.carIdx, 0, 19, 0), colorHex: cleanColor(payload.colorHex, '#00f5d4'), live: true });
     room.sockets.set(pid, ws);
     broadcastRoom(room, 'PLAYER_JOINED', { id: pid, name }, pid);
     syncRoom(room);
@@ -287,6 +302,12 @@ function handleMessage(ws, rawText) {
       hp: num(p.hp, 100), prog: num(p.prog), laps: num(p.laps), nitro: !!p.nitro, wrecked: !!p.wrecked,
       finishTimeSec: p.finishTimeSec == null ? null : num(p.finishTimeSec)
     }, me.id, true);
+  } else if (type === 'TEAM') { // open world: invitations, team events and missions between the players of one room
+    if (!sameMatch || !me.racing || room.mapIdx !== 6 || rawText.length > 4096) return;
+    const t = Date.now();
+    if (t - (ws.teamAt || 0) > 1000) { ws.teamAt = t; ws.teamN = 0; }
+    if (++ws.teamN > 40) return;
+    broadcastRoom(room, 'TEAM', Object.assign({}, payload, { id: me.id, name: me.name }), me.id, true);
   } else if (type === 'BOT_STATES') {
     if (sameMatch && room.simId === me.id && Array.isArray(payload.b) && payload.b.length <= 10) broadcastRoom(room, 'BOT_STATES', payload, me.id, true);
   } else if (type === 'BOT_HIT') {
@@ -296,6 +317,8 @@ function handleMessage(ws, rawText) {
       const lim = (v) => Math.max(-25, Math.min(25, num(v)));
       wsSend(room.sockets.get(payload.targetId), { type: 'HIT_EVENT', payload: { m: payload.m, targetId: payload.targetId, by: me.id, attackerName: me.name, dmg: Math.min(35, Math.max(0, num(payload.dmg))), kx: lim(payload.kx), kz: lim(payload.kz) } });
     }
+  } else if (type === 'RACER_FINISHED' && room.mapIdx === 6) {
+    return; // free drive has no finish
   } else if (type === 'RACER_FINISHED') {
     const id = String(payload && payload.id), bot = /^ai_\d$/.test(id);
     if (!sameMatch || !(id === me.id || (bot && room.simId === me.id))) return;
@@ -312,7 +335,7 @@ function handleMessage(ws, rawText) {
   } else if (type === 'READY_TOGGLE' && payload) {
     me.ready = !!payload.ready; syncRoom(room);
   } else if (type === 'UPDATE_ME' && payload) {
-    if (payload.carIdx != null) me.carIdx = clampInt(payload.carIdx, 0, 9, me.carIdx);
+    if (payload.carIdx != null) me.carIdx = clampInt(payload.carIdx, 0, 19, me.carIdx);
     if (payload.colorHex) me.colorHex = cleanColor(payload.colorHex, me.colorHex);
     syncRoom(room);
   } else if (type === 'AWAY' && payload) {
@@ -326,7 +349,7 @@ function handleMessage(ws, rawText) {
   } else if (type === 'ADD_BOT_FRIEND' && isHost) {
     if (room.members.length < room.maxPlayers) {
       const n = room.members.filter((m) => !m.live).length + 1;
-      room.members.push({ id: 'FRIEND_' + n + '_' + crypto.randomInt(1000, 9999), name: uniqueName(room, 'BOT_FRIEND_' + n), ready: true, carIdx: n % 8, colorHex: '#ffd166', live: false });
+      room.members.push({ id: 'FRIEND_' + n + '_' + crypto.randomInt(1000, 9999), name: uniqueName(room, 'BOT_FRIEND_' + n), ready: true, carIdx: n % 20, colorHex: '#ffd166', live: false });
       syncRoom(room);
     }
   } else if (type === 'START_MATCH' && isHost && room.state === 'lobby') {
@@ -335,6 +358,7 @@ function handleMessage(ws, rawText) {
     applyRaceSettings(room, payload);
     startMatch(room);
   } else if (type === 'REMATCH' || type === 'START_MATCH') {
+    if (room.mapIdx === 6 && room.state !== 'lobby') return;
     if (room.state === 'lobby') { if (!room.rematchTimer) startMatch(room); return; }
     if (isHost && payload && payload.force) { startMatch(room); return; }
     if (!me.finished) return;
@@ -448,7 +472,7 @@ const server = http.createServer((req, res) => {
 
   if (cleanUrl === '/api/health') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
-    res.end(JSON.stringify({ ok: true, version: 'v18', rooms: rooms.size, players: clients.size }));
+    res.end(JSON.stringify({ ok: true, version: 'v19', rooms: rooms.size, players: clients.size }));
     return;
   }
 
