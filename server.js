@@ -472,7 +472,7 @@ const server = http.createServer((req, res) => {
 
   if (cleanUrl === '/api/health') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
-    res.end(JSON.stringify({ ok: true, version: 'v19', rooms: rooms.size, players: clients.size }));
+    res.end(JSON.stringify({ ok: true, version: 'v20', rooms: rooms.size, players: clients.size }));
     return;
   }
 

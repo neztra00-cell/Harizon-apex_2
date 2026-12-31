@@ -1,11 +1,11 @@
-# HORIZON APEX V19 — Open World Racing (Render)
+# HORIZON APEX V20 — Open World Racing (Render)
 
 ## Update on Render
 1. In your GitHub repo, replace `index.html`, `server.js`, `package.json` and `README.md` with these files.
 2. Commit. Render deploys by itself (or press **Manual Deploy -> Deploy latest commit**).
 3. Replace `index.html` and `server.js` together. The public world and team events do not work with the old server.
 4. Ask every player to refresh the page once.
-5. Check: the main menu must show **V19** (bottom right), and `your-link/api/health` must show `"version":"v19"`. If not, the old game is still running.
+5. Check: the main menu must show **V20** (bottom right), and `your-link/api/health` must show `"version":"v20"`. If not, the old game is still running.
 
 First-time setup: **New -> Web Service**, Language `Node`, Build Command `echo ok`, Start Command `node server.js`.
 
@@ -44,3 +44,11 @@ Open the Render link -> **Play with friends** -> **Create Online Room** -> share
 - Multiplayer works only from the Render link, not from GitHub Pages or a downloaded file.
 
 Menu font: Barlow Condensed, (c) 2017 The Barlow Project Authors, SIL Open Font License 1.1.
+
+
+## New in V20 — Ultimate Edition
+- **23 Total Cars (3 New God-Tier Vehicles)**: Nightfall Tumbler (440 km/h Jet-Turbine Interceptor, 460 HP), Neon Ronin X (4-Rotor Cyberpunk Drifter, 10,800 RPM), and Goliath 6x6 (Armored 6-Wheel Monster Beast).
+- **3D Police Helicopter + Volumetric Spotlight**: Launches at Heat 3+ with spinning rotors, red/blue strobes, sweeping sky spotlight, and rotor audio.
+- **Cop Takedown Bounties**: Slam police cars to knock them out for +35 Coins, +35% Nitro refill, and Skill Points.
+- **Garage Customization Studio**: Live Neon Underglow (10 styles including animated RGB Rainbow Pulse) + 6 Nitro Plasma Flame colors + High-RPM Exhaust Backfire Gunshot Pops.
+- **360° Photo / Drone Camera Mode**: Pause -> Photo mode (or press `V`) to freeze time, orbit 360°, switch 5 cinema filters, and download PNG snapshots.
