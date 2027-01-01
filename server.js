@@ -228,7 +228,7 @@ function handleMessage(ws, rawText) {
       code, hostId: pid, simId: pid, state: 'lobby', matchId: 0, goAt: 0, rematch: false, loadTimer: null, rematchTimer: null,
       maxPlayers: clampInt(payload.maxPlayers, 2, 10, 4), mapIdx: clampInt(payload.mapIdx, 0, 6, 0),
       raceMode: 'laps', raceTargetLaps: 3, raceDurationSec: 0,
-      members: [{ id: pid, token: String(payload.token || ''), name: cleanName(payload.name, 'HOST_RACER'), ready: true, carIdx: clampInt(payload.carIdx, 0, 22, 0), colorHex: cleanColor(payload.colorHex, '#ff2a5f'), live: true }],
+      members: [{ id: pid, token: String(payload.token || ''), name: cleanName(payload.name, 'HOST_RACER'), ready: true, carIdx: clampInt(payload.carIdx, 0, 23, 0), colorHex: cleanColor(payload.colorHex, '#ff2a5f'), live: true }],
       standings: [], sockets: new Map([[pid, ws]])
     };
     applyRaceSettings(room, payload);
@@ -283,7 +283,7 @@ function handleMessage(ws, rawText) {
     }
     ws.peerId = pid; ws.roomCode = code;
     const name = uniqueName(room, cleanName(payload.name, 'RACER'), pid);
-    room.members.push({ id: pid, token: String(payload.token || ''), name, ready: false, carIdx: clampInt(payload.carIdx, 0, 22, 0), colorHex: cleanColor(payload.colorHex, '#00f5d4'), live: true });
+    room.members.push({ id: pid, token: String(payload.token || ''), name, ready: false, carIdx: clampInt(payload.carIdx, 0, 23, 0), colorHex: cleanColor(payload.colorHex, '#00f5d4'), live: true });
     room.sockets.set(pid, ws);
     broadcastRoom(room, 'PLAYER_JOINED', { id: pid, name }, pid);
     syncRoom(room);
@@ -486,7 +486,7 @@ const server = http.createServer((req, res) => {
 
   if (cleanUrl === '/api/health') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
-    res.end(JSON.stringify({ ok: true, version: 'v22', rooms: rooms.size, players: clients.size }));
+    res.end(JSON.stringify({ ok: true, version: 'v26', rooms: rooms.size, players: clients.size }));
     return;
   }
 
