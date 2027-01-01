@@ -6,6 +6,8 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Horizon Apex" />
+  <meta name="format-detection" content="telephone=no" />
   <meta name="theme-color" content="#0a0c12" />
   <title>HORIZON APEX — Open-World 3D Festival Racing</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1027,6 +1029,32 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
       display: none !important;
     }
 
+  </style>
+  <style id="v27-safari-ios-css">
+    html, body {
+      height: 100%;
+      height: 100dvh;
+      height: -webkit-fill-available;
+      overscroll-behavior: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw !important;
+      height: 100dvh !important;
+      height: -webkit-fill-available !important;
+      touch-action: none;
+    }
+    @supports (padding: env(safe-area-inset-left)) {
+      #hud, #top-bar, #top-right {
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
+      }
+    }
   </style>
 </head>
 <body>
@@ -3422,21 +3450,29 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
           <div class="set-acts"><button data-act="btn-race">Start / End Race</button><button data-act="btn-leave-hud" style="border-color:rgba(255,0,110,0.65);color:#ff6b9d;">Leave to Menu</button><button data-act="btn-maps">Maps</button><button data-act="btn-garage">Garage</button><button data-act="btn-rooms">Room lobby</button><button data-act="btn-multi">2P split</button><button data-act="btn-reset">Reset car</button><button data-act="btn-hide-ui">Hide HUD</button><button data-act="defaults">Default settings</button></div>
         </section>
         <section class="set-pane" id="pane-credits">
-          <div style="text-align:center;padding:12px 6px 8px;">
-            <div style="display:inline-block;padding:4px 12px;border-radius:999px;background:linear-gradient(90deg,#ff006e,#ff9f1c);color:#fff;font-size:10px;font-weight:900;letter-spacing:2px;margin-bottom:12px;">HORIZON APEX • V21</div>
-            <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:14px 12px;margin-bottom:10px;">
-              <div style="font-size:10px;font-weight:800;letter-spacing:1.8px;color:#38bdf8;margin-bottom:4px;">MADE BY &amp; IDEA BY</div>
-              <div style="font-size:20px;font-weight:900;letter-spacing:1.2px;color:#ffffff;">ABIR SHARMA</div>
+          <div style="text-align:center;padding:10px 6px 8px;">
+            <div style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(0,245,212,0.12);border:1px solid rgba(0,245,212,0.4);color:#00f5d4;font-size:10px;font-weight:800;letter-spacing:2px;margin-bottom:10px;">HORIZON APEX • CREDITS</div>
+            <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:10px;margin-bottom:8px;">
+              <div style="font-size:10px;font-weight:800;letter-spacing:1.8px;color:#00f5d4;margin-bottom:3px;">MADE BY</div>
+              <div style="font-size:18px;font-weight:900;letter-spacing:1.2px;color:#ffffff;">ABIR SHARMA</div>
             </div>
-            <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:14px 12px;margin-bottom:10px;">
-              <div style="font-size:10px;font-weight:800;letter-spacing:1.8px;color:#a855f7;margin-bottom:4px;">GRAPHIC DESIGN BY</div>
-              <div style="font-size:19px;font-weight:900;letter-spacing:1px;color:#ffffff;">ABHISHEK SHARMA &amp; PARTH SHARMA</div>
+            <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:10px;margin-bottom:8px;">
+              <div style="font-size:10px;font-weight:800;letter-spacing:1.8px;color:#38bdf8;margin-bottom:3px;">DESIGNED &amp; IDEA BY</div>
+              <div style="font-size:15px;font-weight:900;letter-spacing:1px;color:#ffffff;">ABHISHEK SHARMA &amp; PARTH SHARMA</div>
             </div>
-            <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:14px 12px;margin-bottom:12px;">
-              <div style="font-size:10px;font-weight:800;letter-spacing:1.8px;color:#ff9f1c;margin-bottom:4px;">STUDIO</div>
-              <div style="font-size:21px;font-weight:900;letter-spacing:3px;color:#ffffff;">KAP STUDIO</div>
+            <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:10px;margin-bottom:8px;">
+              <div style="font-size:10px;font-weight:800;letter-spacing:1.8px;color:#ff9f1c;margin-bottom:3px;">STUDIO</div>
+              <div style="font-size:20px;font-weight:900;letter-spacing:3px;color:#ffffff;">KKAP STUDIOS</div>
             </div>
-            <div style="font-size:11px;color:rgba(255,255,255,0.52);">© KAP STUDIO • All Rights Reserved</div>
+            <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:10px;margin-bottom:8px;">
+              <div style="font-size:10px;font-weight:800;letter-spacing:1.8px;color:#00f5d4;margin-bottom:3px;">FOUNDER &amp; CEO • KKAP STUDIOS</div>
+              <div style="font-size:17px;font-weight:900;letter-spacing:1.2px;color:#ffffff;">ABIR SHARMA</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:10px;margin-bottom:8px;">
+              <div style="font-size:10px;font-weight:800;letter-spacing:1.8px;color:#38bdf8;margin-bottom:3px;">CO-FOUNDER • KKAP STUDIOS</div>
+              <div style="font-size:17px;font-weight:900;letter-spacing:1.2px;color:#ffffff;">KARTIK</div>
+            </div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.52);">© KKAP STUDIOS • All Rights Reserved</div>
           </div>
         </section>
       </div>
@@ -3478,7 +3514,7 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
   <div id="garage-modal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-head">
-        <div class="modal-title">HORIZON SHOWROOM</div><button id="btn-rev-garage" type="button" style="padding:7px 14px;border-radius:999px;border:1.5px solid rgba(255,159,28,0.75);background:linear-gradient(90deg,rgba(255,0,110,0.85),rgba(255,159,28,0.85));color:#fff;font-size:11px;font-weight:900;letter-spacing:1.2px;cursor:pointer;">REV ENGINE</button><button id="btn-horn-garage" type="button" style="padding:7px 12px;border-radius:999px;border:1.5px solid rgba(56,189,248,0.75);background:rgba(15,23,42,0.88);color:#38bdf8;font-size:11px;font-weight:900;letter-spacing:1px;cursor:pointer;">HORN</button>
+        <div class="modal-title">HORIZON SHOWROOM</div><button id="btn-rev-garage" type="button" style="padding:7px 14px;border-radius:999px;border:1.5px solid rgba(255,159,28,0.75);background:linear-gradient(90deg,rgba(255,0,110,0.85),rgba(255,159,28,0.85));color:#fff;font-size:11px;font-weight:900;letter-spacing:1.2px;cursor:pointer;">REV ENGINE</button><button id="btn-horn-garage" type="button" style="padding:7px 12px;border-radius:999px;border:1.5px solid rgba(56,189,248,0.75);background:rgba(15,23,42,0.88);color:#38bdf8;font-size:11px;font-weight:900;letter-spacing:1px;cursor:pointer;">HORN</button><button id="btn-repair-tires-garage" type="button" style="display:none;padding:7px 13px;border-radius:999px;border:1.5px solid rgba(239,68,68,0.9);background:linear-gradient(90deg,rgba(220,38,38,0.9),rgba(234,88,12,0.9));color:#fff;font-size:11px;font-weight:900;letter-spacing:1px;cursor:pointer;box-shadow:0 0 12px rgba(239,68,68,0.45);">REPAIR TIRES</button>
         <div class="modal-coins">YOUR COINS: <span id="garage-coins">0</span></div>
         <button id="btn-min-garage" type="button" style="padding:7px 13px;border-radius:999px;border:1.5px solid rgba(0,245,212,0.75);background:rgba(15,23,42,0.88);color:#00f5d4;font-size:11px;font-weight:900;letter-spacing:1px;cursor:pointer;">HIDE MENU &#9662;</button>
         <button id="btn-close-garage" class="hud-btn active">Back to Road</button>
@@ -9345,7 +9381,7 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
       const spec = CARS[currentCarIdx] || CARS[0];
       phys.maxHp = spec.durability || 130;
       phys.maxHp = (CARS[currentCarIdx] && CARS[currentCarIdx].durability) || 130; phys.hp = phys.maxHp;
-      if (typeof repairPlayerTires === "function") repairPlayerTires(false);
+      if (typeof onWorld === "function" && onWorld() && !netMatch && !raceActive) { if (typeof loadFlatTiresForCar === "function") loadFlatTiresForCar(); } else if (typeof repairPlayerTires === "function") { repairPlayerTires(false, false); }
       updateHPBarUI();
     }
     function damageCar(amount, hitX, hitZ) {
@@ -10770,7 +10806,7 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
       const btn = document.getElementById('btn-race');
       const hud = document.getElementById('race-hud');
       if (raceActive) {
-        if (typeof polStop === 'function' && POL && POL.on) polStop();
+        if (typeof polStop === 'function' && POL && POL.on) polStop(); if (typeof repairPlayerTires === 'function') repairPlayerTires(false); phys.hp = phys.maxHp; if (typeof updateHPBarUI === 'function') updateHPBarUI();
         ensureOwnedCarForRace('RACE');
         raceCpIdx = 1;
         player1Laps = 0;
@@ -10857,6 +10893,10 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
       return false;
     }
     function equipCar(idx, isFreeRoamTry) {
+      if (typeof POL !== 'undefined' && POL.on) {
+        showToast('POLICE CHASE!', 'ESCAPE POLICE FIRST TO SWITCH CARS!');
+        return;
+      }
       const spec = CARS[idx];
       const owned = ownedCars.has(spec.id);
       if (!owned && (raceActive || activeRoom || (typeof onWorld === 'function' && onWorld()))) {
@@ -10865,7 +10905,7 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
       }
       currentCarIdx = idx;
       if (owned) lastOwnedCarIdx = idx;
-      rebuildPlayerCar(idx);
+      rebuildPlayerCar(idx); if (typeof onWorld === 'function' && onWorld() && !netMatch && !raceActive) loadFlatTiresForCar(spec.id); else updateGarageRepairBtn();
       document.getElementById('car-name-hud').textContent = spec.name;
       document.getElementById('car-meta-hud').textContent = owned ? spec.cls : `${spec.cls} • FREE ROAM`;
       syncCarDurability();
@@ -10976,7 +11016,7 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
         if (scene.environment) { const box = el.querySelector('.car-preview-box'), t = thumbs[c.id + c.color]; if (t) box.appendChild(t); else setTimeout(() => { if (box.isConnected && !box.firstChild) box.appendChild(carThumb(idx)); }, 30 + idx * 45); }
         bindFastTap(el, (ev) => {
           if (ev && ev.target && ev.target.closest && ev.target.closest('button')) return;
-          previewCarIdx = idx;
+          previewCarIdx = idx; if (typeof updateGarageRepairBtn === 'function') updateGarageRepairBtn();
           eng.rev(c.id); if (idx !== undefined) rebuildPlayerCar(idx); // show the real body shape, not only the colour
           showToast('3D SHOWROOM PREVIEW', `${c.name} • ${isOwned ? 'OWNED' : 'FREE ROAM ACCESS / ' + (isTaskCar ? c.specialTask.label : c.price.toLocaleString() + ' COINS')}`);
         }, false);
@@ -11392,8 +11432,12 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
     function toggleGarage(force) {
       const modal = document.getElementById('garage-modal');
       const open = force !== undefined ? force : !modal.classList.contains('open');
+      if (open && typeof POL !== 'undefined' && POL.on) {
+        showToast('POLICE CHASE!', 'CANNOT CHANGE CAR DURING POLICE CHASE!');
+        return;
+      }
       garageOpen = open;
-      if (open) {
+      if (open) { if (typeof updateGarageRepairBtn === 'function') updateGarageRepairBtn();
         document.getElementById('maps-modal').classList.remove('open');
         document.getElementById('rooms-modal').classList.remove('open');
         previewCarIdx = currentCarIdx;
@@ -11753,7 +11797,7 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
       $('finish-modal').classList.remove('open'); $('spectate-bar').classList.remove('show');
       if (r.mapIdx === 6) { await joinConvoy(r, seq); return; }
       raceMode = r.raceMode; raceTargetLaps = r.raceTargetLaps || 3; raceDurationSec = r.raceDurationSec || 0;
-      netMatch = r.matchId; netWaiting = true; netWaitAt = performance.now();
+      netMatch = r.matchId; netWaiting = true; netWaitAt = performance.now(); if (typeof polStop === 'function' && POL && POL.on) polStop(); if (typeof repairPlayerTires === 'function') repairPlayerTires(false); phys.hp = phys.maxHp; if (typeof updateHPBarUI === 'function') updateHPBarUI();
       clearRemotePlayers(); raceFinished = false; p1FinishTimeSec = null; serverStandings = [];
       if (!started) enterGameView();
       if (needRebuild) { needRebuild = false; raceActive = false; await applyQuality(); if (seq !== launchSeq || !netMatch) return; }
@@ -11782,7 +11826,7 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
     }
     // Free drive with friends: no start, no finish. Anybody can drop in later
     async function joinConvoy(r, seq) {
-      if (raceActive) toggleRace(false); const fresh = !started; raceFinished = false; p1FinishTimeSec = null; serverStandings = []; spectateTarget = null; togglePause(false); netMatch = r.matchId; netWaiting = false; raceCountdownActive = false; clearRemotePlayers(); if (!started) enterGameView();
+      if (raceActive) toggleRace(false); const fresh = !started; raceFinished = false; p1FinishTimeSec = null; serverStandings = []; spectateTarget = null; togglePause(false); netMatch = r.matchId; netWaiting = false; raceCountdownActive = false; clearRemotePlayers(); if (typeof repairPlayerTires === 'function') repairPlayerTires(false); phys.hp = phys.maxHp; if (typeof updateHPBarUI === 'function') updateHPBarUI(); if (!started) enterGameView();
       if (!onWorld()) { await travelTo(6); if (seq !== launchSeq || !netMatch) return; } if (W.ev) wEndEvent(true); if (POL.on) polStop();
       const slot = r.members.findIndex((m) => m.id === myPeerId); wPlace(phys, slot % 2 ? 4.4 : -3, 128 - slot * 7, Math.PI); camHeading = Math.PI; wGrassStep(phys.x, phys.z, true); updateChunks(); convoySync(activeRoom || r); syncBotMode(); if (fresh) radio.start();
       if (!r.pub) showToast(`ROOM ${r.code}`, 'FREE DRIVE WITH FRIENDS'); sendNetPacket('LOADED', { m: netMatch, id: myPeerId }); if (activeRoom && activeRoom.local && amHost()) localReady(myPeerId);
@@ -12089,13 +12133,34 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
       try { if (!isTouch || !screen.orientation) return; if (settings.landscape && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); else if (screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
     }
     let fsBusy = 0;
+    let iosFsTipShown = false;
     function goFullscreen(on) {
       if (on && performance.now() - fsBusy < 800) return; if (on) fsBusy = performance.now();
-      const d = document.documentElement, req = d.requestFullscreen || d.webkitRequestFullscreen;
+      const d = document.documentElement;
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isStandalone = !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
       try {
-        if (on && fsEl()) lockLandscape();
-        else if (on && req) { const p = req.call(d, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { if (settings.fullscreen) lockLandscape(); else goFullscreen(false); }).catch(() => {}); }
-        else if (!on && fsEl()) { const p = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (p && p.catch) p.catch(() => {}); }
+        if (on && fsEl()) {
+          lockLandscape();
+        } else if (on && d.requestFullscreen) {
+          const p = d.requestFullscreen({ navigationUI: 'hide' });
+          if (p && p.then) p.then(() => { if (settings.fullscreen) lockLandscape(); else goFullscreen(false); }).catch(() => { try { d.requestFullscreen(); } catch (_) {} });
+        } else if (on && d.webkitRequestFullscreen) {
+          // Safari / iPadOS requires zero-arg webkitRequestFullscreen()
+          d.webkitRequestFullscreen();
+          lockLandscape();
+        } else if (on && isIOS) {
+          // iPhone Safari fallback: collapse URL bar + edge-to-edge 100dvh viewport
+          window.scrollTo(0, 1);
+          if (typeof onResize === 'function') setTimeout(onResize, 120);
+          if (!isStandalone && !iosFsTipShown && typeof showToast === 'function') {
+            iosFsTipShown = true;
+            showToast('IOS SAFARI FULLSCREEN', 'TAP SHARE → ADD TO HOME SCREEN FOR TRUE FULLSCREEN');
+          }
+        } else if (!on && fsEl()) {
+          const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+          if (exitFn) { const p = exitFn.call(document); if (p && p.catch) p.catch(() => {}); }
+        }
       } catch (e) {}
     }
     let rotHold = false, rotSkip = false, rotAt = 0;
@@ -12250,7 +12315,7 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
     }
     async function travelTo(idx, names) {
       if (pz) togglePause(false); sendAway(true);
-      if (typeof polStop === 'function' && POL && POL.on) polStop(); raceActive = false; raceCountdownActive = false; ['race-hud','wrong-way-banner','finish-modal'].forEach(id => { const el = $(id); if (el) el.classList.remove('active','show','open'); }); const lb0 = $('leaderboard-panel'); if (lb0) lb0.style.display = 'none';
+      if (typeof polStop === 'function' && POL && POL.on) polStop(); raceActive = false; if (idx === 6 && !netMatch) { if (typeof loadFlatTiresForCar === 'function') loadFlatTiresForCar(); } else { if (typeof repairPlayerTires === 'function') repairPlayerTires(false, false); } phys.hp = phys.maxHp; if (typeof updateHPBarUI === 'function') updateHPBarUI(); raceCountdownActive = false; ['race-hud','wrong-way-banner','finish-modal'].forEach(id => { const el = $(id); if (el) el.classList.remove('active','show','open'); }); const lb0 = $('leaderboard-panel'); if (lb0) lb0.style.display = 'none';
       if (W.ev) wEndEvent(true); if (onWorld()) { W.cars.forEach(wDropCar); W.cars = []; wSiren(999); }
       loading = true; currentMapIdx = idx; bestLapMs = null; if (fx.skid) { const at = fx.skid.m.geometry.attributes.position; at.array.fill(0); at.needsUpdate = true; fx.skid.last = [null, null]; } L.show(idx); L.set(0.02, 'Travelling'); await nextFrame();
       if (settings.quality === 'auto' && TIERS[Math.min(detectedTier, autoTierCap)] !== GFX.name) { setupRenderer(); rebuildCars(); }
@@ -12859,7 +12924,8 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
     function wTravel(x, z, h) { if (POL.on) { showToast('POLICE CHASE', 'LOSE THEM FIRST'); return; } wFade(() => { if (W.ev) wEndEvent(true); wPlace(phys, x, z, h || 0); if (h == null) wToRoad(phys); camHeading = phys.heading; wGrassStep(phys.x, phys.z, true); updateChunks(); W.cars.forEach((c) => { c.dead = 1; }); wNextSky(); }); }
 
     // ---------- hills, jumps, water, solid things ----------
-    function wRampH(x, z) { for (let i = 0; i < W.ramps.length; i++) { const r = W.ramps[i], dx = x - r.x, dz = z - r.z, a = dx * r.fx + dz * r.fz; if (a < 0 || a > r.L) continue; if (Math.abs(dx * r.fz - dz * r.fx) > r.w / 2) continue; return r.y0 + (r.y1 - r.y0) * (a / r.L) + r.H * Math.pow(a / r.L, 1.25); } return -1e9; }
+    function wRampInfo(x, z) { for (let i = 0; i < W.ramps.length; i++) { const r = W.ramps[i], dx = x - r.x, dz = z - r.z, a = dx * r.fx + dz * r.fz; if (a < -0.8 || a > r.L + 0.6) continue; if (Math.abs(dx * r.fz - dz * r.fx) > r.w / 2 + 0.5) continue; const t = clamp(a / r.L, 0, 1); return { r, t, h: r.y0 + (r.y1 - r.y0) * t + r.H * Math.pow(t, 1.25) }; } return null; }
+    function wRampH(x, z) { const ri = wRampInfo(x, z); return ri ? ri.h : -1e9; }
     function wSurface(x, z) { const h = wHeight(x, z); return W.ramps.length ? Math.max(h, wRampH(x, z)) : h; }
     // Vertical movement on every map: wheels follow the ground until it drops away faster than gravity can pull the car down
     const HOP_G = 21;
@@ -12868,7 +12934,14 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
       if (p.lastG === undefined || mv > 4 + Math.hypot(p.vx, p.vz) * dt * 2 || Math.abs(p.y - gy) > 60) { p.y = p.lastG = gy; p.vy = 0; p.grounded = true; p.airtime = 0; }
       const y1 = p.y + p.vy * dt - 0.5 * HOP_G * dt * dt, v1 = p.vy - HOP_G * dt;
       if (y1 <= gy + 0.03) {
-        const slope = clamp((gy - p.lastG) / dt, -28, world ? 13 : 9), hit = slope - v1; if (me && p.airtime > 0.35) wLanded(p, hit); else if (p.airtime > 0.2) p.squat = clamp(hit * 0.012, 0, 0.14);
+        const ri = world ? wRampInfo(p.x, p.z) : null;
+        const maxUp = ri ? 26 : (world ? 16 : 9);
+        let slope = clamp((gy - p.lastG) / dt, -28, maxUp);
+        if (ri && ri.t > 0.65) {
+          const fwdSpd = p.vx * ri.r.fx + p.vz * ri.r.fz;
+          if (fwdSpd > 14) slope = Math.max(slope, Math.min(25, fwdSpd * 0.34));
+        }
+        const hit = slope - v1; if (me && p.airtime > 0.35) wLanded(p, hit); else if (p.airtime > 0.2) p.squat = clamp(hit * 0.012, 0, 0.14);
         p.y = gy; p.vy = slope; p.grounded = true; p.airtime = 0;
       } else { p.y = y1; p.vy = v1; if (y1 - gy > 0.4) { if (p.grounded && me) { W.jx = p.x; W.jz = p.z; } p.grounded = false; p.airtime += dt; } else p.grounded = true; }
       if (world && p.grounded && p.speed > 1) { const fx = Math.sin(p.heading), fz = Math.cos(p.heading), gr = clamp((wSurface(p.x + fx * 2, p.z + fz * 2) - wSurface(p.x - fx * 2, p.z - fz * 2)) / 4, -0.9, 0.9), rd = p.onRoad ? 0.35 : 1; p.vx -= fx * gr * 9 * rd * dt; p.vz -= fz * gr * 9 * rd * dt; }
@@ -12984,7 +13057,7 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
       W_EVENTS.forEach((e) => { const p = e.at ? W.nodes[e.at] : W.nodes[e.nodes[0]]; let x = p[0], z = p[1]; if (!e.rt && e.nodes) e.rt = wMakeRoute(e.nodes, e.loop); if (e.rt) { const q = e.rt.pts[Math.min(e.rt.pts.length - 1, 5)]; x = q.x; z = q.z; } let tr = 0; while (W.spots.some((s) => Math.hypot(s.x - x, s.z - z) < 34) && tr < 12 && e.rt) { tr++; const q = e.rt.pts[Math.min(e.rt.pts.length - 1, 5 + tr * 5)]; x = q.x; z = q.z; } add({ id: e.id, n: e.n, k: e.k, x, z, ev: e, r: 13 }); });
       W_TRAPS.forEach(([id, n, rd, s, goal]) => { const p = wRoadAt(rd, s); add({ id, n, k: 'trap', x: p.x, z: p.z, goal, r: 14, unit: 'km/h', hw: p.hw }); wArch(p, 'SPEED TRAP', '#c98a12'); });
       W_ZONES.concat(W_DZONES).forEach(([id, n, rd, a, b, goal], i) => { const k = i < W_ZONES.length ? 'zone' : 'dzone', p = wRoadAt(rd, a), q = wRoadAt(rd, b); add({ id, n, k, x: p.x, z: p.z, x2: q.x, z2: q.z, goal, r: 13, unit: k === 'zone' ? 'km/h' : 'pts', len: b - a, rd: p.r, sa: a, sb: b }); [p, q].forEach((g) => wArch(g, k === 'zone' ? 'SPEED ZONE' : 'DRIFT ZONE', k === 'zone' ? '#d97706' : '#7c3aed')); });
-      W_JUMPS.forEach(([id, n, x, z, deg, goal]) => { const h = deg * Math.PI / 180, fx = Math.sin(h), fz = Math.cos(h), L = 17, w = 8.5, y0 = wHeight(x, z), y1 = wHeight(x + fx * L, z + fz * L); W.ramps.push({ x, z, fx, fz, L, w, H: 3.1, y0, y1, id }); add({ id, n, k: 'jump', x: x - fx * 14, z: z - fz * 14, goal, r: 12, unit: 'm', fx, fz, rx: x, rz: z, h }); wRampMesh(x, z, h, L, w, 3.1, y0, y1); });
+      W_JUMPS.forEach(([id, n, x, z, deg, goal]) => { const h = deg * Math.PI / 180, fx = Math.sin(h), fz = Math.cos(h), L = 19, w = 10.5, H = 4.2, y0 = wHeight(x, z), y1 = wHeight(x + fx * L, z + fz * L); W.ramps.push({ x, z, fx, fz, L, w, H, y0, y1, id }); add({ id, n, k: 'jump', x: x - fx * 14, z: z - fz * 14, goal, r: 14, unit: 'm', fx, fz, rx: x, rz: z, h }); wRampMesh(x, z, h, L, w, H, y0, y1); });
       W_BARNS.forEach(([id, x, z, car]) => { add({ id, n: 'HIDDEN CAR', k: 'barn', x, z, car, r: 15 }); if (!ws.barns.includes(id)) wBarnMesh(x, z); }); add({ id: 'fest', n: 'FESTIVAL', k: 'fest', x: 3, z: 100, r: 0 });
       // Bonus boards, always in the same places
       const r = seeded(991), bc = newCanvas(256, 148), q = bc.getContext('2d'); q.fillStyle = '#b3124f'; q.fillRect(0, 0, 256, 148); q.strokeStyle = '#fff'; q.lineWidth = 7; q.strokeRect(9, 9, 238, 130); q.fillStyle = '#fff'; q.font = 'italic 900 78px Inter, Arial, sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('+XP', 124, 80); const bt = finishTex(new THREE.CanvasTexture(bc), false), bm = new THREE.MeshLambertMaterial({ map: bt, emissiveMap: bt, emissive: 0x777777 }), bg = mergeGeos([boxPart(3, 1.75, 0.14, 0, 1.5, 0, 0xffffff), boxPart(0.12, 1, 0.12, -1, 0.4, 0, 0xffffff), boxPart(0.12, 1, 0.12, 1, 0.4, 0, 0xffffff)]);
@@ -13210,7 +13283,7 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
     function polStop() { if (!POL.on) return; POL.on = false; POL.cool = 12; wSiren(999); W.gps = null; if (W.hideCol) W.hideCol.visible = false; POL.raidHide = null; if (W.hides) W.hides.forEach((h) => { h.shut = 0; h.compromised = false; }); document.body.classList.remove('chased'); if (POL.free) $('race-hud').classList.remove('active'); W.cars.forEach((c) => { if (c.kind === 'cop') c.leave = 1; }); }
     function polOver(win) {
       const t = Math.round(POL.t), heat = Math.floor(POL.heat), free = POL.free, e = W.ev; if (!free) { polStop(); W.cars.forEach((c) => { if (c.kind === 'cop') c.dead = 1; }); const g = [999, 150, 85], s = win ? (POL.gave ? 1 : 1 + (t <= g[1] ? 1 : 0) + (t <= g[2] ? 1 : 0)) : 0; if (win) ws.best[e.id] = Math.min(ws.best[e.id] || 999, t); wEventOver(e, s, win, win ? 'ESCAPED' : 'BUSTED', win ? `${e.n}   ${t} s` : e.n); return; }
-      polStop(); if (typeof repairPlayerTires === "function") repairPlayerTires(false); if (win) { const n = 60 + heat * 40; addCoins(n); wXP(200 + heat * 100); wBanner('ESCAPED', `You lost the police  +${n} coins`, 0, false, true); wTone([523, 659, 784, 1046], 0.11, 0.2); } else { const n = Math.min(coins, 100 + heat * 60); coins -= n; saveProgress(); updateCoinDisplays(); wBanner('BUSTED', n ? `Fine: ${n} coins` : 'Let off with a warning', 0, false, true); wTone([300, 220], 0.2, 0.2); phys.vx *= 0.2; phys.vz *= 0.2; }
+      polStop(); if (phys.flatCount > 0) showToast("FLAT TIRES!", "VISIT GARAGE TO REPAIR ALL TIRES (200 COINS)"); if (win) { const n = 60 + heat * 40; addCoins(n); wXP(200 + heat * 100); wBanner('ESCAPED', `You lost the police  +${n} coins`, 0, false, true); wTone([523, 659, 784, 1046], 0.11, 0.2); } else { const n = Math.min(coins, 100 + heat * 60); coins -= n; saveProgress(); updateCoinDisplays(); wBanner('BUSTED', n ? `Fine: ${n} coins` : 'Let off with a warning', 0, false, true); wTone([300, 220], 0.2, 0.2); phys.vx *= 0.2; phys.vz *= 0.2; }
     }
     function polStep(dt) {
       POL.cool = Math.max(0, POL.cool - dt); const kmh = phys.speed * 3.6, H = W.hides || [];
@@ -13240,7 +13313,7 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
         } else if (phys.speed > 4 && !me.shut) {
           POL.raidHide = null; wHint('Stop here', 0.3);
         } else {
-          if (!me.shut && typeof repairPlayerTires === 'function' && phys.flatCount > 0) repairPlayerTires(true);
+          /* Flat tires require paid Garage repair (500 Coins/tire) */
           me.shut = 1; POL.raidHide = null; POL.hide += dt;
           const n = Math.ceil(10 - POL.hide); if (n !== POL.n) { POL.n = n; wTone([420], 0, 0.08); }
           wHint(`HIDING  ${Math.max(0, 10 - POL.hide).toFixed(1)}`, 0.3);
@@ -13251,7 +13324,23 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
       // guide to the nearest hideout
       POL.gT = (POL.gT || 0) - dt; if (!me && POL.gT <= 0) { POL.gT = 1.2; let b = null, bd = 1e9; H.forEach((h) => { const dx = h.mx - phys.x, dz = h.mz - phys.z, d = Math.hypot(dx, dz), f = (dx * Math.sin(phys.heading) + dz * Math.cos(phys.heading)) / (d || 1), q = d * (f < -0.2 && phys.speed > 15 ? 1.7 : 1) * (h === POL.h ? 0.62 : 1); if (q < bd && !(d < 130 && POL.vis && h !== POL.h)) { bd = q; b = h; } }); if (b && (b !== POL.h || !W.gps)) { POL.h = b; wGPS(b.mx, b.mz, b.name); W.gps.pol = 1; W.gps.pts.push({ x: b.ex, z: b.ez }, { x: b.x, z: b.z }); W.hideCol.position.set(b.x, wHeight(b.x, b.z), b.z); } } if (W.hideCol) W.hideCol.visible = !me;
       // caught when boxed in and slow
-      const close = cops.some((c) => c.ko <= 0 && Math.hypot(c.x - phys.x, c.z - phys.z) < 10); POL.bust = clamp(POL.bust + (close && phys.speed < 5 && !(me && me.shut) ? dt / 4.2 : -dt / 1.2), 0, 1); if (POL.bust > 0.08 && !(me && me.shut)) wHint(`BUSTED IN ${Math.max(0, (1 - POL.bust) * 4.2).toFixed(1)}  Keep moving`, 0.25); if (POL.bust >= 1 || phys.wrecked) { polOver(false); return; }
+      const pRefX = phys.x;
+      const pRefZ = phys.z;
+      POL.ramDmgCd = Math.max(0, (POL.ramDmgCd || 0) - dt);
+      if (POL.ramDmgCd <= 0 && !phys.wrecked) {
+        const hitCop = cops.find((c) => c.ko <= 0 && Math.hypot(c.x - pRefX, c.z - pRefZ) < 4.5);
+        if (hitCop) {
+          POL.ramDmgCd = 0.72;
+          const ramDmg = Math.max(9, Math.min(24, Math.round(10 + Math.abs(hitCop.spd || 14) * 0.38)));
+          phys.hp = Math.max(0, phys.hp - ramDmg);
+          phys.shakeAmt = Math.min(0.75, Math.max(phys.shakeAmt || 0, 0.38));
+          updateHPBarUI();
+          spawnSparks(pRefX, phys.y + 0.55, pRefZ, 12, 10, '#ff4d6d');
+          showToast(`POLICE RAM! -${ramDmg} HP`, `HP ${Math.round(phys.hp)}/${phys.maxHp}`);
+          if (phys.hp <= 0) { triggerCarExplosion(); polOver(false); return; }
+        }
+      }
+      const close = cops.some((c) => c.ko <= 0 && Math.hypot(c.x - pRefX, c.z - pRefZ) < 10); POL.bust = clamp(POL.bust + (close && phys.speed < 5 && !(me && me.shut) ? dt / 4.2 : -dt / 1.2), 0, 1); if (POL.bust > 0.08 && !(me && me.shut)) wHint(`BUSTED IN ${Math.max(0, (1 - POL.bust) * 4.2).toFixed(1)}  Keep moving`, 0.25); if (POL.bust >= 1 || phys.wrecked) { polOver(false); return; }
       setText('race-pos-label', 'POLICE'); setText('race-pos', '★'.repeat(Math.floor(POL.heat))); setText('race-lap-label', me ? 'HIDEOUT' : 'HIDEOUT'); setText('race-cp', me ? 'INSIDE' : POL.h ? `${Math.round(Math.hypot(POL.h.mx - phys.x, POL.h.mz - phys.z) / 10) * 10} m` : ''); setText('race-time-label', me && me.shut ? 'HIDDEN' : POL.seen ? 'CHASED' : 'SEARCHING'); setText('race-time', me && me.shut ? Math.max(0, 10 - POL.hide).toFixed(1) : formatTime(POL.t * 1000)); wSiren(me && me.shut ? POL.near * 2.2 + 40 : POL.near, POL.seen);
     }
     // Steering for one police car: returns where to aim, how fast, how sharply
@@ -13620,7 +13709,7 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
     function pzSync() {
       const net = !!(netMatch && activeRoom), ev = !!W.ev, wd = onWorld(); setText('pz-t', net ? (wd ? 'Free drive' : 'Online race') : 'Paused'); $('w-pause').classList.toggle('net', net);
       const show = (id, v, t) => { $(id).style.display = v ? '' : 'none'; if (t) setText(id, t); };
-      show('pz-again', (!net && (raceActive || ev || !wd)) || (wd && !ev && !!W.last && !POL.on), wd && !ev && W.last ? 'Replay ' + T_NAME(W.last.n) : raceActive || ev ? (ev && W.ev.k !== 'race' ? 'Restart event' : 'Restart race') : 'Start race'); show('pz-team', net && wd && !ev); show('pz-map', (!net || wd) && !(wd && ev) && !POL.on, wd ? 'Map' : 'Change track'); show('pz-gar', !raceActive && !ev); show('pz-leave', 1, ev ? 'Leave event' : net ? 'Leave room' : 'Main menu'); show('pz-room', !ev && (!raceActive || !!activeRoom));
+      show('pz-again', (!net && (raceActive || ev || !wd)) || (wd && !ev && !!W.last && !POL.on), wd && !ev && W.last ? 'Replay ' + T_NAME(W.last.n) : raceActive || ev ? (ev && W.ev.k !== 'race' ? 'Restart event' : 'Restart race') : 'Start race'); show('pz-team', net && wd && !ev); show('pz-map', (!net || wd) && !(wd && ev) && !POL.on, wd ? 'Map' : 'Change track'); show('pz-gar', !raceActive && !ev && !POL.on); show('pz-leave', 1, ev ? 'Leave event' : net ? 'Leave room' : 'Main menu'); show('pz-room', !ev && (!raceActive || !!activeRoom));
       setText('pz-lv', $('tt-lvl').textContent); setText('pz-sr', $('tt-stars').textContent); setText('pz-cn', $('title-coins-val').textContent); setText('pz-sc', totalScore.toLocaleString());
       const R = $('pz-rows'); if (!R.children.length) PZ_ROWS.forEach((r) => { const b = document.createElement('button'); b.innerHTML = `<span>${r[0]}</span><b></b>`; b.addEventListener('click', () => { r[2](); pzSync(); setTimeout(pzSync, 400); }); R.appendChild(b); }); PZ_ROWS.forEach((r, i) => { R.children[i].lastChild.textContent = r[1](); }); kerbDraw($('w-pause'));
     }
@@ -14133,7 +14222,7 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
       x.font = 'italic 900 84px Inter, Arial, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle';
       x.fillStyle = '#ffffff'; x.fillText('HORIZON APEX', 74, 104);
       x.font = '800 34px Inter, Arial, sans-serif';
-      x.fillStyle = '#cbd5e1'; x.fillText('FESTIVAL GARAGE  •  KAP STUDIO', 78, 178);
+      x.fillStyle = '#cbd5e1'; x.fillText('FESTIVAL GARAGE  •  KKAP STUDIOS', 78, 178);
       const tex = finishTex(new THREE.CanvasTexture(c), true);
       tex.userData = { keep: true };
       return tex;
@@ -14351,13 +14440,82 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
       if (cnt) cnt.textContent = `${n}/4`;
     }
 
-    function repairPlayerTires(notify) {
+    const HA_FLAT_KEY = 'ha_flat_tires_v1';
+    function getSavedFlatMap() {
+      try { return JSON.parse(localStorage.getItem(HA_FLAT_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+    function saveFlatTiresForCar(carId) {
+      try {
+        const id = carId || (CARS[currentCarIdx] && CARS[currentCarIdx].id);
+        if (!id) return;
+        const map = getSavedFlatMap();
+        const cnt = (phys.flatTires || []).filter(Boolean).length;
+        if (cnt > 0) map[id] = phys.flatTires.slice(0, 4);
+        else delete map[id];
+        localStorage.setItem(HA_FLAT_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+    function loadFlatTiresForCar(carId) {
+      const id = carId || (CARS[currentCarIdx] && CARS[currentCarIdx].id);
+      const map = getSavedFlatMap();
+      const saved = id && Array.isArray(map[id]) ? map[id] : [false, false, false, false];
+      phys.flatTires = [!!saved[0], !!saved[1], !!saved[2], !!saved[3]];
+      phys.tireHits = phys.flatTires.map((f) => f ? 2 : 0);
+      phys.flatCount = phys.flatTires.filter(Boolean).length;
+      phys.tirePull = ((phys.flatTires[0] ? -1 : 0) + (phys.flatTires[1] ? 1 : 0) + (phys.flatTires[2] ? -0.5 : 0) + (phys.flatTires[3] ? 0.5 : 0)) * 0.28;
+      updateV21TireHUD();
+      updateGarageRepairBtn();
+    }
+    function updateGarageRepairBtn() {
+      const btn = document.getElementById('btn-repair-tires-garage');
+      if (!btn) return;
+      const spec = CARS[typeof previewCarIdx === 'number' ? previewCarIdx : currentCarIdx] || CARS[currentCarIdx];
+      const map = getSavedFlatMap();
+      const saved = spec && Array.isArray(map[spec.id]) ? map[spec.id] : ((spec && CARS[currentCarIdx] && spec.id === CARS[currentCarIdx].id) ? (phys.flatTires || []) : []);
+      const flats = saved.filter(Boolean).length;
+      if (flats > 0) {
+        const cost = 200;
+        btn.style.display = 'inline-block';
+        btn.textContent = `REPAIR TIRES (${flats} FLAT • ${cost} COINS)`;
+      } else {
+        btn.style.display = 'none';
+      }
+    }
+    function repairTiresInGarage() {
+      const spec = CARS[typeof previewCarIdx === 'number' ? previewCarIdx : currentCarIdx] || CARS[currentCarIdx];
+      if (!spec) return;
+      const map = getSavedFlatMap();
+      const saved = Array.isArray(map[spec.id]) ? map[spec.id] : ((CARS[currentCarIdx] && spec.id === CARS[currentCarIdx].id) ? (phys.flatTires || []) : []);
+      const flats = saved.filter(Boolean).length;
+      if (flats <= 0) { updateGarageRepairBtn(); return; }
+      const cost = 200;
+      if (coins < cost) {
+        showToast('NOT ENOUGH COINS!', `NEED 200 COINS TO REPAIR ALL TIRES`);
+        return;
+      }
+      coins -= cost;
+      saveProgress();
+      if (typeof syncCoins === 'function') syncCoins();
+      const gc = document.getElementById('garage-coins'); if (gc) gc.textContent = coins;
+      const pzCn = document.getElementById('pz-cn'); if (pzCn) pzCn.textContent = coins;
+      delete map[spec.id];
+      try { localStorage.setItem(HA_FLAT_KEY, JSON.stringify(map)); } catch (e) {}
+      if (CARS[currentCarIdx] && spec.id === CARS[currentCarIdx].id) {
+        repairPlayerTires(false, true);
+      }
+      updateGarageRepairBtn();
+      showToast('TIRES REPAIRED!', `PAID ${cost} COINS (${flats} TIRE${flats > 1 ? 'S' : ''} FIXED)`);
+    }
+
+    function repairPlayerTires(notify, clearSaved) {
       const hadFlats = (phys.flatCount || 0) > 0;
       phys.flatTires = [false, false, false, false];
       phys.tireHits = [0, 0, 0, 0];
       phys.flatCount = 0;
       phys.tirePull = 0;
+      if (clearSaved) saveFlatTiresForCar();
       updateV21TireHUD();
+      updateGarageRepairBtn();
       if (notify && hadFlats) showToast('TIRES REPAIRED!', 'FRESH RUBBER FITTED');
     }
 
@@ -14404,7 +14562,7 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
     function damagePlayerFromBullet(dmg, aimTire) {
       if (!started || phys.wrecked || raceFinished) return;
       const spec = CARS[currentCarIdx] || CARS[0];
-      const finalDmg = Math.max(1, Math.round(dmg * (spec.armor || 0.85)));
+      const finalDmg = Math.max(7, Math.round(dmg * 1.45 * (spec.armor || 0.85)));
       phys.hp = Math.max(0, phys.hp - finalDmg);
       phys.shakeAmt = Math.min(0.65, Math.max(phys.shakeAmt, 0.22));
       updateHPBarUI();
@@ -14418,6 +14576,7 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
           if (phys.tireHits[ti] >= 2) {
             phys.flatTires[ti] = true;
             phys.flatCount = phys.flatTires.filter(Boolean).length;
+            saveFlatTiresForCar();
             phys.tirePull = ((phys.flatTires[0] ? -1 : 0) + (phys.flatTires[1] ? 1 : 0) + (phys.flatTires[2] ? -0.5 : 0) + (phys.flatTires[3] ? 0.5 : 0)) * 0.28;
             phys.shakeAmt = Math.max(phys.shakeAmt, 0.55);
             playV21TirePop();
@@ -14457,8 +14616,11 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
         b.life -= dt;
         b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
         b.m.position.set(b.x, b.y, b.z);
-        const hitDist = Math.hypot(b.x - phys.x, b.z - phys.z);
-        const hitY = Math.abs(b.y - (phys.y + 0.65));
+        const tgtX = phys.x;
+        const tgtY = phys.y;
+        const tgtZ = phys.z;
+        const hitDist = Math.hypot(b.x - tgtX, b.z - tgtZ);
+        const hitY = Math.abs(b.y - (tgtY + 0.65));
         if (hitDist < 2.25 && hitY < 1.55) {
           damagePlayerFromBullet(b.dmg, b.aimTire);
           scene.remove(b.m);
@@ -14475,161 +14637,290 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
     function ensureV20Chopper() {
       if (v20Chopper) return v20Chopper;
       const g = new THREE.Group();
-      const hullM = new THREE.MeshStandardMaterial({ color: 0x0c1322, metalness: 0.68, roughness: 0.28 });
-      const whiteM = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.25, roughness: 0.42 });
-      const darkM = new THREE.MeshStandardMaterial({ color: 0x1a1f29, metalness: 0.72, roughness: 0.36 });
-      const metalM = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.85, roughness: 0.24 });
-      const glassM = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, metalness: 0.92, roughness: 0.08, transparent: true, opacity: 0.82 });
-      const accentM = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
 
-      // POLICE side decal texture
+      // === GTA V POLICE MAVERICK (AS350/H125) MATERIALS ===
+      const blackM  = new THREE.MeshStandardMaterial({ color: 0x0b0f17, metalness: 0.55, roughness: 0.24 });
+      const whiteM  = new THREE.MeshStandardMaterial({ color: 0xf4f7fb, metalness: 0.22, roughness: 0.28 });
+      const darkM   = new THREE.MeshStandardMaterial({ color: 0x161c26, metalness: 0.65, roughness: 0.36 });
+      const chromeM = new THREE.MeshStandardMaterial({ color: 0xdbe4ee, metalness: 0.88, roughness: 0.18 });
+      const glassM  = new THREE.MeshStandardMaterial({ color: 0x93c5fd, metalness: 0.35, roughness: 0.08, transparent: true, opacity: 0.32, side: THREE.DoubleSide });
+      const cabinM  = new THREE.MeshStandardMaterial({ color: 0x0a0d14, roughness: 0.88, metalness: 0.08 });
+      const seatM   = new THREE.MeshStandardMaterial({ color: 0x1f242d, roughness: 0.72, metalness: 0.12 });
+
+      // Crisp White-Outlined Italic POLICE texture for BLACK tail boom (matches reference photo!)
       if (!v21ChopperTex) {
-        const c = newCanvas(256, 64), x = c.getContext('2d');
-        x.fillStyle = '#f1f5f9'; x.fillRect(0, 0, 256, 64);
-        x.fillStyle = '#1d4ed8'; x.fillRect(0, 48, 256, 10);
-        x.fillStyle = '#f59e0b'; x.fillRect(0, 58, 256, 6);
-        x.font = 'italic 900 38px Inter, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-        x.fillStyle = '#0f172a'; x.fillText('POLICE', 128, 26);
+        const c = newCanvas(512, 96), x = c.getContext('2d');
+        x.clearRect(0, 0, 512, 96);
+        x.font = 'italic 900 66px Inter, Arial, sans-serif';
+        x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.lineWidth = 6; x.strokeStyle = '#ffffff';
+        x.strokeText('POLICE', 256, 50);
+        x.fillStyle = '#0b0f17';
+        x.fillText('POLICE', 256, 50);
         v21ChopperTex = finishTex(new THREE.CanvasTexture(c), false);
         v21ChopperTex.userData = { keep: true };
       }
-      const decalM = new THREE.MeshStandardMaterial({ map: v21ChopperTex, metalness: 0.2, roughness: 0.45 });
+      const tailDecalM = new THREE.MeshBasicMaterial({ map: v21ChopperTex, transparent: true, side: THREE.DoubleSide });
 
-      // Sculpted aerodynamic main cabin fuselage (rounded cylinder/egg profile)
-      const mainFuse = new THREE.Mesh(new THREE.SphereGeometry(1.18, 20, 14), hullM);
-      mainFuse.scale.set(0.96, 0.88, 2.25); mainFuse.position.set(0, 0.08, 0.25); g.add(mainFuse);
+      // Crisp Black POLICE texture for lower white belly
+      const bc = newCanvas(256, 64), bx = bc.getContext('2d');
+      bx.clearRect(0, 0, 256, 64);
+      bx.font = 'italic 900 40px Inter, Arial, sans-serif';
+      bx.textAlign = 'center'; bx.textBaseline = 'middle';
+      bx.fillStyle = '#0b0f17';
+      bx.fillText('POLICE', 128, 34);
+      const bellyTex = finishTex(new THREE.CanvasTexture(bc), false);
+      bellyTex.userData = { keep: true };
+      const bellyDecalM = new THREE.MeshBasicMaterial({ map: bellyTex, transparent: true, side: THREE.DoubleSide });
 
-      // White painted mid-fuselage doors with POLICE livery on both sides
+      // 1. FRONT BLACK NOSE & CLEAR GLASS COCKPIT (with pillars so seated pilots are clearly visible!)
+      const noseBase = new THREE.Mesh(new THREE.SphereGeometry(0.92, 18, 12), blackM);
+      noseBase.scale.set(1.02, 0.56, 1.38); noseBase.position.set(0, -0.44, 2.05); g.add(noseBase);
+
+      // Cockpit floor & rear cabin floor (white outer lip + dark interior)
+      const floorWhite = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.16, 3.25), whiteM);
+      floorWhite.position.set(0, -0.64, 0.65); g.add(floorWhite);
+      const floorIn = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.08, 3.05), cabinM);
+      floorIn.position.set(0, -0.54, 0.68); g.add(floorIn);
+
+      // Transparent wrap-around cockpit windshield + black A-pillars & roof brow
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(1.04, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), glassM);
+      canopy.scale.set(0.98, 0.88, 1.48); canopy.position.set(0, -0.05, 1.52); canopy.rotation.x = 0.22; g.add(canopy);
+      // Black windshield center strut + side A-pillars + brow roof
+      const centerPillar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.05, 0.08), blackM);
+      centerPillar.position.set(0, 0.24, 2.48); centerPillar.rotation.x = -0.58; g.add(centerPillar);
+      [-0.92, 0.92].forEach((sx) => {
+        const aPillar = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.15, 0.16), blackM);
+        aPillar.position.set(sx, 0.12, 1.85); aPillar.rotation.x = -0.42; g.add(aPillar);
+        const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.24, 0.18), blackM);
+        bPillar.position.set(sx, 0.06, 0.92); g.add(bPillar);
+        // Front lower black door frame beside pilots
+        const frontDoor = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.42, 1.12), blackM);
+        frontDoor.position.set(sx * 1.02, -0.36, 1.48); g.add(frontDoor);
+      });
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.16, 0.95), blackM);
+      brow.position.set(0, 0.72, 1.40); g.add(brow);
+
+      // Chin-mounted FLIR / Spotlight gimbal ball under the black nose!
+      const flirMount = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.22, 10), darkM);
+      flirMount.position.set(0, -0.78, 2.55); g.add(flirMount);
+      const flirBall = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), blackM);
+      flirBall.position.set(0, -0.96, 2.58); g.add(flirBall);
+      const flirLens = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 12), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
+      flirLens.rotation.x = Math.PI / 2; flirLens.position.set(0, -0.96, 2.80); g.add(flirLens);
+
+      // 2. PURE GLOSSY WHITE UPPER ENGINE COWLING & REAR CABIN SECTION (leaving WIDE OPEN SIDE DOORWAY!)
+      const upperCowling = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.72, 2.38), whiteM);
+      upperCowling.position.set(0, 0.94, -0.05); g.add(upperCowling);
+      const cowlingFront = new THREE.Mesh(new THREE.SphereGeometry(0.84, 16, 12), whiteM);
+      cowlingFront.scale.set(0.98, 0.45, 1.15); cowlingFront.position.set(0, 0.98, 0.95); g.add(cowlingFront);
+      const cowlingBack = new THREE.Mesh(new THREE.SphereGeometry(0.82, 16, 12), whiteM);
+      cowlingBack.scale.set(0.96, 0.62, 1.10); cowlingBack.position.set(0, 0.86, -1.18); g.add(cowlingBack);
+
+      // Rear white cabin bulkhead (behind the open doorway — open doorway spans z = -0.25 to +0.88!)
+      const rearWhiteBody = new THREE.Mesh(new THREE.BoxGeometry(1.94, 1.28, 1.18), whiteM);
+      rearWhiteBody.position.set(0, 0.02, -0.82); g.add(rearWhiteBody);
+      const rearBackCurve = new THREE.Mesh(new THREE.SphereGeometry(0.98, 16, 12), whiteM);
+      rearBackCurve.scale.set(0.98, 0.78, 0.95); rearBackCurve.position.set(0, 0.04, -1.36); g.add(rearBackCurve);
+
+      // Rear side white window frames, turbine intake vents & lower white belly POLICE decals
       [-1, 1].forEach((s) => {
-        const door = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.72, 2.25), decalM);
-        door.position.set(s * 1.07, -0.05, 0.15); g.add(door);
-        // Side cabin window
-        const win = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.44, 1.05), glassM);
-        win.position.set(s * 1.09, 0.36, 0.10); g.add(win);
+        const rearWin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.48, 0.68), darkM);
+        rearWin.position.set(s * 0.98, 0.16, -0.78); g.add(rearWin);
+        const rearWinIn = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.40, 0.58), whiteM);
+        rearWinIn.position.set(s * 0.985, 0.16, -0.78); g.add(rearWinIn);
+        const intake = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.10, 12), darkM);
+        intake.rotation.z = Math.PI / 2; intake.position.set(s * 0.84, 0.86, -0.95); g.add(intake);
+        // Lower white belly POLICE text
+        const bDecal = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.24), bellyDecalM);
+        bDecal.position.set(s * 0.99, -0.42, -0.75);
+        bDecal.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
+        g.add(bDecal);
       });
 
-      // Curved wrap-around tinted cockpit canopy + center strut
-      const canopy = new THREE.Mesh(new THREE.SphereGeometry(1.06, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), glassM);
-      canopy.scale.set(0.96, 0.84, 1.65); canopy.position.set(0, 0.12, 1.28); canopy.rotation.x = 0.26; g.add(canopy);
-      const noseCone = new THREE.Mesh(new THREE.SphereGeometry(0.86, 16, 10), hullM);
-      noseCone.scale.set(0.98, 0.58, 1.32); noseCone.position.set(0, -0.34, 1.98); g.add(noseCone);
-      const noseStripe = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.10, 0.48), whiteM);
-      noseStripe.position.set(0, -0.22, 2.65); g.add(noseStripe);
+      // Turbine exhaust nozzle pointing out the back of the white cowling
+      const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.23, 0.75, 12), darkM);
+      exhaust.rotation.x = Math.PI / 2 - 0.15; exhaust.position.set(0, 0.84, -1.95); g.add(exhaust);
 
-      // Upper twin-turbine engine cowling & twin angled exhaust pipes
-      const cowling = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.66, 2.75, 14), hullM);
-      cowling.rotation.x = Math.PI / 2; cowling.position.set(0, 0.96, -0.35); g.add(cowling);
-      [-0.32, 0.32].forEach((ex) => {
-        const exh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.68, 10), metalM);
-        exh.rotation.x = Math.PI / 2 + 0.15; exh.position.set(ex, 0.98, -1.82); g.add(exh);
-      });
+      // Dark recessed rear interior wall inside the open doorway
+      const interiorWall = new THREE.Mesh(new THREE.BoxGeometry(1.72, 1.18, 0.10), cabinM);
+      interiorWall.position.set(0, 0.04, -0.22); g.add(interiorWall);
 
-      // Realistic tapered cylindrical tail boom
-      const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.42, 5.2, 12), hullM);
-      boom.rotation.x = Math.PI / 2; boom.position.set(0, 0.38, -4.35); g.add(boom);
-      const boomStripe = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 1.6, 12), whiteM);
-      boomStripe.rotation.x = Math.PI / 2; boomStripe.position.set(0, 0.38, -4.8); g.add(boomStripe);
+      // 3. GLOSSY BLACK TAPERED TAIL BOOM + WHITE-OUTLINED ITALIC "POLICE" + SWEPT TAIL FIN
+      const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.48, 5.2, 14), blackM);
+      boom.rotation.x = Math.PI / 2; boom.position.set(0, 0.28, -4.15); g.add(boom);
 
-      // Horizontal tail stabilizer wings + endplates
-      const hStab = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.08, 0.56), hullM);
-      hStab.position.set(0, 0.38, -5.55); g.add(hStab);
-      [-1.22, 1.22].forEach((sx) => {
-        const ep = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.48, 0.52), whiteM);
-        ep.position.set(sx, 0.42, -5.55); g.add(ep);
-      });
-
-      // Swept vertical tail fin + Fenestron shrouded tail rotor guard
-      const vFin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.75, 0.92), hullM);
-      vFin.position.set(0, 0.98, -6.92); vFin.rotation.x = -0.22; g.add(vFin);
-      const vFinTip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.32, 0.65), whiteM);
-      vFinTip.position.set(0, 1.72, -7.12); g.add(vFinTip);
-      const shroud = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.085, 8, 18), whiteM);
-      shroud.rotation.y = Math.PI / 2; shroud.position.set(0, 0.56, -6.82); g.add(shroud);
-
-      // Spinning 4-blade tail rotor inside shroud
-      const tRotor = new THREE.Group(); tRotor.position.set(0.14, 0.56, -6.82);
-      const tb1 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.96, 0.12), darkM);
-      const tb2 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.96), darkM);
-      tRotor.add(tb1, tb2); g.add(tRotor);
-
-      // Tubular landing skids with 4 angled mounting struts + curved front tips
+      // White-outlined italic POLICE lettering on BOTH sides of the black tail boom!
       [-1, 1].forEach((s) => {
-        const skid = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.4, 8), darkM);
-        skid.rotation.x = Math.PI / 2; skid.position.set(s * 1.18, -1.24, 0.25); g.add(skid);
-        const skidTip = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.65, 8), darkM);
-        skidTip.rotation.x = Math.PI / 2 - 0.52; skidTip.position.set(s * 1.18, -1.08, 2.66); g.add(skidTip);
-        [-0.75, 1.25].forEach((sz) => {
-          const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.98, 8), darkM);
-          strut.position.set(s * 0.94, -0.84, sz); strut.rotation.z = s * -0.42; g.add(strut);
+        const tDecal = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 0.46), tailDecalM);
+        tDecal.position.set(s * 0.36, 0.30, -3.55);
+        tDecal.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
+        g.add(tDecal);
+      });
+
+      // Horizontal stabilizer fins
+      const hStab = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.07, 0.46), blackM);
+      hStab.position.set(0, 0.28, -5.85); g.add(hStab);
+
+      // Tall swept black vertical tail fin with crisp white vertical stripe (matches photo!)
+      const vFin = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.85, 0.62), blackM);
+      vFin.position.set(0, 0.68, -6.55); vFin.rotation.x = -0.32; g.add(vFin);
+      const vFinStripe = new THREE.Mesh(new THREE.BoxGeometry(0.135, 1.72, 0.10), whiteM);
+      vFinStripe.position.set(0, 0.68, -6.48); vFinStripe.rotation.x = -0.32; g.add(vFinStripe);
+
+      // Curved tail-skid guard loop underneath tail boom
+      const tailSkid = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.032, 8, 16, Math.PI), darkM);
+      tailSkid.rotation.y = Math.PI / 2; tailSkid.rotation.z = Math.PI;
+      tailSkid.position.set(0, -0.05, -5.65); g.add(tailSkid);
+
+      // 4. METALLIC SILVER LANDING SKIDS + BOARDING STEPS BELOW OPEN DOORWAY
+      [-1.08, 1.08].forEach((sx) => {
+        const skid = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 4.35, 10), chromeM);
+        skid.rotation.x = Math.PI / 2; skid.position.set(sx, -1.28, 0.52); g.add(skid);
+        const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.42, 8), chromeM);
+        tip.rotation.x = 1.15; tip.position.set(sx, -1.16, 2.82); g.add(tip);
+        [1.45, -0.65].forEach((sz) => {
+          const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.78, 8), darkM);
+          strut.position.set(sx * 0.88, -0.94, sz); strut.rotation.z = sx > 0 ? 0.28 : -0.28; g.add(strut);
         });
+        // Boarding step right below open doorway
+        const step = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.05, 0.72), chromeM);
+        step.position.set(sx * 0.96, -1.04, 0.35); g.add(step);
       });
 
-      // Main rotor mast + hub + 4 realistic swept blades with yellow tips + translucent blur disc
-      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.58, 10), metalM);
-      mast.position.set(0, 1.44, 0.15); g.add(mast);
-      const rotor = new THREE.Group(); rotor.position.set(0, 1.72, 0.15);
-      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.18, 12), darkM);
+      // 5. MAIN 3-BLADE ROTOR & TAIL ROTOR
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.48, 10), darkM);
+      mast.position.set(0, 1.48, 0.15); g.add(mast);
+      const rotor = new THREE.Group();
+      rotor.position.set(0, 1.72, 0.15);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.14, 12), darkM);
       rotor.add(hub);
-      for (let i = 0; i < 4; i++) {
-        const bGrp = new THREE.Group(); bGrp.rotation.y = (i * Math.PI) / 2;
-        const blade = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.045, 0.28), darkM);
-        blade.position.set(2.9, 0, 0); bGrp.add(blade);
-        const tip = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.05, 0.29), accentM);
-        tip.position.set(5.48, 0, 0); bGrp.add(tip);
-        rotor.add(bGrp);
+      for (let b = 0; b < 3; b++) {
+        const bg = new THREE.Group();
+        bg.rotation.y = (b * Math.PI * 2) / 3;
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.035, 5.2), darkM);
+        blade.position.z = 2.65; bg.add(blade);
+        const tip = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.04, 0.38), whiteM);
+        tip.position.z = 5.05; bg.add(tip);
+        rotor.add(bg);
       }
-      const blurDisc = new THREE.Mesh(
-        new THREE.CircleGeometry(5.65, 28),
-        new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })
-      );
-      blurDisc.rotation.x = -Math.PI / 2; blurDisc.position.y = 0.01;
-      rotor.add(blurDisc);
       g.add(rotor);
 
-      // Under-nose FLIR / Searchlight Gimbal Turret
-      const gimbal = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), darkM);
-      gimbal.position.set(0, -0.78, 2.25); g.add(gimbal);
-      const lens = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff8dc }));
-      lens.position.set(0, -0.84, 2.46); g.add(lens);
-
-      // Police strobes (Red/Blue) + tail anti-collision beacon
-      const redL = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff1e2e }));
-      redL.position.set(-1.12, -0.52, 1.35); g.add(redL);
-      const bluL = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshBasicMaterial({ color: 0x2563eb }));
-      bluL.position.set(1.12, -0.52, 1.35); g.add(bluL);
-      const tailBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff1e2e }));
-      tailBeacon.position.set(0, 1.92, -7.12); g.add(tailBeacon);
-
-      // Volumetric Spotlight Cone + Illuminated Floating Dust Motes inside the Light Beam!
-      const coneGeo = new THREE.ConeGeometry(9.2, 54, 24, 1, true);
-      coneGeo.translate(0, -27, 0);
-      const coneMat = new THREE.MeshBasicMaterial({ color: 0xfff6d6, transparent: true, opacity: 0.19, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
-      const cone = new THREE.Mesh(coneGeo, coneMat);
-      cone.position.set(0, -0.84, 2.35);
-      const innerGeo = new THREE.ConeGeometry(4.4, 52, 18, 1, true);
-      innerGeo.translate(0, -26, 0);
-      const innerCone = new THREE.Mesh(innerGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
-      cone.add(innerCone);
-      const dCount = 240, dPos = new Float32Array(dCount * 3);
-      for (let i = 0; i < dCount; i++) {
-        const hFrac = 0.06 + Math.random() * 0.92;
-        const radMax = hFrac * 8.6;
-        const r = Math.sqrt(Math.random()) * radMax;
-        const ang = Math.random() * Math.PI * 2;
-        dPos[i * 3] = Math.cos(ang) * r;
-        dPos[i * 3 + 1] = -hFrac * 52;
-        dPos[i * 3 + 2] = Math.sin(ang) * r;
+      const tRotor = new THREE.Group();
+      tRotor.position.set(0.22, 0.56, -6.58);
+      for (let b = 0; b < 2; b++) {
+        const tb = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.15, 0.12), darkM);
+        tb.rotation.x = b * Math.PI / 2; tRotor.add(tb);
       }
-      const dustGeo = new THREE.BufferGeometry();
-      dustGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
-      const dustMat = new THREE.PointsMaterial({ color: 0xfff2c2, size: 0.42, map: shared.glow, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
-      const dustPts = new THREE.Points(dustGeo, dustMat);
-      cone.add(dustPts);
-      g.add(cone);
+      g.add(tRotor);
+
+      // 6. POLICE STROBE LIGHTS + VOLUMETRIC SEARCHLIGHT CONE
+      const redL = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff2244 }));
+      redL.position.set(0, 1.56, -6.68); g.add(redL);
+      const bluL = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshBasicMaterial({ color: 0x00b4ff }));
+      bluL.position.set(0, -0.76, -1.25); g.add(bluL);
+      const tailBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.10, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      tailBeacon.position.set(0, 0.25, -6.85); g.add(tailBeacon);
+
+      const spotMat = new THREE.MeshBasicMaterial({ color: 0xeef6ff, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+      const spotCone = new THREE.Mesh(new THREE.ConeGeometry(5.5, 28, 20, 1, true), spotMat);
+      spotCone.position.set(0, -14.8, 2.58); g.add(spotCone);
+      const groundSpot = new THREE.Mesh(new THREE.CircleGeometry(5.5, 24), new THREE.MeshBasicMaterial({ color: 0xeef6ff, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }));
+      groundSpot.rotation.x = -Math.PI / 2; groundSpot.visible = false; scene.add(groundSpot);
+      const dustPts = null;
+
+      // 7. SEATED POLICE CREW INSIDE THE HELICOPTER (2 Front Pilots + 2 Seated SWAT Gunners INSIDE Open Doorway!)
+      const uniM   = new THREE.MeshStandardMaterial({ color: 0x0f1d36, roughness: 0.65, metalness: 0.12 });
+      const vestM  = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.55, metalness: 0.22 });
+      const skinM  = new THREE.MeshStandardMaterial({ color: 0xd9a074, roughness: 0.72, metalness: 0.02 });
+      const helmM  = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.45 });
+      const gogM   = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.15, metalness: 0.85 });
+      const gunM   = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.35, metalness: 0.82 });
+      const badgeM = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+      const muzzleM = new THREE.MeshBasicMaterial({ color: 0xffb703, transparent: true, opacity: 0.95 });
+
+      // Two black leather front seats + 2 Seated Police Pilots inside the clear front windshield!
+      [-0.42, 0.42].forEach((px) => {
+        // Leather bucket seat
+        const sBack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.68, 0.12), seatM);
+        sBack.position.set(px, -0.04, 1.06); g.add(sBack);
+        const sBase = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.10, 0.48), seatM);
+        sBase.position.set(px, -0.36, 1.28); g.add(sBase);
+
+        // Seated Pilot officer
+        const pilot = new THREE.Group();
+        pilot.position.set(px, -0.32, 1.22);
+        const pTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.48, 10), uniM);
+        pTorso.position.y = 0.26; pilot.add(pTorso);
+        const pVest = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.30, 0.22), vestM);
+        pVest.position.y = 0.28; pilot.add(pVest);
+        const pHead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), skinM);
+        pHead.position.y = 0.60; pilot.add(pHead);
+        const pHelm = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), helmM);
+        pHelm.position.y = 0.62; pilot.add(pHelm);
+        const pVisor = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.07, 0.10), gogM);
+        pVisor.position.set(0, 0.61, 0.10); pilot.add(pVisor);
+        g.add(pilot);
+      });
+
+      // Two Seated SWAT Police Door Gunners sitting INSIDE the wide open middle cabin doorway!
+      const gunners = [];
+      [-1, 1].forEach((side) => {
+        const officer = new THREE.Group();
+        // Seated cleanly INSIDE the open doorway (z = 0.30, x = side * 0.56 so full torso is INSIDE cabin!)
+        officer.position.set(side * 0.56, -0.44, 0.30);
+        officer.rotation.y = side * (Math.PI / 2);
+
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.20, 0.50, 10), uniM);
+        torso.position.y = 0.28; officer.add(torso);
+        const vest = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.25), vestM);
+        vest.position.y = 0.30; officer.add(vest);
+        const badge = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.03), badgeM);
+        badge.position.set(-0.08, 0.38, 0.14); officer.add(badge);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 12, 10), skinM);
+        head.position.y = 0.64; officer.add(head);
+        const helm = new THREE.Mesh(new THREE.SphereGeometry(0.155, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), helmM);
+        helm.position.y = 0.66; officer.add(helm);
+        const gog = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.07, 0.09), gogM);
+        gog.position.set(0, 0.65, 0.11); officer.add(gog);
+
+        // Seated legs resting on the cabin floor / doorway edge
+        [-0.10, 0.10].forEach((lx) => {
+          const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.065, 0.38, 8), uniM);
+          thigh.rotation.x = Math.PI / 2; thigh.position.set(lx, 0.04, 0.20); officer.add(thigh);
+          const calf = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.40, 8), uniM);
+          calf.position.set(lx, -0.16, 0.38); officer.add(calf);
+          const boot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, 0.20), vestM);
+          boot.position.set(lx, -0.38, 0.42); officer.add(boot);
+        });
+
+        // Aiming arms + tactical carbine rifle pointing out the open doorway
+        const gunPivot = new THREE.Group();
+        gunPivot.position.set(0, 0.38, 0.12);
+        const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.34, 8), uniM);
+        armR.rotation.x = Math.PI / 2; armR.position.set(0.16, -0.02, 0.16); gunPivot.add(armR);
+        const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.36, 8), uniM);
+        armL.rotation.x = Math.PI / 2; armL.rotation.z = -0.32; armL.position.set(-0.12, -0.04, 0.22); gunPivot.add(armL);
+
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.11, 0.52), gunM);
+        body.position.set(0.06, 0.0, 0.36); gunPivot.add(body);
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.022, 0.46, 8), gunM);
+        barrel.rotation.x = Math.PI / 2; barrel.position.set(0.06, 0.02, 0.78); gunPivot.add(barrel);
+        const mag = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.16, 0.075), vestM);
+        mag.position.set(0.06, -0.11, 0.42); mag.rotation.x = 0.2; gunPivot.add(mag);
+        const flash = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), muzzleM);
+        flash.position.set(0.06, 0.02, 1.04); flash.visible = false; gunPivot.add(flash);
+
+        gunPivot.rotation.x = 0.30;
+        officer.add(gunPivot);
+        g.add(officer);
+        gunners.push({ officer, gunPivot, flash, side });
+      });
 
       g.visible = false;
       scene.add(g);
-      v20Chopper = { g, rotor, tRotor, redL, bluL, tailBeacon, cone, coneMat, dustPts };
+      v20Chopper = { g, rotor, tRotor, redL, bluL, tailBeacon, cone: spotCone, coneMat: spotMat, spotCone, spotMat, groundSpot, dustPts, gunners };
       return v20Chopper;
     }
 
@@ -14712,28 +15003,27 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
         }
       }
 
-      const activeChopper = !!(POL && POL.on && POL.heat >= 3 && started);
+      const activeChopper = !!(onWorld() && !W.ev && !raceActive && POL && POL.on && POL.heat >= 2 && started);
       if (activeChopper) {
         const ch = ensureV20Chopper();
         ch.g.visible = true;
-        v20ChopperAng += dt * 0.62;
+        v20ChopperAng += dt * 0.22;
 
-        // Realistic police helicopter flanking from the SIDE (never hovering directly on top of your roof!)
+        // Realistic police helicopter tracking AHEAD in the sky (clearly visible at distance in driving cam, never in your face)
         const anchorX = inHide ? (inHide.ex - inHide.dx * 24) : phys.x;
         const anchorZ = inHide ? (inHide.ez - inHide.dz * 24) : phys.z;
-        const sideSign = Math.sin(v20ChopperAng * 0.35) >= 0 ? 1 : -1;
-        const sideDist = inHide ? 34 : (36 + Math.sin(v20ChopperAng * 0.9) * 8);
-        const fwdLead = inHide ? 0 : (16 + Math.cos(v20ChopperAng * 0.7) * 10);
+        const sideOffset = Math.sin(v20ChopperAng * 0.65) * 14;
+        const fwdLead = inHide ? 0 : (42 + Math.cos(v20ChopperAng * 0.5) * 8);
         const sinH = Math.sin(phys.heading), cosH = Math.cos(phys.heading);
         const tx = inHide
-          ? (anchorX + Math.cos(v20ChopperAng) * sideDist)
-          : (anchorX + cosH * sideDist * sideSign + sinH * fwdLead);
+          ? (anchorX + Math.cos(v20ChopperAng) * 28)
+          : (anchorX + cosH * sideOffset + sinH * fwdLead);
         const tz = inHide
-          ? (anchorZ + Math.sin(v20ChopperAng) * sideDist)
-          : (anchorZ - sinH * sideDist * sideSign + cosH * fwdLead);
-        const ty = phys.y + 23 + Math.sin(v20ChopperAng * 1.6) * 2.4;
+          ? (anchorZ + Math.sin(v20ChopperAng) * 28)
+          : (anchorZ - sinH * sideOffset + cosH * fwdLead);
+        const ty = phys.y + 14.5 + Math.sin(v20ChopperAng * 1.3) * 1.6;
 
-        ch.g.position.lerp(new THREE.Vector3(tx, ty, tz), Math.min(1, dt * 3.2));
+        ch.g.position.lerp(new THREE.Vector3(tx, ty, tz), Math.min(1, dt * 1.15));
         const lookX = inHide ? (inHide.ex - inHide.dx * 14) : (phys.x + Math.sin(phys.heading) * 18);
         const lookZ = inHide ? (inHide.ez - inHide.dz * 14) : (phys.z + Math.cos(phys.heading) * 18);
         ch.g.lookAt(lookX, ty - 2.2, lookZ);
@@ -14855,7 +15145,7 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
         ctx.fillRect(out.width - 270, out.height - 42, 254, 28);
         ctx.font = 'italic 900 15px Inter, Arial, sans-serif';
         ctx.fillStyle = '#ffffff'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-        ctx.fillText('HORIZON APEX  •  KAP STUDIO', out.width - 26, out.height - 28);
+        ctx.fillText('HORIZON APEX  •  KKAP STUDIOS', out.width - 26, out.height - 28);
         const url = out.toDataURL('image/png');
         const img = $('v21-photo-img'), dl = $('v21-photo-dl'), prv = $('v21-photo-preview');
         if (img) img.src = url;
@@ -14977,6 +15267,27 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
       setupV20CustomSwatches(); initV20PhotoUI(); initV21ShowroomControls(); initV22Upgrades(); initV23DroneAndGraphics(); initV25UltraGraphics();
       lastTime = lastDraw = performance.now(); animate(lastTime);
       L.hide();
+      const repBtn = document.getElementById('btn-repair-tires-garage');
+      if (repBtn) repBtn.addEventListener('click', (e) => { e.stopPropagation(); repairTiresInGarage(); });
+      if (typeof loadFlatTiresForCar === 'function') loadFlatTiresForCar();
+            // iOS / Safari visualViewport resize + first-touch WebAudio unlock
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', () => {
+          window.scrollTo(0, 0);
+          if (typeof onResize === 'function') onResize();
+        });
+      }
+      window.addEventListener('orientationchange', () => {
+        setTimeout(() => { window.scrollTo(0, 1); if (typeof onResize === 'function') onResize(); }, 180);
+      });
+      const unlockSafariAudio = () => {
+        try {
+          if (typeof audio !== 'undefined' && audio && !audio.ctx) audio.init();
+          if (typeof audio !== 'undefined' && audio && audio.ctx && audio.ctx.state === 'suspended') audio.ctx.resume();
+        } catch (_) {}
+      };
+      window.addEventListener('touchstart', unlockSafariAudio, { passive: true });
+      window.addEventListener('touchend', unlockSafariAudio, { passive: true });
       window.__HA_BOOT_DONE = true;
     }
     
@@ -15204,21 +15515,7 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
         v22SpeedTraps.push({ x: p.x, z: p.z, cd: 0, name: 'SPEED TRAP #' + (i + 1) });
       });
 
-      // 3 Danger Sign Stunt Ramps placed neatly along the right shoulder of straightaways
-      [0.24, 0.56, 0.86].forEach((u, i) => {
-        const p = getRoadZonePos(u);
-        const g = new THREE.Group();
-        const offX = -Math.cos(p.h) * 3.8, offZ = Math.sin(p.h) * 3.8;
-        g.position.set(p.x + offX, p.y, p.z + offZ); g.rotation.y = p.h;
-        const deck = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.32, 10.5), rampDeckM);
-        deck.position.set(0, 1.35, 0); deck.rotation.x = -0.24; g.add(deck);
-        [-2.7, 2.7].forEach((rx) => {
-          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.50, 10.5), rampGlow);
-          rail.position.set(rx, 1.55, 0); rail.rotation.x = -0.24; g.add(rail);
-        });
-        v22ZonesGrp.add(g);
-        v22StuntRamps.push({ x: p.x + offX, y: p.y, z: p.z + offZ, cd: 0, name: 'DANGER SIGN #' + (i + 1) });
-      });
+      // V26.2: ZERO stunt ramps on Race maps! Stunt ramps exist ONLY in Open World (W_JUMPS).
 
       // 2 Glowing Drift Zone Gates
       [0.34, 0.66].forEach((u, i) => {
@@ -15233,6 +15530,7 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
         v22DriftZones.push({ x: p.x, z: p.z, cd: 0, name: 'DRIFT ZONE #' + (i + 1) });
       });
 
+      v22ZonesGrp.visible = (typeof onWorld === 'function' && onWorld());
       scene.add(v22ZonesGrp);
     }
 
@@ -15264,6 +15562,7 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
         hb.mat.opacity = isDark ? 0.22 : 0.0;
       }
 
+      if (v22ZonesGrp) v22ZonesGrp.visible = (typeof onWorld === 'function' && onWorld());
       if (!started || !playerCar) return;
       const px = phys.x, pz = phys.z;
       const kmh = Math.round(Math.abs((phys.speed || 0) * 3.6));
@@ -15515,6 +15814,9 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
     // V25 ULTRA AAA GRAPHICS OVERHAUL (1024x512 HDR PMREM IBL, 2048px Soft Shadows,
     // Volumetric Sun Lens-Flare, Car-Tracked Rim Specular, Dynamic Speed Vignette)
     // =========================================================================
+    
+    // =========================================================================
+    // V27 GTA-STYLE EXIT/ENTER CAR ON FOOT + POLICE CHASE LOCK & HP SYSTEM
     var v25SunFlare = null, v25SpeedFxEl = null, v25RimTrack = null;
     function initV25UltraGraphics() {
       try {
