@@ -1,0 +1,15 @@
+{
+ "vehicle_car": "vehicle_car.glb",
+ "vehicle_taxi": "vehicle_taxi.glb",
+ "vehicle_hatch": "vehicle_hatch.glb",
+ "vehicle_coupe": "vehicle_coupe.glb",
+ "vehicle_suv": "vehicle_suv.glb",
+ "vehicle_pickup": "vehicle_pickup.glb",
+ "vehicle_van": "vehicle_van.glb",
+ "vehicle_bus": "vehicle_bus.glb",
+ "vehicle_truck": "vehicle_truck.glb",
+ "vehicle_moto": "vehicle_moto.glb",
+ "person0": "person_man.glb",
+ "person1": "person_woman.glb",
+ "person2": "person_student.glb"
+}

@@ -208,12 +208,6 @@ function uniqueName(room, name, selfId) {
 
 const roomError = (ws, message, gone) => wsSend(ws, { type: 'ROOM_ERROR', payload: { message, gone: !!gone } });
 
-function clampNum(v, lo, hi) {
-  const n = Number(v);
-  if (!Number.isFinite(n)) return 0;
-  return Math.max(lo, Math.min(hi, n));
-}
-
 function handleMessage(ws, rawText) {
   let msg;
   try { msg = JSON.parse(rawText); } catch (e) { return; }
@@ -228,7 +222,7 @@ function handleMessage(ws, rawText) {
       code, hostId: pid, simId: pid, state: 'lobby', matchId: 0, goAt: 0, rematch: false, loadTimer: null, rematchTimer: null,
       maxPlayers: clampInt(payload.maxPlayers, 2, 10, 4), mapIdx: clampInt(payload.mapIdx, 0, 6, 0),
       raceMode: 'laps', raceTargetLaps: 3, raceDurationSec: 0,
-      members: [{ id: pid, token: String(payload.token || ''), name: cleanName(payload.name, 'HOST_RACER'), ready: true, carIdx: clampInt(payload.carIdx, 0, 23, 0), colorHex: cleanColor(payload.colorHex, '#ff2a5f'), live: true }],
+      members: [{ id: pid, token: String(payload.token || ''), name: cleanName(payload.name, 'HOST_RACER'), ready: true, carIdx: clampInt(payload.carIdx, 0, 28, 0), colorHex: cleanColor(payload.colorHex, '#ff2a5f'), live: true }],
       standings: [], sockets: new Map([[pid, ws]])
     };
     applyRaceSettings(room, payload);
@@ -283,7 +277,7 @@ function handleMessage(ws, rawText) {
     }
     ws.peerId = pid; ws.roomCode = code;
     const name = uniqueName(room, cleanName(payload.name, 'RACER'), pid);
-    room.members.push({ id: pid, token: String(payload.token || ''), name, ready: false, carIdx: clampInt(payload.carIdx, 0, 23, 0), colorHex: cleanColor(payload.colorHex, '#00f5d4'), live: true });
+    room.members.push({ id: pid, token: String(payload.token || ''), name, ready: false, carIdx: clampInt(payload.carIdx, 0, 28, 0), colorHex: cleanColor(payload.colorHex, '#00f5d4'), live: true });
     room.sockets.set(pid, ws);
     broadcastRoom(room, 'PLAYER_JOINED', { id: pid, name }, pid);
     syncRoom(room);
@@ -300,19 +294,11 @@ function handleMessage(ws, rawText) {
   if (!me) return;
   const isHost = room.hostId === me.id, sameMatch = payload && payload.m === room.matchId;
 
-  if (type === 'PLAYER_HORN') {
-    const now = Date.now();
-    if (me.lastHorn && now - me.lastHorn < 600) return;
-    me.lastHorn = now;
-    broadcastRoom(room, 'PLAYER_HORN', { id: me.id, name: me.name }, me.id);
-    return;
-  }
-
   if (type === 'PLAYER_STATE') {
     if (!sameMatch || !me.racing) return;
     const p = payload;
     broadcastRoom(room, 'PLAYER_STATE', {
-      id: me.id, m: p.m, x: clampNum(p.x, -4500, 4500), y: clampNum(p.y, -60, 450), z: clampNum(p.z, -4500, 4500), h: num(p.h), vx: clampNum(p.vx, -220, 220), vz: clampNum(p.vz, -220, 220), spd: num(p.spd),
+      id: me.id, m: p.m, x: num(p.x), y: num(p.y), z: num(p.z), h: num(p.h), vx: num(p.vx), vz: num(p.vz), spd: num(p.spd),
       hp: num(p.hp, 100), prog: num(p.prog), laps: num(p.laps), nitro: !!p.nitro, wrecked: !!p.wrecked,
       finishTimeSec: p.finishTimeSec == null ? null : num(p.finishTimeSec)
     }, me.id, true);
@@ -349,7 +335,7 @@ function handleMessage(ws, rawText) {
   } else if (type === 'READY_TOGGLE' && payload) {
     me.ready = !!payload.ready; syncRoom(room);
   } else if (type === 'UPDATE_ME' && payload) {
-    if (payload.carIdx != null) me.carIdx = clampInt(payload.carIdx, 0, 19, me.carIdx);
+    if (payload.carIdx != null) me.carIdx = clampInt(payload.carIdx, 0, 28, me.carIdx);
     if (payload.colorHex) me.colorHex = cleanColor(payload.colorHex, me.colorHex);
     syncRoom(room);
   } else if (type === 'AWAY' && payload) {
@@ -363,7 +349,7 @@ function handleMessage(ws, rawText) {
   } else if (type === 'ADD_BOT_FRIEND' && isHost) {
     if (room.members.length < room.maxPlayers) {
       const n = room.members.filter((m) => !m.live).length + 1;
-      room.members.push({ id: 'FRIEND_' + n + '_' + crypto.randomInt(1000, 9999), name: uniqueName(room, 'BOT_FRIEND_' + n), ready: true, carIdx: n % 20, colorHex: '#ffd166', live: false });
+      room.members.push({ id: 'FRIEND_' + n + '_' + crypto.randomInt(1000, 9999), name: uniqueName(room, 'BOT_FRIEND_' + n), ready: true, carIdx: n % 29, colorHex: '#ffd166', live: false });
       syncRoom(room);
     }
   } else if (type === 'START_MATCH' && isHost && room.state === 'lobby') {
@@ -481,13 +467,32 @@ setInterval(() => {
 }, 10000);
 
 // ==================== HTTP STATIC + HEALTH SERVER ====================
+const MODELS = new Map();
+try {
+  const dir = path.join(__dirname, 'models');
+  fs.readdirSync(dir).forEach((n) => {
+    if (!/^[\w.-]+\.(glb|json)$/.test(n)) return;
+    const raw = fs.readFileSync(path.join(dir, n));
+    MODELS.set(n, { raw, gz: zlib.gzipSync(raw), type: n.endsWith('.json') ? 'application/json; charset=utf-8' : 'model/gltf-binary' });
+  });
+} catch (e) { /* no models folder: the game uses its built-in shapes */ }
+if (!MODELS.has('index.json')) { const raw = Buffer.from('{}'); MODELS.set('index.json', { raw, gz: zlib.gzipSync(raw), type: 'application/json; charset=utf-8' }); }
 const server = http.createServer((req, res) => {
   const cleanUrl = (req.url || '/').split('?')[0];
 
   if (cleanUrl === '/api/health') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
-    res.end(JSON.stringify({ ok: true, version: 'v27', rooms: rooms.size, players: clients.size }));
+    res.end(JSON.stringify({ ok: true, version: 'v50', rooms: rooms.size, players: clients.size }));
     return;
+  }
+
+  // 3D models: only the files that were in the models folder when the server started
+  if (cleanUrl.startsWith('/models/')) {
+    const f = MODELS.get(cleanUrl.slice(8));
+    if (!f) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('no such model'); return; }
+    const z = /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
+    res.writeHead(200, Object.assign({ 'Content-Type': f.type, 'Cache-Control': 'public, max-age=3600', 'Vary': 'Accept-Encoding' }, z ? { 'Content-Encoding': 'gzip' } : {}));
+    res.end(z ? f.gz : f.raw); return;
   }
 
   // Only the game page is public; everything else gets the same page
