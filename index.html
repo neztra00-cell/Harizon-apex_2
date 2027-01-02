@@ -254,7 +254,7 @@
     }
     #damage-flash.hit { opacity: 1; }
     #nitro-vignette { position: fixed; inset: 0; pointer-events: none; z-index: 9; opacity: 0; transition: opacity 0.18s ease; background: radial-gradient(ellipse at center, transparent 54%, rgba(0,245,212,0.22) 86%, rgba(255,0,110,0.34) 100%); }
-    #nitro-vignette.on { opacity: 1; }
+    #nitro-vignette.on { opacity: 0.5; }
     /* FORZA HORIZON 5: High-Speed Radial Speed Lines */
     #fh5-speed-lines { position: fixed; inset: 0; pointer-events: none; z-index: 8; opacity: 0; transition: opacity 0.2s ease;
       background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,0.0) 0deg 6deg, rgba(0,245,212,0.08) 6.5deg 7.5deg, rgba(255,255,255,0.0) 8deg 14deg);
@@ -3556,7 +3556,9 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
   </div>
 
   <!-- Garage Modal -->
+  <style>#gar-spec{position:absolute;left:14px;top:14px;width:190px;padding:10px 12px;background:rgba(15,23,42,.9);border-top:4px solid #ffc933;color:#fff;font-size:12px;pointer-events:none;text-align:left}#gar-spec b{display:block;font-size:16px;margin-bottom:6px}#gar-spec progress{display:block;width:100%;height:7px;margin-bottom:5px;accent-color:#ffc933}@media(max-height:500px){#gar-spec{display:none}}</style>
   <div id="garage-modal" class="modal-backdrop">
+    <div id="gar-spec"></div>
     <div class="modal-card">
       <div class="modal-head">
         <div class="modal-title">HORIZON SHOWROOM</div><button id="btn-rev-garage" type="button" style="padding:7px 14px;border-radius:999px;border:1.5px solid rgba(255,159,28,0.75);background:linear-gradient(90deg,rgba(255,0,110,0.85),rgba(255,159,28,0.85));color:#fff;font-size:11px;font-weight:900;letter-spacing:1.2px;cursor:pointer;">REV ENGINE</button><button id="btn-horn-garage" type="button" style="padding:7px 12px;border-radius:999px;border:1.5px solid rgba(56,189,248,0.75);background:rgba(15,23,42,0.88);color:#38bdf8;font-size:11px;font-weight:900;letter-spacing:1px;cursor:pointer;">HORN</button><button id="btn-repair-tires-garage" type="button" style="display:none;padding:7px 13px;border-radius:999px;border:1.5px solid rgba(239,68,68,0.9);background:linear-gradient(90deg,rgba(220,38,38,0.9),rgba(234,88,12,0.9));color:#fff;font-size:11px;font-weight:900;letter-spacing:1px;cursor:pointer;box-shadow:0 0 12px rgba(239,68,68,0.45);">REPAIR TIRES</button>
@@ -8850,6 +8852,35 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
       const on = WEATHER_MODES[currentWeatherIdx].lightsOn; night.visible = on; tg.visible = on;
       return car;
     }
+    // New nitro jet: tinted outer flame, white-hot core, pulsing shock rings
+    let gsTex = null;
+    window.gsFlame = function (grp) {
+      if (!grp || grp.userData.bolts || grp.userData.magicOrbs) return;
+      let u = grp.userData.gs;
+      if (!u) {
+        if (!gsTex) {
+          const draw = (w, h, y, sy) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.translate(w / 2, y); x.scale(1, sy);
+            const r = x.createRadialGradient(0, 0, 0, 0, 0, w / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.45, 'rgba(255,255,255,0.55)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+            x.fillStyle = r; x.fillRect(-w, -h, w * 2, h * 2); return new THREE.CanvasTexture(c); };
+          gsTex = { jet: draw(64, 256, 48, 6), dot: draw(64, 64, 32, 1) };
+        }
+        let src = null; grp.traverse(o => { if (!src && o.material && o.material.color) src = o.material; });
+        grp.children.forEach(o => { o.visible = false; });
+        const o = { map: gsTex.jet, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide };
+        const tint = new THREE.MeshBasicMaterial(o), core = new THREE.MeshBasicMaterial(o);
+        const glow = new THREE.SpriteMaterial({ map: gsTex.dot, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+        const jet = new THREE.Group();
+        for (const [m, w, len] of [[tint, 0.42, 1.7], [core, 0.18, 0.85]]) for (const roll of [0, Math.PI / 2]) {
+          const g = new THREE.PlaneGeometry(w, len); g.translate(0, -len / 2, 0); g.rotateX(Math.PI / 2); g.rotateZ(roll); jet.add(new THREE.Mesh(g, m)); }
+        const dot = (size, z) => { const s = new THREE.Sprite(glow); s.scale.set(size, size, 1); s.position.z = z; jet.add(s); };
+        dot(0.55, -0.05); dot(0.2, -0.4); dot(0.15, -0.65); dot(0.1, -0.88);
+        grp.add(jet);
+        u = grp.userData.gs = { jet, src, tint, glow };
+      }
+      if (u.src) { u.tint.color.copy(u.src.color); u.glow.color.copy(u.src.color); }
+      u.jet.scale.set(1, 1, 0.85 + Math.random() * 0.3);
+    };
+
     function rebuildPlayerCar(idx) {
       const c = CARS[idx];
       if (playerCar) { scene.remove(playerCar); disposeTree(playerCar); }
@@ -9981,7 +10012,7 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
       const flameOn = phys.nitroActive || ud.backfireTimer > 0;
       const tNow = uTime.value;
       for (let i = 0; i < playerFlames.length; i++) {
-        playerFlames[i].visible = flameOn;
+        playerFlames[i].visible = flameOn; if (flameOn && window.gsFlame) window.gsFlame(playerFlames[i]);
         if (flameOn) {
           const zSc = phys.nitroActive ? (1.05 + Math.random() * 0.85) : (0.65 + Math.random() * 0.45);
           playerFlames[i].scale.set(phys.nitroActive ? 1.15 : 0.9, phys.nitroActive ? 1.15 : 0.9, zSc);
@@ -11092,6 +11123,9 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
     }
 
     function renderGarage() {
+      { const c = CARS[previewCarIdx], el = document.getElementById('gar-spec');
+        const bar = (label, k) => label + '<progress max="' + Math.max(...CARS.map(x => x[k] || 0)) + '" value="' + (c[k] || 0) + '"></progress>';
+        if (c && el) el.innerHTML = '<b>' + c.name + '</b>' + bar('Top speed', 'maxSpeed') + bar('Acceleration', 'accel') + bar('Handling', 'turnRate'); }
       wUpRender();
       updateCoinDisplays();
       const grid = document.getElementById('car-grid');
@@ -15097,6 +15131,9 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
       const rimL = new THREE.PointLight(0xe0f2fe, 2.0, 34, 1.1); rimL.position.set(0, 6.4, -7.2); g.add(rimL);
       const lowL = new THREE.PointLight(0xfff7ed, 1.2, 24, 1.2); lowL.position.set(4.5, 1.8, 5.2); g.add(lowL);
 
+      const gsY = new THREE.MeshStandardMaterial({ color: 0xffc933 }), gsT = new THREE.MeshStandardMaterial({ color: 0x14161a });
+      const gsRing = new THREE.Mesh(new THREE.TorusGeometry(4.72, 0.07, 8, 64), gsY); gsRing.rotation.x = Math.PI / 2; gsRing.position.y = 0.21; g.add(gsRing);
+      for (const x of [-9.2, 9.2]) for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.19, 10, 22), gsT); t.rotation.x = Math.PI / 2; t.position.set(x, 0.38 + i * 0.37, 7.6); g.add(t); }
       g.visible = false;
       scene.add(g);
       v21Showroom = { g };
@@ -15664,7 +15701,7 @@ body.modal-on #btn-horn-hud, body.modal-on #btn-lights-hud, body.modal-on #steer
         const jf = playerCar.userData.jetFlame;
         if (playerCar.userData.v24NitroFX) {
           const active = phys.nitroActive || (typeof revTimer !== 'undefined' && revTimer > 0);
-          jf.visible = active || (keys.up && phys.speed > 35);
+          jf.visible = active || (keys.up && phys.speed > 35); if (jf.visible && window.gsFlame) window.gsFlame(jf);
           const thrust = phys.nitroActive ? 1.45 : (active ? 0.95 : 0.42);
           jf.scale.set(0.92 + Math.random() * 0.16, 0.92 + Math.random() * 0.16, thrust * (0.88 + Math.random() * 0.24));
         } else {
